@@ -327,3 +327,14 @@ def test_results_are_frozen(dana):
     found = dana.search("q")
     with pytest.raises(AttributeError):
         found.query = "other"  # type: ignore[misc]
+
+
+def test_export_reads_the_page_under_entries():
+    from alexein._results import ExportPage
+
+    page = ExportPage.parse(
+        {"user": "dana", "entries": [{"type": "item", "id": "a"}], "next": None}
+    )
+    assert [r["id"] for r in page.records] == ["a"]
+    old = ExportPage.parse({"user": "dana", "records": [{"type": "item", "id": "b"}]})
+    assert [r["id"] for r in old.records] == ["b"]

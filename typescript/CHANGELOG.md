@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.6 - 2026-11-30
+
+- `export()` and `iterExport()` read the page under `entries`, as the API answers it from 2026-11-30, and still under `records`,
+  as it answered before: both keep working through the change. The page's property stays `records`.
+
 ## 0.3.5 - 2026-11-26
 
 - `@alexein/sdk/wrap`: `wrapAnthropic(client, memory, { userId })` and `wrapOpenAI(...)`; `@alexein/sdk/ai-sdk`: `alexeinMiddleware(memory, { userId })` for `wrapLanguageModel`: automatic memory. Before each call, what memory holds about the user's latest message
