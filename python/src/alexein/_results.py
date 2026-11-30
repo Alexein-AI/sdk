@@ -244,7 +244,8 @@ class UsersPage:
 @dataclass(frozen=True)
 class ExportPage:
     """A page of everything memory holds for one app user. Each record is a dict with a `type`
-    (item, version, event, fact). `withheld` names what a read key went without."""
+    (item, version, event, fact). `withheld` names what a read key went without. The API answers
+    the page under `entries` (`records` before 2026-11-30); either is read, into `records`."""
 
     user: str
     exported_at: str
@@ -258,7 +259,7 @@ class ExportPage:
         return cls(
             user=raw.get("user", ""),
             exported_at=raw.get("exported_at", ""),
-            records=listed(raw, "records"),
+            records=listed(raw, "entries" if "entries" in raw else "records"),
             next=raw.get("next"),
             withheld=listed(raw, "withheld"),
             raw=raw,

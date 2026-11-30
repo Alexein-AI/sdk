@@ -49,6 +49,12 @@ describe("iteration", () => {
     expect(records.map((r) => r.id)).toEqual(["a1", "a2", "b1", "c1"]);
   });
 
+  it("iterExport yields the page's entries, as the API answers it now", async () => {
+    const { client } = memory(threePages("entries", (id) => ({ type: "item", id })));
+    const records = await all(client.user("dana").iterExport());
+    expect(records.map((r) => r.id)).toEqual(["a1", "a2", "b1", "c1"]);
+  });
+
   it("iterUsers names no app user", async () => {
     const { client, sent } = memory(threePages("users", (user) => ({ user, items: 1, facts: 0 })));
     const users = await all(client.iterUsers({ limit: 2 }));

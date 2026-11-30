@@ -119,7 +119,8 @@ export type ExportRecord = Json & { type: string };
 
 /**
  * A page of everything memory holds for an app user. `withheld` names what a read key went
- * without (`version`).
+ * without (`version`). The API answers the page under `entries` (`records` before 2026-11-30);
+ * either is read, into `records`.
  */
 export interface ExportPage {
   readonly user: string;
@@ -135,7 +136,10 @@ export function parseExportPage(value: unknown): ExportPage {
   return {
     user: text(raw.user),
     exportedAt: maybe(raw.exported_at),
-    records: objects(raw.records).map((r) => ({ ...r, type: text(r.type) })),
+    records: objects("entries" in raw ? raw.entries : raw.records).map((r) => ({
+      ...r,
+      type: text(r.type),
+    })),
     next: maybe(raw.next),
     withheld: strings(raw.withheld),
     raw,

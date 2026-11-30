@@ -146,6 +146,12 @@ describe("pages", () => {
     expect(page.records).toEqual(F.EXPORT.records);
   });
 
+  it("export: the page under `entries`, as the API answers it now", async () => {
+    const { records, ...rest } = F.EXPORT;
+    const page = await answering({ ...rest, entries: records }).export();
+    expect(page.records).toEqual(records);
+  });
+
   it("users: each app user's counts and last write", async () => {
     const page = await memory(() => ok(F.USERS)).client.users();
     expect(page.users.map((u) => [u.user, u.items, u.facts, u.lastWrite])).toEqual([
