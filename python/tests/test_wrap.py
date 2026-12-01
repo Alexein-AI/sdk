@@ -267,7 +267,7 @@ def test_what_memory_judges_not_to_hold_the_answer_is_left_out() -> None:
     memory_of(claude).flush()
 
     assert "system" not in model.bodies[0]
-    assert recorded.bodies("search") == [{"query": USER}]
+    assert recorded.bodies("search") == [{"query": USER, "fast": False}]
     assert len(adds(recorded)) == 2
 
 

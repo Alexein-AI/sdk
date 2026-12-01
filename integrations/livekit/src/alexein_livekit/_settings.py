@@ -33,9 +33,10 @@ class Settings:
 
     # -- recall, before each reply (auto mode)
     recall_fast: bool = True
-    """Searches skip the relevance check: free and quicker. False runs it on each recall: more
-    precise and slower, though a reply still waits no longer than `recall_timeout`; raise
-    `recall_timeout` with it, or a slower recall is left out of the reply."""
+    """Searches answer sooner, as search does by default. False checks each memory against the
+    question first: fewer memories and slower, though a reply still waits no longer than
+    `recall_timeout`; raise `recall_timeout` with it, or a slower recall is left out of the
+    reply."""
     # 1.5 s: on api.alexein.ai a fast search for a caller with history took about 0.7 s at the
     # service and about 1 s end to end (2026-11-04), so 0.5 s left every reply without memory.
     recall_timeout: float = 1.5
@@ -64,7 +65,7 @@ class Settings:
 
     # -- the model's tools
     tool_fast: bool = True
-    """memory_search skips the relevance check, as with `recall_fast`."""
+    """memory_search answers sooner, as with `recall_fast`."""
     tool_timeout: float = 4.0
     """The longest memory_search and memory_open wait, in seconds."""
     save_timeout: float = 2.0

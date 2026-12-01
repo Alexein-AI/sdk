@@ -25,7 +25,7 @@ describe("in a graph", () => {
     expect(routes(sent)).toEqual(["search", "add"]);
     expect(search!.headers["X-Alexein-User"]).toBe("dana");
     expect(search!.headers["User-Agent"]).toMatch(/^alexein-js\/\S+ langgraph$/);
-    expect(search!.body).toEqual({ query: "Where do I live?", fast: false });
+    expect(search!.body).toEqual({ query: "Where do I live?" });
     expect(out.memory).toContain("- Dana lives in Lisbon.");
     expect(prompts[0]).toMatch(/^What you remember about this user/);
     expect(prompts[0]).toContain("- 2026-10-01: Dana: I moved to Lisbon.");
@@ -44,6 +44,12 @@ describe("in a graph", () => {
       .compile();
     const out = await graph.invoke({ messages: [new HumanMessage("Where do I live?")] }, RUN);
     expect(out.memory).toContain("Dana lives in Lisbon.");
+  });
+
+  it("sends fast: false when it is set", async () => {
+    const { m, sent } = load(undefined, { fast: false });
+    await m.recall({ messages: [new HumanMessage("Where do I live?")] }, RUN);
+    expect(bodies(sent, "search")).toEqual([{ query: "Where do I live?", fast: false }]);
   });
 
   it("does not save tool calls or tool results", async () => {

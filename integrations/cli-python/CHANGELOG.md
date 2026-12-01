@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Searches answer sooner by default, as memory's own default. `search --no-fast` checks each memory against
+  the question first: fewer memories, and a line when memory does not seem to hold the answer, about two
+  seconds later. `--fast` is still taken.
+- `init` and `create` write `FAST = True`; `FAST = False` checks each memory first. Their `--fast` is the
+  default now, still taken and no longer listed.
+
 ## 0.4.0 - 2026-11-27
 
 - `install` puts the `alexein` command on PATH for good, with `uv tool install alexein-cli`, and

@@ -24,7 +24,8 @@ from typing import Any
 
 from alexein.crewai import AlexeinMemory
 
-# True skips search's relevance check: free and quicker, a little less precise.
+# True answers sooner. False checks each memory against the question first: fewer
+# memories, about two seconds later.
 FAST = {fast}
 
 # False keeps your crew running while memory is down: a task goes on without its

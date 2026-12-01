@@ -643,7 +643,7 @@ class AutoMemory:
 
     def _search_now(self, memory: Memory, query: str) -> SearchResult | None:
         """One attempt, within the budget: a search past it is given up, not left waiting."""
-        call = _calls.search(query, fast=self.fast or None)
+        call = _calls.search(query, fast=self.fast)
         try:
             return memory._transport.send_once(call, self.user_id, self.budget)  # pyright: ignore[reportPrivateUsage]
         except NotFoundError:  # nothing saved for this user yet
@@ -1099,11 +1099,11 @@ def wrap_anthropic(
     `user_id` is your id for the app user whose memory this is. `session` groups the saved
     messages into one conversation, and makes a retried call edit rather than copy what it
     saved. `author` (`{"name": ..., "id": ...}`) says who the user is. `recall` and `save` turn
-    either side off. `fast` skips search's relevance check: quicker, a little less precise; with
-    `fast=False`, what memory judges not to hold the answer is left out, and a search takes
-    longer, so raise `budget` with it. `redact` replaces phone numbers, cards, keys and the like
-    before memory keeps any copy. `before_save` sees the items about to be saved and answers
-    those to save (none: nothing is saved).
+    either side off. `fast` is on by default: answers sooner. `fast=False` checks each memory
+    against the question first: fewer memories, and none when memory does not seem to hold the
+    answer, about two seconds later, so raise `budget` with it. `redact` replaces phone
+    numbers, cards, keys and the like before memory keeps any copy. `before_save` sees the
+    items about to be saved and answers those to save (none: nothing is saved).
 
     `memory` is your `Memory` (or `AsyncMemory` for an async client); without one, a client for
     the process is made from ALEXEIN_API_KEY. The returned client is `client` in every other way.

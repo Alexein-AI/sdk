@@ -44,8 +44,10 @@ def _setup_flags(parser: argparse.ArgumentParser) -> None:
     """What `init` and `create` share: the one preset, the key, and how far to go unasked."""
     parser.add_argument(
         "--fast",
-        action="store_true",
-        help="FAST = True: searches skip the relevance check, free and quicker",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="FAST = True, the default: searches answer sooner; --no-fast writes FAST = False: "
+        "searches check each memory against the question first",
     )
     key = parser.add_argument_group("the key (all of it can be skipped, and done later)")
     key.add_argument(

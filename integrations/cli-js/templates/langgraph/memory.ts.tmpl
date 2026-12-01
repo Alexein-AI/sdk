@@ -40,7 +40,7 @@
 
 import { AlexeinMemory } from "@alexein/sdk/langgraph";
 
-/** True skips search's relevance check: free and quicker, less precise. */
+/** True answers sooner; false checks each memory against the question first. */
 export const FAST = {fast};
 /** False goes on without memory while it is down, logging it; true throws. */
 export const STRICT = false;

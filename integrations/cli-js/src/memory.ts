@@ -100,7 +100,11 @@ export const COMMANDS: Record<string, Command> = {
     flags: {
       ...DATES,
       ...ORIGIN,
-      fast: { type: "boolean", help: "sooner, a little less precisely, and free" },
+      fast: { type: "boolean", help: "the default: answers sooner" },
+      "no-fast": {
+        type: "boolean",
+        help: "check each memory against the question first: fewer memories, ~2 s later",
+      },
     },
     async run({ user, v, args, console, json }) {
       const found = await user.search(args.join(" "), {
@@ -108,7 +112,7 @@ export const COMMANDS: Record<string, Command> = {
         before: text(v.before),
         provider: text(v.provider),
         source: text(v.source),
-        ...(v.fast ? { fast: true } : {}),
+        fast: v["no-fast"] ? false : v.fast ? true : undefined,
       });
       if (json) return print(console, found.raw);
       if (found.answerable === false)

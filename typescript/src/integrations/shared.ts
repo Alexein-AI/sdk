@@ -29,7 +29,10 @@ export const TIMEOUT = 10_000;
 
 /** What an integration's entry point takes besides its client. */
 export interface IntegrationOptions {
-  /** Skip search's relevance check: free and quicker, a little less precise. */
+  /**
+   * On by default: answers sooner. `false` checks each memory against the question first: fewer
+   * memories, about two seconds later.
+   */
   fast?: boolean;
   /** How much of what memory holds goes into a prompt or a tool's answer, in characters. */
   maxChars?: number;
@@ -71,7 +74,7 @@ export function isClient(given: unknown): given is Memory {
 export async function searchFor(
   user: User,
   query: string,
-  fast: boolean,
+  fast: boolean | undefined,
 ): Promise<SearchResult | undefined> {
   try {
     return await user.search(query.slice(-MAX_QUERY), { fast });

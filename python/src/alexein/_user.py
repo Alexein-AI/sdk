@@ -97,14 +97,15 @@ class User:
         provider: str | None = None,
         source: str | None = None,
         kind: Kinds | None = None,
-        fast: bool = False,
+        fast: bool | None = None,
     ) -> SearchResult:
-        """What memory holds for a question. `fast` answers sooner, a little less precisely, and
-        free. `before` and `after` are ISO dates; `filters`, `provider`, `source` and `kind`
-        narrow it to the facts and excerpts that match."""
+        """What memory holds for a question. `fast` is on by default: answers sooner. `fast=False`
+        checks each memory against the question first: fewer memories and `answerable`, about
+        two seconds later. `before` and `after` are ISO dates; `filters`, `provider`, `source`
+        and `kind` narrow it to the facts and excerpts that match."""
         call = _calls.search(
             query, before=before, after=after, filters=filters, provider=provider,
-            source=source, kind=kind, fast=fast or None,
+            source=source, kind=kind, fast=fast,
         )  # fmt: skip
         try:
             return self._send(call)

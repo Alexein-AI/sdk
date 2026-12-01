@@ -31,7 +31,10 @@ export interface SearchOptions extends Origin {
   /** ISO date: only memory from this day on; the answer is then the facts and excerpts that match. */
   after?: string;
   filters?: Filters;
-  /** Answer sooner, a little less precisely. Free. */
+  /**
+   * On by default: answers sooner. `false` checks each memory against the question first: fewer
+   * memories and `answerable`, about two seconds later.
+   */
   fast?: boolean;
 }
 

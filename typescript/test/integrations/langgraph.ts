@@ -15,9 +15,12 @@ export const CALLS = [
 ];
 
 /** An `AlexeinMemory` over a recorded client. */
-export function load(respond: Respond = answer, { failOpen = true, strict = false } = {}) {
+export function load(
+  respond: Respond = answer,
+  { failOpen = true, strict = false, fast = undefined as boolean | undefined } = {},
+) {
   const { memory, sent } = recorded(respond, "langgraph", failOpen);
-  return { m: new AlexeinMemory(memory, { strict }), sent };
+  return { m: new AlexeinMemory(memory, { strict, fast }), sent };
 }
 
 export function turnGraph(

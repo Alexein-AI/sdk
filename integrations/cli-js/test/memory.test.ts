@@ -118,6 +118,14 @@ describe("the memory commands", () => {
     );
   });
 
+  it("sends fast only when given: none by default, false with --no-fast", async () => {
+    const sent = serve();
+    const shell = new Computer("linux", [], { ALEXEIN_API_KEY: KEY });
+    await run(["search", "where", "--user", "dana"], { shell });
+    await run(["search", "where", "--user", "dana", "--no-fast"], { shell });
+    expect(sent.map((s) => s.body)).toEqual([{ query: "where" }, { query: "where", fast: false }]);
+  });
+
   it("prints the API's JSON as it came with --json", async () => {
     serve();
     const shell = new Computer("linux", [], { ALEXEIN_API_KEY: KEY });
@@ -266,7 +274,7 @@ describe("the memory commands", () => {
     const help = await run(["search", "--help"], { shell });
     expect(help.code).toBe(0);
     expect(help.said).toContain("Usage: alexein search <question> [options]");
-    expect(help.said).toContain("--fast");
+    expect(help.said).toContain("--no-fast");
   });
 
   it("says when there is no key, and when the service does not know the one there is", async () => {

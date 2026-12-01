@@ -47,6 +47,7 @@ describe("bodies", () => {
     const dana = client.user("dana");
     const calls: [() => Promise<unknown>, string, unknown][] = [
       [() => dana.search("q"), "search", { query: "q" }],
+      [() => dana.search("q", { fast: false }), "search", { query: "q", fast: false }],
       [() => dana.grep("p"), "grep", { pattern: "p" }],
       [() => dana.latest(), "latest", {}],
       [() => dana.around("mem_1"), "around", { ref: "mem_1" }],

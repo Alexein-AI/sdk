@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Fast** is on by default, as search is since 2026-12-01. Off, each memory is checked against the question
+  first: fewer memories, about two seconds later.
+
 ## 0.3.3 - 2026-11-24
 
 - **App User** takes what the API takes since 2026-11-23: any ID you already have (a UUID, an email address), up

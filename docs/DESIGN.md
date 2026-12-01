@@ -138,6 +138,10 @@ memory.close(); context manager / `using`-free in TS
 `iter_*` are generators (async generators on `AsyncUser`; `AsyncIterable` in TS) that yield each
 entry across pages, following `next` until it is null.
 
+`search`'s `fast` is sent as set, `false` included, and left out when not set. `fast` is on by
+default: answers sooner. `fast: false` checks each memory against the question first: fewer
+memories and `answerable`, about two seconds later.
+
 ### Adding
 
 `add` takes a string, an item (dict / object with `text` and the optional item fields), or a list
@@ -196,8 +200,9 @@ Results:
 
 Built on the client, never on HTTP. Each takes an optional client; without one it makes one on
 first use (so importing needs no key) with `fail_open=True`, `integration="<name>"` and a 10 s
-timeout. Whose memory is read is decided by the developer's code, never by a model: the user id
-comes from the run's context/config, never from a tool argument.
+timeout. Each takes `fast`, sent only when set, so a search follows the API's default; `fast=False`
+turns the check on. Whose memory is read is decided by the developer's code, never by a model: the
+user id comes from the run's context/config, never from a tool argument.
 
 The tools a model is offered are named as the hosted MCP server names them, with the same intent:
 
@@ -214,7 +219,7 @@ the integration is `strict`. A `NotFoundError` on a read of an app user with not
 ```python
 from alexein.langgraph import AlexeinMemory, MemoryState, MemoryContext
 
-memory = AlexeinMemory()                       # or AlexeinMemory(client, fast=False, max_chars=4000, strict=False)
+memory = AlexeinMemory()                       # or AlexeinMemory(client, fast=True, max_chars=4000, strict=False)
 builder = StateGraph(MemoryState, context_schema=MemoryContext)
 builder.add_node("recall", memory.recall)      # search for the latest human message -> state["memory"]
 builder.add_node("agent", agent)               # put memory.prompt(state) into the system prompt

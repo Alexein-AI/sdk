@@ -238,7 +238,12 @@ def register(add: AddParser) -> None:
     search.add_argument("question", nargs="+")
     _dates(search)
     _origin(search)
-    search.add_argument("--fast", action="store_true", help="sooner, a little less precisely, free")
+    search.add_argument(
+        "--fast",
+        action=argparse.BooleanOptionalAction,
+        help="--fast, the default, answers sooner; --no-fast checks each memory against the "
+        "question first: fewer memories, about two seconds later",
+    )
 
     latest = command("latest", "The most recent memories, newest first.")
     latest.add_argument("--limit", type=_count, metavar="N", help="how many (10 unless set)")

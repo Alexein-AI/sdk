@@ -116,6 +116,15 @@ def test_fast_and_max_chars():
     assert found == {"memory": ""}  # notes and the first memory are longer than 30
 
 
+@pytest.mark.parametrize(
+    ("fast", "body"), [(None, {"query": "hi"}), (False, {"query": "hi", "fast": False})]
+)
+def test_fast_is_sent_only_when_set(fast: bool | None, body: dict[str, Any]):
+    mem, recorded = wired(fast=fast)
+    mem.recall({"messages": [HumanMessage("hi")]}, runtime=run({"user_id": "d"}))  # type: ignore[arg-type]
+    assert recorded.body() == body
+
+
 def test_a_user_with_no_memory_yet_recalls_nothing():
     mem, _ = wired(lambda r: ok(EMPTY_SEARCH))
     state = {"messages": [HumanMessage("hi")]}

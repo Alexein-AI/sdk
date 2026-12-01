@@ -46,7 +46,6 @@ key it is given is checked, and a key that only reads is called out.
 
 | Flag                         | What it does                                                 |
 | ---------------------------- | ------------------------------------------------------------ |
-| `--fast`                     | `FAST = True`: searches skip the relevance check, free and quicker |
 | `--key`, `--base-url`        | the key and memory's address, written into `.env`            |
 | `--key -`                    | the key from stdin, kept out of your shell's history         |
 | `--skip-key`                 | do not ask for a key                                         |
@@ -60,7 +59,7 @@ Every file holds the same four settings, at the top:
 
 | Setting     | Default | What it does                                                        |
 | ----------- | ------- | ------------------------------------------------------------------- |
-| `FAST`      | `False` | `True` answers sooner and free, a little less precisely             |
+| `FAST`      | `True`  | `False` checks each memory against the question first: fewer memories, about two seconds later |
 | `STRICT`    | `False` | `True` raises when memory is down, where by default a turn goes on without it |
 | `MAX_CHARS` | `4000`  | how much of what memory holds goes into a prompt                    |
 | `TIMEOUT`   | `10.0`  | seconds each attempt at a call may take                             |
@@ -178,7 +177,7 @@ writes it:
   "..."`. `--model` takes CrewAI's `provider/model` name (default `anthropic/claude-sonnet-5-5`)
   and adds the CrewAI extra that provider needs.
 
-It takes `init`'s `--fast` and key flags.
+It takes `init`'s key flags.
 
 ## `doctor`
 
@@ -262,7 +261,7 @@ default - its app users are the project's - so name one.
 
 | Command                | What it does                                                                                          |
 | ---------------------- | ----------------------------------------------------------------------------------------------------- |
-| `search <question>`    | what memory holds for a question; `--after`, `--before`, `--provider`, `--source`, `--fast`           |
+| `search <question>`    | what memory holds for a question; `--after`, `--before`, `--provider`, `--source`, `--no-fast`        |
 | `latest`               | the most recent memories, newest first; `--limit`                                                     |
 | `open <ref>`           | one memory whole: an excerpt in full, or a fact and what it came from                                 |
 | `subject <name>`       | one person or thing: its values, facts and relations                                                  |
@@ -272,6 +271,9 @@ default - its app users are the project's - so name one.
 | `status <item id>...`  | how far added items have got                                                                          |
 | `forget`               | erase `--item`, `--session` or `--ref` for good; it asks first, or takes `--yes`                      |
 | `export`               | everything, as JSON lines; `--out <file>` writes a file only you can read                             |
+
+`search` answers sooner by default; `--no-fast` checks each memory against the question first: fewer
+memories, and a line when memory does not seem to hold the answer, about two seconds later.
 
 Every command takes `--user`, `--key`, `--base-url` and `--json`; `alexein <command> --help` lists
 the rest. It exits 0 when done, 1 when memory refused or could not be reached, 2 when it was given

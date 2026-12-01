@@ -84,7 +84,7 @@ def results(out: dict[str, Any]) -> dict[str, str]:
 def test_the_settings_reach_the_client_and_the_memory(generated: tuple[ModuleType, Any]) -> None:
     module, recorded = generated
     memory = module.memory
-    assert (memory.fast, memory.max_chars, memory.strict) == (False, 4000, False)
+    assert (memory.fast, memory.max_chars, memory.strict) == (True, 4000, False)
     assert memory.timeout == module.TIMEOUT
     state = {"messages": [HumanMessage("hi")]}
     memory.recall(state, runtime=run({"user_id": "dana"}))
@@ -95,12 +95,12 @@ def test_the_settings_reach_the_client_and_the_memory(generated: tuple[ModuleTyp
 
 def test_fast_and_max_chars_as_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     module, recorded = load(
-        tmp_path, monkeypatch, fast=True, edits={"MAX_CHARS = 4000": "MAX_CHARS = 30"}
+        tmp_path, monkeypatch, fast=False, edits={"MAX_CHARS = 4000": "MAX_CHARS = 30"}
     )
     state = {"messages": [HumanMessage("hi")]}
     found = module.memory.recall(state, runtime=run({"user_id": "dana"}))
     assert found == {"memory": "- Dana lives in Lisbon."}  # the first memory alone fits in 30
-    assert recorded.body() == {"query": "hi", "fast": True}
+    assert recorded.body() == {"query": "hi", "fast": False}
 
 
 def test_importing_needs_no_key_and_the_first_call_says_how_to_set_it(
@@ -138,7 +138,7 @@ def test_a_turn_is_recalled_before_the_model_and_saved_after(
 
     assert recorded.routes() == ["search", "add"]
     assert recorded.users() == {"dana"}
-    assert recorded.bodies("search") == [{"query": "Where do I live?"}]
+    assert recorded.bodies("search") == [{"query": "Where do I live?", "fast": True}]
     assert "Dana lives in Lisbon." in out["memory"]
     assert prompts[0].startswith("What you remember about this user")
     assert recorded.bodies("add")[0]["items"] == [

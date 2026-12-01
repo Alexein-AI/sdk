@@ -128,14 +128,14 @@ def crew_of(module: ModuleType, llm: Stand, *, memory: Any = None) -> Crew:
 def test_the_settings_reach_the_client_and_the_memory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    module, recorder = load(tmp_path, monkeypatch, fast=True)
+    module, recorder = load(tmp_path, monkeypatch, fast=False)
     memory = module.alexein_memory
-    assert (memory.fast, memory.max_chars, memory.strict) == (True, 4000, False)
+    assert (memory.fast, memory.max_chars, memory.strict) == (False, 4000, False)
     assert memory.timeout == module.TIMEOUT
     crew_of(module, stand()).kickoff(inputs={"user_id": "dana", "city": "Porto"})
     assert recorder.timeouts == [module.TIMEOUT]  # the client, made on first use
     searches = [b for r, _, b in recorder.sent if r == "search"]
-    assert searches and all(b["fast"] is True for b in searches)
+    assert searches and all(b["fast"] is False for b in searches)
 
 
 def test_importing_needs_no_key_and_kickoff_says_how_to_set_it(

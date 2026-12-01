@@ -129,6 +129,15 @@ def test_search_prints_what_the_users_memory_holds(
     assert "excerpt   2026-10-01  mem_e1  (session onboarding)\n  Dana: I moved to Lisbon." in said
 
 
+@pytest.mark.parametrize(("flags", "sent"), [([], {}), (["--no-fast"], {"fast": False})])
+def test_search_sends_fast_only_when_given(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, flags: list[str], sent: dict[str, Any]
+) -> None:
+    recorded = wire(monkeypatch, answer)
+    assert run(["search", "where", "--user", "dana", *flags], keyed(tmp_path))[0] == 0
+    assert body(recorded.last) == {"query": "where", **sent}
+
+
 def test_json_prints_the_apis_json_as_it_came(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

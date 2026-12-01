@@ -78,7 +78,7 @@ const CASES = [
 		'search',
 		{ query: 'Where?', searchOptions: { filters: '{}' } },
 		'search',
-		{ query: 'Where?', fast: false },
+		{ query: 'Where?', fast: true },
 	],
 	['history', { subject: 'Dana', attribute: '' }, 'history', { subject: 'Dana' }],
 	[

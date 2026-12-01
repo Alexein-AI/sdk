@@ -60,7 +60,8 @@ connect only:
 What the wiring uses:
   --nodes-only          recall and remember, no tools
   --tools-only          tools for the model, no recall or remember
-  --fast                searches skip the relevance check: free and quicker
+  --fast                FAST = true, the default: searches answer sooner
+  --no-fast             FAST = false: searches check each memory against the question first
 
 The key (all of it can be skipped, and done later):
   --key <key>           your API key, written into .env as ALEXEIN_API_KEY and checked;
@@ -93,7 +94,9 @@ ${summaries().join("\n")}
 const FLAGS = {
   "nodes-only": { type: "boolean" },
   "tools-only": { type: "boolean" },
+  // FAST = true is the default since 2026-12-01: --fast says so, and --no-fast writes false.
   fast: { type: "boolean" },
+  "no-fast": { type: "boolean" },
   key: { type: "string" },
   "base-url": { type: "string" },
   "skip-key": { type: "boolean" },
@@ -212,7 +215,7 @@ export async function main(
     force: Boolean(v.force),
     install: !v["no-install"],
     parts,
-    fast: Boolean(v.fast),
+    fast: !v["no-fast"],
     key,
     baseUrl: v["base-url"],
     skipKey: Boolean(v["skip-key"] || v.yes),
