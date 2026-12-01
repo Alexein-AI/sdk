@@ -105,7 +105,7 @@ const SECRETS: [RegExp, string][] = [
   [
     new RegExp(
       "\\b(?:sk-(?:ant-|proj-)?[A-Za-z0-9_\\-]{16,}" +
-        "|(?:tm|ax)_[A-Za-z0-9_\\-]{12,}" +
+        "|(?:tm|ax)_[A-Za-z0-9_\\-]{40,}" +
         "|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}" +
         "|glpat-[A-Za-z0-9_\\-]{16,}" +
         "|xox[abposr]-[A-Za-z0-9\\-]{10,}" +

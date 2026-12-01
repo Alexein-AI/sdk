@@ -163,11 +163,11 @@ def test_sends_a_key_in_headers_installs_no_plugin_and_skips_codex(tmp_path: Pat
 
 def test_changes_nothing_with_dry_run_or_list_and_masks_the_key(tmp_path: Path) -> None:
     computer = Computer(tmp_path, ["gemini"]).file(".cursor/mcp.json", "{}")
-    _, said = run(computer, dry_run=True, key="tm_secret")
+    _, said = run(computer, dry_run=True, key="ax_secret")
     assert computer.ran == []
     assert computer.json(".cursor/mcp.json") == {}
     assert "would    add" in said
-    assert "tm_***" in said and "tm_secret" not in said
+    assert "ax_***" in said and "ax_secret" not in said
 
     _, listing = run(computer, listing=True)
     assert computer.ran == []

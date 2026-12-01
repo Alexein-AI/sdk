@@ -629,6 +629,7 @@ def _last_line(out: str) -> str:
 
 
 def shown(command: str, args: Sequence[str], key: str | None = None) -> str:
-    """A command as it would be typed, with the key masked."""
-    masked = [a.replace(key, "tm_***") if key else a for a in args]
+    """A command as it would be typed, with the key masked to its prefix (`ax_***`, or `tm_***`
+    for an older key)."""
+    masked = [a.replace(key, key[:3] + "***") if key else a for a in args]
     return " ".join([command, *(f"'{a}'" if re.search(r'[\s"{}]', a) else a for a in masked)])

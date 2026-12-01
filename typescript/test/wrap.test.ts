@@ -762,7 +762,8 @@ describe("the gate", () => {
     const said =
       "My card 4111 1111 1111 1111 and phone +44 20 7946 0958 for the Lisbon booking, " +
       "key sk-ant-api03-abcdefghijklmnopqrstuvwxyz, on 2026-10-01, " +
-      "Alexein keys ax_Q2v8rT0pLm4NcX7yWbE1sDk9 and tm_Q2v8rT0pLm4NcX7yWbE1sDk9, not ax_short";
+      "Alexein keys ax_Q2v8rT0pLm4NcX7yWbE1sDk9_aZ-3fH6jK0mP2rS4tV and tm_Q2v8rT0pLm4NcX7yWbE1sDk9_aZ-3fH6jK0mP2rS4tV, " +
+      "not ax_short or g.ax_row_dendrogram.set_visible(False)";
     const plain = wrapAnthropic(model.anthropic(), client, { userId: "d", save: false });
     await plain.messages.create({ model: "m", max_tokens: 10, messages: asked(said) });
     const careful = wrapAnthropic(model.anthropic(), client, {
@@ -778,6 +779,7 @@ describe("the gate", () => {
     expect(first).toContain("4111 1111");
     expect(first).not.toContain("Q2v8rT0p");
     expect(first).toContain("ax_short");
+    expect(first).toContain("g.ax_row_dendrogram");
     expect(second).not.toMatch(/sk-ant|4111|7946/);
     expect(second).toContain("[card number]");
     expect(second).toContain("[phone number]");

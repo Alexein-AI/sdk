@@ -609,8 +609,8 @@ function lastLine(out: string): string {
   return out.trim().split("\n").filter(Boolean).at(-1)?.trim() ?? "";
 }
 
-/** A command as it would be typed, with the key masked. */
+/** A command as it would be typed, with the key masked to its prefix (`ax_***`, or `tm_***` for an older key). */
 function shown(command: string, args: string[], key?: string): string {
-  const masked = args.map((a) => (key ? a.replaceAll(key, "tm_***") : a));
+  const masked = args.map((a) => (key ? a.replaceAll(key, `${key.slice(0, 3)}***`) : a));
   return [command, ...masked.map((a) => (/[\s"{}]/.test(a) ? `'${a}'` : a))].join(" ");
 }
