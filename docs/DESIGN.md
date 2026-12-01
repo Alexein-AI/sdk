@@ -315,6 +315,10 @@ SHA-256), items with ids `mem0-<id>`, `supermemory-doc-<id>`, `supermemory-mem-<
 `at` and `{source, <source>_id, ...}` in `metadata`; at most 500 items and 950,000 bytes a request. A
 429, 408 or 5xx from the source is retried 6 times after its `Retry-After` (seconds or a date), else
 1, 2, 4 ... s; more than 120 s ends the run. Both CLIs send the same requests and add the same items.
+With documents and memories both, a Supermemory memory is left out when an imported document's
+`GET /ns/{ns}/document/{id}?include=memories` names it (asked only of a document whose
+`system.memoryCount` is not 0), or when `isInference` is true; Mem0's agents' memories with no
+`user_id` are counted, not imported. Each reason is counted in the last line.
 
 ## Tests
 

@@ -8,6 +8,8 @@
   as `at`, an id made from its own so a second run edits rather than copies, and its source in
   `metadata`. `--from`, `--user`, `--only`, `--dry-run`. The source's key is read from `MEM0_API_KEY`
   or `SUPERMEMORY_API_KEY` and never printed; a 429 is waited out as its `Retry-After` asks.
+  Supermemory memories learned from an imported document, or inferred and never confirmed, are left
+  out unless `--only memories`; Mem0 memories with an agent and no user are left out; each is counted.
 
 ## 0.5.0 - 2026-11-27
 

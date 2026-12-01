@@ -4,7 +4,9 @@
  *
  * Mem0: every user `GET /v1/entities/` lists, and each one's memories from `POST /v3/memories/`,
  * paged. Supermemory: every namespace `GET /namespaces` lists, and each one's documents (with their
- * text) and memories from `POST /ns/{namespace}/list/{type}`, paged by cursor. Both keys are read
+ * text) and memories from `POST /ns/{namespace}/list/{type}`, paged by cursor; a memory Supermemory
+ * learned from a document imported here, or inferred and never confirmed, is left out. Mem0 memories
+ * with an agent and no user are counted, not imported. Both keys are read
  * from the environment, `MEM0_API_KEY` and `SUPERMEMORY_API_KEY`, as their own SDKs read them, and
  * neither is ever printed.
  *
@@ -41,8 +43,15 @@ interface Source {
   kinds: readonly string[];
   users(read: Reader): AsyncIterable<string>;
   pages(read: Reader, user: string, kind: string): AsyncIterable<Page>;
-  /** The item a record becomes, or why it is left out. */
-  item(record: Json, kind: string): Item | string;
+  /**
+   * The item a record becomes, or why it is left out. `learned` holds the ids of what the source
+   * learned from the documents imported before it; undefined when every memory is wanted.
+   */
+  item(record: Json, kind: string, learned?: ReadonlySet<string>): Item | string;
+  /** The ids of the memories the source learned from a document that was just imported. */
+  learnedFrom?(read: Reader, user: string, document: Json): Promise<string[]>;
+  /** What the account holds that no user's import reads, counted by why it is left out. */
+  leftOut?(read: Reader): Promise<[string, number][]>;
 }
 
 /** The most one add takes: 500 items in a body of at most 1,000,000 bytes, with room to spare. */
@@ -164,36 +173,50 @@ function scrub(said: unknown, key: string): string {
   return key ? text.split(key).join("***") : text;
 }
 
+/** Every Mem0 entity of one type: `user` or `agent`. */
+async function* mem0Entities(read: Reader, type: string): AsyncIterable<string> {
+  let url: URL | undefined = read.url("/v1/entities/");
+  while (url) {
+    const body = await read.json(url);
+    for (const entity of results(body)) {
+      const e = record(entity);
+      const id = nonEmpty(e.name) ?? nonEmpty(e.id);
+      if (id && String(e.type ?? "user").toLowerCase() === type) yield id;
+    }
+    // `next` is a whole URL; only its query is taken, so the key goes nowhere but Mem0's address.
+    const next = nonEmpty(record(body).next);
+    url = next
+      ? read.url("/v1/entities/", Object.fromEntries(new URL(next, url).searchParams))
+      : undefined;
+  }
+}
+
+/** The memories `filters` scopes, a page at a time. */
+async function* mem0Memories(read: Reader, filters: Json): AsyncIterable<Page> {
+  for (let page = 1; ; page++) {
+    const url = read.url("/v3/memories/", { page, page_size: 200 });
+    const body = record(await read.json(url, { filters }));
+    const records = results(body);
+    yield { total: typeof body.count === "number" ? body.count : undefined, records };
+    if (!body.next || !records.length) return;
+  }
+}
+
 export const MEM0: Source = {
   name: "Mem0",
   keyVar: "MEM0_API_KEY",
   base: "https://api.mem0.ai",
   auth: (key) => `Token ${key}`,
   kinds: ["memories"],
-  async *users(read) {
-    let url: URL | undefined = read.url("/v1/entities/");
-    while (url) {
-      const body = await read.json(url);
-      for (const entity of results(body)) {
-        const e = record(entity);
-        const id = nonEmpty(e.name) ?? nonEmpty(e.id);
-        if (id && String(e.type ?? "user").toLowerCase() === "user") yield id;
-      }
-      // `next` is a whole URL; only its query is taken, so the key goes nowhere but Mem0's address.
-      const next = nonEmpty(record(body).next);
-      url = next
-        ? read.url("/v1/entities/", Object.fromEntries(new URL(next, url).searchParams))
-        : undefined;
-    }
-  },
-  async *pages(read, user) {
-    for (let page = 1; ; page++) {
-      const url = read.url("/v3/memories/", { page, page_size: 200 });
-      const body = record(await read.json(url, { filters: { user_id: user } }));
-      const records = results(body);
-      yield { total: typeof body.count === "number" ? body.count : undefined, records };
-      if (!body.next || !records.length) return;
-    }
+  users: (read) => mem0Entities(read, "user"),
+  pages: (read, user) => mem0Memories(read, { user_id: user }),
+  // What an assistant said is kept under its agent_id with no user_id: no user's import reads it.
+  async leftOut(read) {
+    let agentOnly = 0;
+    for await (const agent of mem0Entities(read, "agent"))
+      for await (const page of mem0Memories(read, { agent_id: agent }))
+        agentOnly += page.records.filter((m) => !nonEmpty(record(m).user_id)).length;
+    return agentOnly ? [["with an agent and no user", agentOnly]] : [];
   },
   item(m) {
     const text = str(m.memory)?.trim();
@@ -254,8 +277,7 @@ export const SUPERMEMORY: Source = {
   },
   async *pages(read, namespace, kind) {
     const path = `/ns/${encodeURIComponent(namespace)}/list/${kind}`;
-    const body =
-      kind === "documents" ? { include: { content: true, memoryCount: false } } : ({} as Json);
+    const body = kind === "documents" ? { include: { content: true } } : ({} as Json);
     let cursor: string | undefined;
     let total: number | undefined;
     do {
@@ -268,7 +290,15 @@ export const SUPERMEMORY: Source = {
       cursor = records.length ? nonEmpty(p.nextCursor) : undefined;
     } while (cursor);
   },
-  item(r, kind) {
+  // A document's memories, when it has any: what Supermemory learned from it.
+  async learnedFrom(read, namespace, document) {
+    if (record(document.system).memoryCount === 0) return [];
+    const path = `/ns/${encodeURIComponent(namespace)}/document/${encodeURIComponent(String(document.id))}`;
+    const answer = record(await read.json(read.url(path, { include: "memories" })));
+    const memories = Array.isArray(answer.memories) ? answer.memories : [];
+    return memories.map((m) => nonEmpty(record(m).id)).filter((id) => id !== undefined);
+  },
+  item(r, kind, learned) {
     const id = nonEmpty(r.id);
     const system = record(r.system);
     const at = time(system.createdAt);
@@ -297,6 +327,8 @@ export const SUPERMEMORY: Source = {
     const text = str(r.memory)?.trim();
     if (r.isForgotten === true) return "forgotten";
     if (!text) return "no text";
+    if (learned?.has(id)) return "learned from an imported document";
+    if (learned && r.isInference === true) return "inferred and never confirmed";
     return {
       id: itemId("supermemory-mem", id),
       kind: "note",
@@ -337,7 +369,7 @@ SUPERMEMORY_API_KEY. A second run edits what the first one added and never copie
 Options:
   --from <id>              only this Mem0 user_id or Supermemory namespace (again for more)
   --user <id>              the app user to import one source user into; me for a personal key
-  --only <type>            supermemory: documents or memories (both unless set)
+  --only <type>            supermemory: documents, or every memory (both unless set)
   --dry-run                read it all and say what would be added; add nothing
   --key <key>              the key, instead of ALEXEIN_API_KEY or your login; - reads it from stdin
   --base-url <url>         memory's address, instead of ALEXEIN_API_URL or your login's
@@ -393,6 +425,8 @@ export async function importMain(argv: string[], io: ImportIo): Promise<number> 
     const read = new Reader(source, theirs, io.sleep ?? wait);
     const users = v.from?.length ? [...new Set(v.from)] : await all(source.users(read));
     const into = v.user ?? (me.space === "personal" ? "me" : undefined);
+    // With documents and memories both, a memory learned from a document imported here is left out.
+    const linking = kinds.length > 1;
     if (into && users.length !== 1)
       throw new Usage(
         `${plural(users.length, "user")} in ${source.name} and one app user to put them in: ` +
@@ -412,6 +446,7 @@ export async function importMain(argv: string[], io: ImportIo): Promise<number> 
     for (const user of users) {
       const target = into ?? appUserFor(user);
       const them = memory.user(target);
+      const learned = linking ? new Set<string>() : undefined;
       for (const kind of kinds) {
         let buffer: Item[] = [];
         let bytes = 0;
@@ -420,7 +455,7 @@ export async function importMain(argv: string[], io: ImportIo): Promise<number> 
         let total: number | undefined;
         const progress = () =>
           console.line(
-            `  ${user} -> ${target}  ${kind} ${seen}${total === undefined ? "" : `/${total}`}`,
+            `  ${user} -> ${target}  ${kind} ${seen}${total === undefined ? "" : `/${total}`} read, ${done} ${dryRun ? "to add" : "added"}`,
           );
         const flush = async () => {
           if (!buffer.length) return;
@@ -434,7 +469,7 @@ export async function importMain(argv: string[], io: ImportIo): Promise<number> 
           total ??= page.total;
           for (const r of page.records) {
             seen++;
-            const item = source.item(record(r), kind);
+            const item = source.item(record(r), kind, learned);
             const size = typeof item === "string" ? 0 : Buffer.byteLength(JSON.stringify(item)) + 1;
             const why = typeof item === "string" ? item : size > BATCH_BYTES ? "over 950 KB" : "";
             if (why) {
@@ -449,6 +484,8 @@ export async function importMain(argv: string[], io: ImportIo): Promise<number> 
             }
             if (bytes + size > BATCH_BYTES) await flush();
             buffer.push(item as Item);
+            if (learned && source.learnedFrom && kind === "documents")
+              for (const id of await source.learnedFrom(read, user, record(r))) learned.add(id);
             bytes += size;
             if (buffer.length >= BATCH) await flush();
           }
@@ -459,6 +496,8 @@ export async function importMain(argv: string[], io: ImportIo): Promise<number> 
       }
     }
 
+    if (source.leftOut && !v.from?.length)
+      for (const [why, n] of await source.leftOut(read)) skipped.set(why, n);
     const left = [...skipped].map(([why, n]) => `${n} ${why}`);
     console.line(
       `${dryRun ? "Would add" : "Added"} ${plural(added, "item")} for ${plural(users.length, "app user")}` +

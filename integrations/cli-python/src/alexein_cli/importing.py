@@ -4,7 +4,9 @@ TypeScript CLI's `import` is the same, request for request and item for item.
 
 Mem0: every user `GET /v1/entities/` lists, and each one's memories from `POST /v3/memories/`,
 paged. Supermemory: every namespace `GET /namespaces` lists, and each one's documents (with their
-text) and memories from `POST /ns/{namespace}/list/{type}`, paged by cursor. Both keys are read
+text) and memories from `POST /ns/{namespace}/list/{type}`, paged by cursor; a memory Supermemory
+learned from a document imported here, or inferred and never confirmed, is left out. Mem0 memories
+with an agent and no user are counted, not imported. Both keys are read
 from the environment, `MEM0_API_KEY` and `SUPERMEMORY_API_KEY`, as their own SDKs read them, and
 neither is ever printed.
 
@@ -184,7 +186,13 @@ class Source:
     kinds: tuple[str, ...]
     users: Callable[[Reader], Iterator[str]]
     pages: Callable[[Reader, str, str], Iterator[Page]]
-    item: Callable[[Json, str], Json | str]
+    # The item a record becomes, or why it is left out. Its third argument holds the ids of what
+    # the source learned from the documents imported before it; None when every memory is wanted.
+    item: Callable[[Json, str, set[str] | None], Json | str]
+    # The ids of the memories the source learned from a document that was just imported.
+    learned_from: Callable[[Reader, str, Json], list[str]] | None = None
+    # What the account holds that no user's import reads, counted by why it is left out.
+    left_out: Callable[[Reader], list[tuple[str, int]]] | None = None
 
     def auth(self, key: str) -> str:
         return f"{self.scheme} {key}"
@@ -193,14 +201,15 @@ class Source:
 # ---------------------------------------------------------------------------------- Mem0 --
 
 
-def _mem0_users(read: Reader) -> Iterator[str]:
+def _mem0_entities(read: Reader, kind: str) -> Iterator[str]:
+    """Every Mem0 entity of one type: `user` or `agent`."""
     url: httpx.URL | None = read.url("/v1/entities/")
     while url is not None:
         body = read.json(url)
         for entity in _results(body):
             e = _record(entity)
             user = _non_empty(e.get("name")) or _non_empty(e.get("id"))
-            if user and str(e.get("type") or "user").lower() == "user":
+            if user and str(e.get("type") or "user").lower() == kind:
                 yield user
         # `next` is a whole URL; only its query is taken, so the key goes nowhere but Mem0's.
         following = _non_empty(_record(body).get("next"))
@@ -208,11 +217,12 @@ def _mem0_users(read: Reader) -> Iterator[str]:
         url = read.url("/v1/entities/", query) if following else None
 
 
-def _mem0_pages(read: Reader, user: str, _kind: str) -> Iterator[Page]:
+def _mem0_memories(read: Reader, filters: Json) -> Iterator[Page]:
+    """The memories `filters` scopes, a page at a time."""
     page = 1
     while True:
         url = read.url("/v3/memories/", {"page": page, "page_size": 200})
-        body = _record(read.json(url, {"filters": {"user_id": user}}))
+        body = _record(read.json(url, {"filters": filters}))
         records = _results(body)
         count = body.get("count")
         yield Page(records, count if isinstance(count, int) else None)
@@ -221,7 +231,19 @@ def _mem0_pages(read: Reader, user: str, _kind: str) -> Iterator[Page]:
         page += 1
 
 
-def _mem0_item(m: Json, _kind: str) -> Json | str:
+def _mem0_left_out(read: Reader) -> list[tuple[str, int]]:
+    """An assistant's own words, kept under its agent_id with no user_id: no import reads them."""
+    agent_only = sum(
+        1
+        for agent in _mem0_entities(read, "agent")
+        for page in _mem0_memories(read, {"agent_id": agent})
+        for m in page.records
+        if not _non_empty(_record(m).get("user_id"))
+    )
+    return [("with an agent and no user", agent_only)] if agent_only else []
+
+
+def _mem0_item(m: Json, _kind: str, _learned: set[str] | None) -> Json | str:
     text = _text(m.get("memory"))
     source_id = _non_empty(m.get("id"))
     if not text:
@@ -260,9 +282,10 @@ MEM0 = Source(
     base="https://api.mem0.ai",
     scheme="Token",
     kinds=("memories",),
-    users=_mem0_users,
-    pages=_mem0_pages,
+    users=lambda read: _mem0_entities(read, "user"),
+    pages=lambda read, user, _kind: _mem0_memories(read, {"user_id": user}),
     item=_mem0_item,
+    left_out=_mem0_left_out,
 )
 
 
@@ -292,7 +315,7 @@ def _supermemory_users(read: Reader) -> Iterator[str]:
 
 def _supermemory_pages(read: Reader, namespace: str, kind: str) -> Iterator[Page]:
     path = f"/ns/{quote(namespace, safe='')}/list/{kind}"
-    body: Json = {"include": {"content": True, "memoryCount": False}} if kind == "documents" else {}
+    body: Json = {"include": {"content": True}} if kind == "documents" else {}
     cursor: str | None = None
     total: int | None = None
     while True:
@@ -308,7 +331,17 @@ def _supermemory_pages(read: Reader, namespace: str, kind: str) -> Iterator[Page
             return
 
 
-def _supermemory_item(r: Json, kind: str) -> Json | str:
+def _supermemory_learned_from(read: Reader, namespace: str, document: Json) -> list[str]:
+    """A document's memories, when it has any: what Supermemory learned from it."""
+    if _record(document.get("system")).get("memoryCount") == 0:
+        return []
+    path = f"/ns/{quote(namespace, safe='')}/document/{quote(str(document.get('id')), safe='')}"
+    answer = _record(read.json(read.url(path, {"include": "memories"})))
+    found = (_non_empty(_record(m).get("id")) for m in _list(answer.get("memories")))
+    return [memory_id for memory_id in found if memory_id]
+
+
+def _supermemory_item(r: Json, kind: str, learned: set[str] | None) -> Json | str:
     source_id = _non_empty(r.get("id"))
     at = _time(_record(r.get("system")).get("createdAt"))
     if not source_id:
@@ -340,6 +373,10 @@ def _supermemory_item(r: Json, kind: str) -> Json | str:
         return "forgotten"
     if not text:
         return "no text"
+    if learned is not None and source_id in learned:
+        return "learned from an imported document"
+    if learned is not None and r.get("isInference") is True:
+        return "inferred and never confirmed"
     item = {"id": _item_id("supermemory-mem", source_id), "kind": "note", "text": text}
     if at:
         item["at"] = at
@@ -362,6 +399,7 @@ SUPERMEMORY = Source(
     users=_supermemory_users,
     pages=_supermemory_pages,
     item=_supermemory_item,
+    learned_from=_supermemory_learned_from,
 )
 
 SOURCES = {"mem0": MEM0, "supermemory": SUPERMEMORY}
@@ -390,7 +428,7 @@ def register(add: AddParser) -> None:
         "--user", metavar="ID", help="the app user to import one source user into; me for yours"
     )
     parser.add_argument(
-        "--only", metavar="TYPE", help="supermemory: documents or memories (both unless set)"
+        "--only", metavar="TYPE", help="supermemory: documents, or every memory (both unless set)"
     )
     parser.add_argument(
         "--dry-run", action="store_true", help="read it all, say what would be added; add nothing"
@@ -416,7 +454,15 @@ class _Importing:
     skipped: Counter[str] = field(default_factory=Counter[str])
     shown: bool = False
 
-    def kind(self, source: Source, read: Reader, user: str, them: User, kind: str) -> int:
+    def kind(
+        self,
+        source: Source,
+        read: Reader,
+        user: str,
+        them: User,
+        kind: str,
+        learned: set[str] | None,
+    ) -> int:
         """Every record of one kind one source user holds, added in batches; how many were."""
         buffer: list[Json] = []
         size_of_buffer = done = seen = 0
@@ -424,7 +470,8 @@ class _Importing:
 
         def progress() -> None:
             of = "" if total is None else f"/{total}"
-            self.console.line(f"  {user} -> {them.id}  {kind} {seen}{of}")
+            adding = "to add" if self.dry_run else "added"
+            self.console.line(f"  {user} -> {them.id}  {kind} {seen}{of} read, {done} {adding}")
 
         def flush() -> None:
             nonlocal buffer, size_of_buffer, done
@@ -440,7 +487,7 @@ class _Importing:
             total = page.total if total is None else total
             for r in page.records:
                 seen += 1
-                item = source.item(_record(r), kind)
+                item = source.item(_record(r), kind, learned)
                 if isinstance(item, str):
                     self.skipped[item] += 1
                     continue
@@ -457,6 +504,8 @@ class _Importing:
                     flush()
                 buffer.append(item)
                 size_of_buffer += size
+                if learned is not None and source.learned_from and kind == "documents":
+                    learned.update(source.learned_from(read, user, _record(r)))
                 if len(buffer) >= BATCH:
                     flush()
         flush()
@@ -538,10 +587,16 @@ def _import(
         console.line(f"{doing} {source.name} into {described(me)}.")
         importing = _Importing(console, args.dry_run)
         added = 0
+        # With documents and memories both, a memory learned from a document imported here is
+        # left out: memory learns its own from the same document.
+        linking = len(kinds) > 1
         for user in users:
             them = memory.user(into or app_user_for(user))
+            learned: set[str] | None = set() if linking else None
             for kind in kinds:
-                added += importing.kind(source, read, user, them, kind)
+                added += importing.kind(source, read, user, them, kind, learned)
+        if source.left_out and not args.sources:
+            importing.skipped.update(dict(source.left_out(read)))
 
     left = ", ".join(f"{n} {why}" for why, n in importing.skipped.items())
     console.line(

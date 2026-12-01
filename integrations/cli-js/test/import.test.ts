@@ -74,19 +74,26 @@ describe("import mem0", () => {
     const { code, said } = await run(["mem0"]);
     expect(code).toBe(0);
 
-    // Every user Mem0 lists, page by page; an agent is not a user.
+    // Every user Mem0 lists, page by page; then each agent's memories, only to count those with
+    // no user, which no user's import reads.
     const read = at("api.mem0.ai")(sent);
     expect(read.map((r) => `${r.method} ${r.url.pathname}${r.url.search}`)).toEqual([
       "GET /v1/entities/",
       "GET /v1/entities/?page=2",
       "POST /v3/memories/?page=1&page_size=200",
       "POST /v3/memories/?page=1&page_size=200",
+      "GET /v1/entities/",
+      "POST /v3/memories/?page=1&page_size=200",
+      "GET /v1/entities/?page=2",
     ]);
     expect(read.map((r) => r.body?.filters)).toEqual([
       undefined,
       undefined,
       { user_id: "alice@example.com" },
       { user_id: "zoë.müller" },
+      undefined,
+      { agent_id: "support-bot" },
+      undefined,
     ]);
     expect(read.every((r) => r.headers.authorization === `Token ${MEM0_KEY}`)).toBe(true);
 
@@ -123,9 +130,11 @@ describe("import mem0", () => {
       expect.objectContaining({ id: "mem0-14e1b28a-2014-40ad-ac42-69c9ef42193d" }),
     ]);
     expect(said).toContain("Importing Mem0 into Acme/Production, reads and writes.");
-    expect(said).toContain("  alice@example.com -> alice@example.com  memories 3/3");
-    expect(said).toContain(`  zoë.müller -> ${zoe}  memories 1/1`);
-    expect(said).toContain("Added 3 items for 2 app users; left out 1 no text.");
+    expect(said).toContain("  alice@example.com -> alice@example.com  memories 3/3 read, 2 added");
+    expect(said).toContain(`  zoë.müller -> ${zoe}  memories 1/1 read, 1 added`);
+    expect(said).toContain(
+      "Added 3 items for 2 app users; left out 1 no text, 2 with an agent and no user.",
+    );
   });
 
   it("sends memory only what its contract takes, with the memory key alone", async () => {
@@ -195,7 +204,8 @@ describe("import mem0", () => {
     expect(said).toContain("Dry run: reading Mem0 into Acme/Production, reads only.");
     expect(said).toContain('"id": "mem0-f4cbdb08-7062-4f3e-8eb2-9f5c80dfe64c"');
     expect(said).toContain(
-      "Would add 3 items for 2 app users; left out 1 no text. Nothing was added.",
+      "Would add 3 items for 2 app users; left out 1 no text, 2 with an agent and no user. " +
+        "Nothing was added.",
     );
   });
 
@@ -259,12 +269,14 @@ describe("import supermemory", () => {
       "GET /namespaces?page=1&limit=100",
       "GET /namespaces?page=1&limit=100",
       "POST /ns/user_4f8a/list/documents?limit=100&sort=createdAt&order=asc",
+      // Only the imported document with memories is asked which memories it gave.
+      "GET /ns/user_4f8a/document/doc_abc123?include=memories",
       "POST /ns/user_4f8a/list/memories?limit=100&sort=createdAt&order=asc",
       "POST /ns/team%2Falpha/list/documents?limit=100&sort=createdAt&order=asc",
       "POST /ns/team%2Falpha/list/memories?limit=100&sort=createdAt&order=asc",
     ]);
-    expect(read[2]!.body).toEqual({ include: { content: true, memoryCount: false } });
-    expect(read[3]!.body).toEqual({});
+    expect(read[2]!.body).toEqual({ include: { content: true } });
+    expect(read[4]!.body).toEqual({});
     expect(read.every((r) => r.headers.authorization === `Bearer ${SUPERMEMORY_KEY}`)).toBe(true);
 
     expect(usersOf(sent)).toEqual(["user_4f8a", "user_4f8a", "team/alpha"]);
@@ -293,6 +305,37 @@ describe("import supermemory", () => {
           url: "https://example.com/launch",
         },
       },
+      // mem_1 was learned from doc_abc123, and mem_2 inferred and never confirmed: both left out.
+      {
+        id: "supermemory-mem-mem_3",
+        kind: "note",
+        text: "The user prefers email to calls",
+        at: "2026-02-01T08:00:00Z",
+        metadata: { source: "supermemory", supermemory_id: "mem_3" },
+      },
+      // Learned from conv_1, which had no text to import.
+      expect.objectContaining({ id: "supermemory-mem-mem_4" }),
+      expect.objectContaining({ id: "supermemory-mem-mem_9", text: "The team ships on Fridays" }),
+    ]);
+    for (const add of adds(sent)) expect(misfit(ADD_SCHEMA, add.body, "add")).toBe("");
+    expect(said).toContain("  user_4f8a -> user_4f8a  documents 3/3 read, 2 added");
+    expect(said).toContain("  user_4f8a -> user_4f8a  memories 4/4 read, 2 added");
+    expect(said).toContain("  team/alpha -> team/alpha  documents 0/0 read, 0 added");
+    expect(said).toContain(
+      "Added 5 items for 2 app users; left out 1 no text, 1 learned from an imported document, " +
+        "1 inferred and never confirmed.",
+    );
+    expect(said).not.toContain(SUPERMEMORY_KEY);
+  });
+
+  it("brings every memory, with its flags, with --only memories", async () => {
+    const sent = serve([alexein(), supermemory()]);
+    const { code } = await run(["supermemory", "--from", "user_4f8a", "--only", "memories"]);
+    expect(code).toBe(0);
+    expect(at("api.supermemory.ai")(sent).map((r) => r.url.pathname)).toEqual([
+      "/ns/user_4f8a/list/memories",
+    ]);
+    expect(items(sent)).toEqual([
       {
         id: "supermemory-mem-mem_1",
         kind: "note",
@@ -312,13 +355,9 @@ describe("import supermemory", () => {
           supermemory_inferred: true,
         },
       },
-      expect.objectContaining({ id: "supermemory-mem-mem_9", text: "The team ships on Fridays" }),
+      expect.objectContaining({ id: "supermemory-mem-mem_3" }),
+      expect.objectContaining({ id: "supermemory-mem-mem_4" }),
     ]);
-    for (const add of adds(sent)) expect(misfit(ADD_SCHEMA, add.body, "add")).toBe("");
-    expect(said).toContain("  user_4f8a -> user_4f8a  documents 3/3");
-    expect(said).toContain("  team/alpha -> team/alpha  documents 0/0");
-    expect(said).toContain("Added 5 items for 2 app users; left out 1 no text.");
-    expect(said).not.toContain(SUPERMEMORY_KEY);
   });
 
   it("follows the cursor through a long list, and adds 500 items a request", async () => {

@@ -73,6 +73,17 @@ export const MEM0_ALICE = [
   ),
   memory("0f2c1b6e-9a3d-4b18-8f77-1c2d3e4f5a6b", "alice@example.com", "   "),
 ];
+/** What the support bot said, kept under its agent_id with no user_id. */
+export const MEM0_AGENT_ONLY = [
+  memory("5b1d0c2e-1111-4a2b-8c3d-4e5f6a7b8c9d", "", "Offers a refund before escalating", {
+    user_id: null,
+    agent_id: "support-bot",
+  }),
+  memory("5b1d0c2e-2222-4a2b-8c3d-4e5f6a7b8c9d", "", "Answers in the customer's language", {
+    user_id: null,
+    agent_id: "support-bot",
+  }),
+];
 export const MEM0_ZOE = [
   memory("14e1b28a-2014-40ad-ac42-69c9ef42193d", "zoë.müller", "Allergic to nuts"),
 ];
@@ -137,6 +148,7 @@ const document = (id: string, content: string | null, more: object = {}) => ({
   system: {
     status: "done",
     dreamingStatus: "done",
+    memoryCount: 0,
     createdAt: "2026-01-15T10:30:00Z",
     updatedAt: "2026-01-15T10:30:00Z",
   },
@@ -189,11 +201,23 @@ export const SM_DOCUMENTS = [
   document(
     "doc_abc123",
     "user: Sarah presented the Q3 roadmap.\nassistant: Sounds like a big moment.",
+    {
+      system: {
+        status: "done",
+        dreamingStatus: "done",
+        memoryCount: 1,
+        createdAt: "2026-01-15T10:30:00Z",
+        updatedAt: "2026-01-15T10:30:00Z",
+      },
+    },
   ),
+  // Failed before its text was published, though its memories were formed: none of it is imported
+  // as a document, so its memories are.
   document("conv_1", null, {
     system: {
       status: "failed",
       dreamingStatus: "done",
+      memoryCount: 1,
       createdAt: "2026-01-16T10:30:00Z",
       updatedAt: "2026-01-16T10:30:00Z",
     },
@@ -206,12 +230,20 @@ export const SM_DOCUMENTS = [
   }),
 ];
 export const SM_MEMORIES = [
+  // Learned from doc_abc123.
   smMemory("mem_1", "The user works in design", { isStatic: true }),
+  // Inferred from other memories, and never confirmed.
   smMemory("mem_2", "[2026-10-01] The user is preparing a launch", {
     isInference: true,
     metadata: { region: "eu" },
   }),
+  // Added as a memory, from no document.
+  smMemory("mem_3", "The user prefers email to calls"),
+  // Learned from conv_1, which has no text to import.
+  smMemory("mem_4", "The user's review moved to Friday"),
 ];
+/** Which memories each document's `include=memories` answers with. */
+export const SM_LEARNED: Record<string, string[]> = { doc_abc123: ["mem_1"], conv_1: ["mem_4"] };
 export const SM_TEAM = [smMemory("mem_9", "The team ships on Fridays")];
 
 export interface Request {
@@ -260,7 +292,11 @@ export function mem0(
     if (method === "GET" && url.pathname === "/v1/entities/")
       return Response.json(entities[Number(url.searchParams.get("page") ?? 1) - 1]);
     if (method === "POST" && url.pathname === "/v3/memories/") {
-      const all = byUser[body.filters.user_id] ?? [];
+      const { user_id, agent_id } = body.filters;
+      const everyone = [...Object.values(byUser).flat(), ...MEM0_AGENT_ONLY] as any[];
+      const all = user_id
+        ? (byUser[user_id] ?? [])
+        : everyone.filter((m) => m.agent_id === agent_id);
       const n = Number(url.searchParams.get("page") ?? 1);
       const size = Number(url.searchParams.get("page_size") ?? 100);
       const more = n * size < all.length;
@@ -287,6 +323,18 @@ export function supermemory(
   return ({ method, url }) => {
     if (url.origin !== "https://api.supermemory.ai") return undefined;
     if (method === "GET" && url.pathname === "/namespaces") return Response.json(namespaces);
+    const one = /^\/ns\/([^/]+)\/document\/([^/]+)$/.exec(url.pathname);
+    if (method === "GET" && one) {
+      const held = byNamespace[decodeURIComponent(one[1]!)] ?? {};
+      const id = decodeURIComponent(one[2]!);
+      const doc = held.documents?.find((d) => (d as { id: string }).id === id);
+      if (!doc) return Response.json({ error: "Not found" }, { status: 404 });
+      const memories = (held.memories ?? []).filter((m) =>
+        (SM_LEARNED[id] ?? []).includes((m as { id: string }).id),
+      );
+      const wanted = url.searchParams.get("include")?.split(",") ?? [];
+      return Response.json({ ...doc, ...(wanted.includes("memories") ? { memories } : {}) });
+    }
     const listed = /^\/ns\/([^/]+)\/list\/(documents|memories|chunks)$/.exec(url.pathname);
     if (method === "POST" && listed) {
       const [, ns, kind] = listed;

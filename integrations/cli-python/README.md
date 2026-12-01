@@ -303,6 +303,11 @@ categories and agent become `about` tags, its run or session the `session`, its 
 Running it again edits the same items, never copies them, so an import that stopped can simply be
 run again.
 
+Some of what an account holds is left out, and the last line counts each kind: a Supermemory memory
+learned from a document the import brought (memory learns its own from that document) or inferred
+and never confirmed, and a Mem0 memory with an agent and no user (what an assistant said). With
+`--only memories`, every Supermemory memory comes across.
+
 A user's id is kept as its app user id when it fits `X-Alexein-User` (1 to 128 ASCII characters,
 no space at either end), and replaced with a stable `u_<digest>` when it does not; each line it
 prints says which. A personal key imports one user into your own memory, `me`.
@@ -311,7 +316,7 @@ prints says which. A personal key imports one user into your own memory, `me`.
 | --------------- | -------------------------------------------------------------------- |
 | `--from <id>`   | only this Mem0 `user_id` or Supermemory namespace; again for more    |
 | `--user <id>`   | the app user to put one source user in                               |
-| `--only <type>` | Supermemory: `documents` or `memories` alone                         |
+| `--only <type>` | Supermemory: `documents` or `memories` alone (then every memory)     |
 | `--dry-run`     | read everything, print the first item as it would be added, add none |
 
 The source's key is read from `MEM0_API_KEY` or `SUPERMEMORY_API_KEY` only, never a flag, and is never

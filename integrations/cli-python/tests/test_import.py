@@ -110,6 +110,7 @@ def sm_document(id: str, content: str | None, **more: Any) -> dict[str, Any]:
         "system": {
             "status": "done",
             "dreamingStatus": "done",
+            "memoryCount": 0,
             "createdAt": "2026-01-15T10:30:00Z",
             "updatedAt": "2026-01-15T10:30:00Z",
         },
@@ -145,16 +146,28 @@ NAMESPACES = {
 HELD: dict[str, dict[str, list[dict[str, Any]]]] = {
     "user_4f8a": {
         "documents": [
-            sm_document("doc_abc123", "user: Sarah presented the Q3 roadmap."),
-            sm_document("conv_1", None),
+            sm_document("doc_abc123", "user: Sarah presented the Q3 roadmap.", system={
+                "status": "done", "memoryCount": 1, "createdAt": "2026-01-15T10:30:00Z"}),
+            # Failed before its text was published: its memories are imported, it is not.
+            sm_document("conv_1", None, system={"status": "failed", "memoryCount": 1}),
         ],
         "memories": [
-            sm_memory("mem_1", "The user works in design", isStatic=True),
+            sm_memory("mem_1", "The user works in design", isStatic=True),  # from doc_abc123
             sm_memory("mem_2", "The user is preparing a launch", isInference=True),
+            sm_memory("mem_3", "The user prefers email to calls"),  # from no document
+            sm_memory("mem_4", "The user's review moved to Friday"),  # from conv_1
         ],
     },
     "team/alpha": {"memories": [sm_memory("mem_9", "The team ships on Fridays")]},
-}
+}  # fmt: skip
+# Which memories each document's `include=memories` answers with.
+LEARNED = {"doc_abc123": ["mem_1"], "conv_1": ["mem_4"]}
+# What the support bot said, kept under its agent_id with no user_id.
+AGENT_ONLY = [
+    mem0_memory("5b1d0c2e-1111", "", "Offers a refund first", user_id=None, agent_id="support-bot"),
+    mem0_memory("5b1d0c2e-2222", "", "Answers in the customer's language", user_id=None,
+                agent_id="support-bot"),
+]  # fmt: skip
 
 
 def mem0(by_user: dict[str, list[dict[str, Any]]] | None = None) -> Answer:
@@ -168,7 +181,13 @@ def mem0(by_user: dict[str, list[dict[str, Any]]] | None = None) -> Answer:
         if request.method == "GET" and request.url.path == "/v1/entities/":
             return ok(ENTITIES[page - 1])
         if request.method == "POST" and request.url.path == "/v3/memories/":
-            every = held.get(json.loads(request.content)["filters"]["user_id"], [])
+            filters = json.loads(request.content)["filters"]
+            everyone = [m for ms in held.values() for m in ms] + AGENT_ONLY
+            every = (
+                held.get(filters["user_id"], [])
+                if "user_id" in filters
+                else [m for m in everyone if m["agent_id"] == filters["agent_id"]]
+            )
             size = int(query.get("page_size", ["100"])[0])
             more = page * size < len(every)
             following = f"https://api.mem0.ai/v3/memories/?page={page + 1}" if more else None
@@ -190,6 +209,15 @@ def supermemory(held: dict[str, dict[str, list[dict[str, Any]]]] | None = None) 
         if request.method == "GET" and request.url.path == "/namespaces":
             return ok(NAMESPACES)
         parts = request.url.raw_path.decode().split("?")[0].split("/")
+        if request.method == "GET" and len(parts) == 5 and parts[3] == "document":
+            held_here = holding.get(unquote(parts[2]), {})
+            document_id = unquote(parts[4])
+            documents = [d for d in held_here.get("documents", []) if d["id"] == document_id]
+            linked = LEARNED.get(document_id, [])
+            memories = [m for m in held_here.get("memories", []) if m["id"] in linked]
+            wanted = request.url.params.get("include", "").split(",")
+            more = {"memories": memories} if "memories" in wanted else {}
+            return ok({**documents[0], **more}) if documents else ok({"error": "?"}, 404)
         if request.method == "POST" and len(parts) == 5 and parts[1] == "ns":
             namespace, kind = unquote(parts[2]), parts[4]
             records = holding.get(namespace, {}).get(kind, [])
@@ -318,7 +346,12 @@ def test_mem0_adds_every_users_memories_as_notes(monkeypatch: pytest.MonkeyPatch
         "GET /v1/entities/?page=2",
         "POST /v3/memories/?page=1&page_size=200",
         "POST /v3/memories/?page=1&page_size=200",
+        # Each agent's memories, only to count those with no user.
+        "GET /v1/entities/",
+        "POST /v3/memories/?page=1&page_size=200",
+        "GET /v1/entities/?page=2",
     ]
+    assert json.loads(read[5].content) == {"filters": {"agent_id": "support-bot"}}
     assert all(r.headers["authorization"] == f"Token {MEM0_KEY}" for r in read)
     zoe = importing.app_user_for("zoë.müller")
     assert zoe.startswith("u_") and len(zoe) == 34
@@ -353,8 +386,8 @@ def test_mem0_adds_every_users_memories_as_notes(monkeypatch: pytest.MonkeyPatch
     ]
     assert len(items(recorded)) == 3
     assert "Importing Mem0 into Acme/Production, reads and writes." in said
-    assert "  alice@example.com -> alice@example.com  memories 3/3" in said
-    assert "Added 3 items for 2 app users; left out 1 no text." in said
+    assert "  alice@example.com -> alice@example.com  memories 3/3 read, 2 added" in said
+    assert "Added 3 items for 2 app users; left out 1 no text, 2 with an agent and no user." in said
     assert MEM0_KEY not in json.dumps([dict(r.headers) for r in at(recorded, "memory.test")])
 
 
@@ -400,7 +433,10 @@ def test_a_dry_run_adds_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     assert code == 0
     assert adds(recorded) == []
     assert '"id": "mem0-f4cbdb08-7062-4f3e-8eb2-9f5c80dfe64c"' in said
-    assert "Would add 3 items for 2 app users; left out 1 no text. Nothing was added." in said
+    assert (
+        "Would add 3 items for 2 app users; left out 1 no text, 2 with an agent and no user."
+        in said
+    )
 
     code, said, recorded, _ = run(monkeypatch, ["mem0"], world)
     assert code == 1
@@ -449,11 +485,12 @@ def test_supermemory_adds_documents_and_memories(monkeypatch: pytest.MonkeyPatch
         "GET /namespaces?page=1&limit=100",
         "GET /namespaces?page=1&limit=100",
         f"POST /ns/user_4f8a/list/documents{tail}",
+        "GET /ns/user_4f8a/document/doc_abc123?include=memories",
         f"POST /ns/user_4f8a/list/memories{tail}",
         f"POST /ns/team%2Falpha/list/documents{tail}",
         f"POST /ns/team%2Falpha/list/memories{tail}",
     ]
-    assert json.loads(read[2].content) == {"include": {"content": True, "memoryCount": False}}
+    assert json.loads(read[2].content) == {"include": {"content": True}}
     assert all(r.headers["authorization"] == f"Bearer {SUPERMEMORY_KEY}" for r in read)
     assert [r.headers["x-alexein-user"] for r in adds(recorded)] == [
         "user_4f8a",
@@ -473,27 +510,20 @@ def test_supermemory_adds_documents_and_memories(monkeypatch: pytest.MonkeyPatch
                 "supermemory_type": "text",
             },
         },
+        # mem_1 was learned from doc_abc123, mem_2 inferred and never confirmed: both left out.
         {
-            "id": "supermemory-mem-mem_1",
+            "id": "supermemory-mem-mem_3",
             "kind": "note",
-            "text": "The user works in design",
+            "text": "The user prefers email to calls",
             "at": "2026-02-01T08:00:00Z",
-            "metadata": {
-                "source": "supermemory",
-                "supermemory_id": "mem_1",
-                "supermemory_static": True,
-            },
+            "metadata": {"source": "supermemory", "supermemory_id": "mem_3"},
         },
         {
-            "id": "supermemory-mem-mem_2",
+            "id": "supermemory-mem-mem_4",
             "kind": "note",
-            "text": "The user is preparing a launch",
+            "text": "The user's review moved to Friday",
             "at": "2026-02-01T08:00:00Z",
-            "metadata": {
-                "source": "supermemory",
-                "supermemory_id": "mem_2",
-                "supermemory_inferred": True,
-            },
+            "metadata": {"source": "supermemory", "supermemory_id": "mem_4"},
         },
         {
             "id": "supermemory-mem-mem_9",
@@ -503,8 +533,23 @@ def test_supermemory_adds_documents_and_memories(monkeypatch: pytest.MonkeyPatch
             "metadata": {"source": "supermemory", "supermemory_id": "mem_9"},
         },
     ]
-    assert "  team/alpha -> team/alpha  documents 0/0" in said
-    assert "Added 4 items for 2 app users; left out 1 no text." in said
+    assert "  user_4f8a -> user_4f8a  memories 4/4 read, 2 added" in said
+    assert "  team/alpha -> team/alpha  documents 0/0 read, 0 added" in said
+    assert (
+        "Added 4 items for 2 app users; left out 1 no text, 1 learned from an imported document, "
+        "1 inferred and never confirmed." in said
+    )
+
+    argv = ["supermemory", "--from", "user_4f8a", "--only", "memories"]
+    code, _, recorded, _ = run(monkeypatch, argv, World([alexein(), supermemory()]))
+    assert code == 0
+    assert [r.url.path for r in at(recorded, "api.supermemory.ai")] == [
+        "/ns/user_4f8a/list/memories"
+    ]
+    flags = [{k: v for k, v in i["metadata"].items() if k.endswith(("static", "inferred"))}
+             for i in items(recorded)]  # fmt: skip
+    assert [i["id"] for i in items(recorded)] == [f"supermemory-mem-mem_{n}" for n in (1, 2, 3, 4)]
+    assert flags == [{"supermemory_static": True}, {"supermemory_inferred": True}, {}, {}]
     assert SUPERMEMORY_KEY not in said
 
 
