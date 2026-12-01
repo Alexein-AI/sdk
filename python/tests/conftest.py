@@ -135,6 +135,19 @@ SUMMARY = {
     "sources": [SOURCE],
     "known": ["Dana lives in Lisbon."],
 }
+PROFILE = {
+    "text": "- Dana · home city: Lisbon [said 2026-10-01]",
+    "lines": [
+        {
+            "type": "known",
+            "text": "Dana · home city: Lisbon [said 2026-10-01]",
+            "section": "current",
+            "from": "user",
+            "ref": None,
+        }
+    ],
+    "updating": False,
+}
 FACTS_PAGE = {"facts": [{**FACT, "date": "2026-10-01T09:30:00Z"}], "next": "cur_2"}
 STORED = {
     "id": "diet",
@@ -286,6 +299,7 @@ BY_ROUTE: dict[str, Any] = {
     "open": OPENED_FACT,
     "history": HISTORY,
     "summary": SUMMARY,
+    "profile": PROFILE,
     "facts": FACTS_PAGE,
     "open_items": OPEN_ITEMS,
     "sources": SOURCES,

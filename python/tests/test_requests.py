@@ -44,6 +44,11 @@ CASES: list[tuple[Any, str, Any]] = [
         },
     ),
     (lambda u: u.search("q", kind=("issue",)), "search", {"query": "q", "kind": ["issue"]}),
+    (
+        lambda u: u.search("q", top_k=5, threshold=0.3),
+        "search",
+        {"query": "q", "top_k": 5, "threshold": 0.3},
+    ),
     (lambda u: u.grep("Acme"), "grep", {"pattern": "Acme"}),
     (
         lambda u: u.grep("Acme", limit=5, provider="slack", source="eng", kind="message"),
@@ -94,6 +99,8 @@ CASES: list[tuple[Any, str, Any]] = [
         {"subject": "Dana", "attribute": "city"},
     ),
     (lambda u: u.summary(), "summary", {}),
+    (lambda u: u.profile(), "profile", {}),
+    (lambda u: u.profile(max_tokens=800), "profile", {"max_tokens": 800}),
     (lambda u: u.facts(), "facts", {}),
     (lambda u: u.facts(limit=5, cursor="cur_1"), "facts", {"limit": 5, "cursor": "cur_1"}),
     (lambda u: u.open_items(), "open_items", {}),

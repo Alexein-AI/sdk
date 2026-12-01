@@ -3,12 +3,18 @@
  * told apart by `type`. Each keeps the JSON it was read from as `raw`.
  */
 
-import { type Json, maybe, object, strings, text } from "./json.js";
+import { type Json, maybe, maybeCount, object, strings, text } from "./json.js";
 
 /** A line memory takes to be true now. */
 export interface Known {
   readonly type: "known";
   readonly text: string;
+  /** What kind of line: `rules`, `current`, `preferences`, ...; null when not said. */
+  readonly section: string | null;
+  /** The fact it came from, or null for a line made of several. */
+  readonly ref: string | null;
+  /** On a search, how likely it is to bear on the question, 0 to 1; null when not scored. */
+  readonly score: number | null;
   readonly raw: Json;
 }
 
@@ -20,8 +26,10 @@ export interface Fact {
   readonly text: string;
   /** The ref of the excerpt it came from, or null. */
   readonly source: string | null;
-  /** When it was said: on `facts()` only, null elsewhere. */
+  /** When it was said. */
   readonly date: string | null;
+  /** On a search, how likely it is to bear on the question, 0 to 1; null when not scored. */
+  readonly score: number | null;
   readonly raw: Json;
 }
 
@@ -41,11 +49,25 @@ export interface Excerpt {
    * read as `["other"]`.
    */
   readonly roles: string[];
+  /** On a search, how likely it is to bear on the question, 0 to 1; null when not scored. */
+  readonly score: number | null;
   readonly raw: Json;
 }
 
 /** One memory, of whichever type. */
 export type MemoryEntry = Known | Fact | Excerpt;
+
+export function parseKnown(value: unknown): Known {
+  const raw = object(value);
+  return {
+    type: "known",
+    text: text(raw.text),
+    section: maybe(raw.section),
+    ref: maybe(raw.ref),
+    score: maybeCount(raw.score),
+    raw,
+  };
+}
 
 export function parseFact(value: unknown): Fact {
   const raw = object(value);
@@ -55,6 +77,7 @@ export function parseFact(value: unknown): Fact {
     text: text(raw.text),
     source: maybe(raw.source),
     date: maybe(raw.date),
+    score: maybeCount(raw.score),
     raw,
   };
 }
@@ -69,6 +92,7 @@ export function parseExcerpt(value: unknown): Excerpt {
     addedAt: maybe(raw.added_at),
     session: maybe(raw.session),
     roles: raw.roles === undefined ? ["other"] : strings(raw.roles),
+    score: maybeCount(raw.score),
     raw,
   };
 }
@@ -76,7 +100,7 @@ export function parseExcerpt(value: unknown): Excerpt {
 /** One memory by its `type`; undefined for a type this version does not know (see `raw`). */
 export function parseMemory(value: unknown): MemoryEntry | undefined {
   const raw = object(value);
-  if (raw.type === "known") return { type: "known", text: text(raw.text), raw };
+  if (raw.type === "known") return parseKnown(raw);
   if (raw.type === "fact") return parseFact(raw);
   // A line from grep or latest carries no `type`: everything such a list holds is an excerpt.
   if (raw.type === "excerpt" || raw.type === undefined) return parseExcerpt(raw);

@@ -138,6 +138,7 @@ agent's turn. `before` and `after` (ISO dates), `filters`, `provider`, `source` 
 | `user.lessons(task)`                                          | what the person taught assistants, for a task     |
 | `user.history(subject, attribute=None)`                       | every value a subject was stated to have          |
 | `user.summary()`                                              | counts, dates, connected apps and the known lines |
+| `user.profile(max_tokens=400)`                                | what is true now, as text for a system prompt     |
 | `user.facts(limit=, cursor=)` / `user.iter_facts()`           | the facts memory learned, newest first            |
 | `user.open_items(...)`                                        | open issues and pull requests, and follow-ups     |
 | `user.sources()`                                              | what each connected app delivered                 |

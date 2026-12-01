@@ -74,6 +74,20 @@ export const SOURCE = {
   newest: "2026-10-02T17:21:40+00:00",
 };
 
+export const PROFILE = {
+  text: "- Alice Chen · home city: Lisbon [said 2026-10-01]",
+  lines: [
+    {
+      type: "known",
+      text: "Alice Chen · home city: Lisbon [said 2026-10-01]",
+      section: "current",
+      from: "user",
+      ref: null,
+    },
+  ],
+  updating: false,
+};
+
 export const SUMMARY = {
   items: 214,
   first: "2024-06-01T10:02:00+00:00",

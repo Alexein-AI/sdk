@@ -21,6 +21,7 @@ describe("reads", () => {
       addedAt: "2026-10-02T12:00:03+00:00",
       session: null,
       roles: [],
+      score: null,
       raw: F.GREP.memories[0],
     });
     expect(found.raw).toEqual(F.GREP);
@@ -54,7 +55,7 @@ describe("reads", () => {
 
   it("open: a fact with its sources, or an excerpt alone", async () => {
     const fact = await answering(F.OPENED_FACT).open(F.FACT.ref);
-    expect(fact.memory).toEqual({ ...F.FACT, date: null, raw: F.FACT });
+    expect(fact.memory).toEqual({ ...F.FACT, date: null, score: null, raw: F.FACT });
     expect(fact.sources.map((s) => [s.ref, s.addedAt, s.roles])).toEqual([
       ["mem_9fK2xQ7aLp3", "2026-10-01T09:30:02+00:00", ["user"]],
     ]);
@@ -74,6 +75,25 @@ describe("reads", () => {
     expect((await answering(F.HISTORY_MISSED).history("Alice")).suggestions).toEqual([
       "Alice Chen",
     ]);
+  });
+
+  it("profile: the text for a system prompt and the lines it holds", async () => {
+    const profile = await answering(F.PROFILE).profile();
+    expect(profile.text).toBe(F.PROFILE.text);
+    expect(profile.updating).toBe(false);
+    expect(profile.lines).toEqual([
+      {
+        type: "known",
+        text: F.PROFILE.lines[0]!.text,
+        section: "current",
+        ref: null,
+        score: null,
+        raw: F.PROFILE.lines[0],
+      },
+    ]);
+    expect(profile.raw).toEqual(F.PROFILE);
+    const empty = await answering({ text: "", lines: [], updating: false }).profile();
+    expect([empty.text, empty.lines]).toEqual(["", []]);
   });
 
   it("summary and sources", async () => {

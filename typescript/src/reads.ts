@@ -2,6 +2,7 @@
 
 import {
   type Json,
+  bool,
   count,
   maybe,
   maybeCount,
@@ -14,9 +15,11 @@ import {
 import {
   type Excerpt,
   type Fact,
+  type Known,
   type MemoryEntry,
   parseExcerpt,
   parseFact,
+  parseKnown,
   parseMemories,
 } from "./memories.js";
 
@@ -157,6 +160,28 @@ export function parseSummary(value: unknown): Summary {
     last: maybe(raw.last),
     sources: objects(raw.sources).map(parseSource),
     known: strings(raw.known),
+    raw,
+  };
+}
+
+/**
+ * What is true about this person now, in brief: `text` to put in a system prompt as it is, and
+ * `lines`, the known lines it holds, in its order. `updating` while memory is still reading what
+ * was lately added, forgotten or corrected.
+ */
+export interface Profile {
+  readonly text: string;
+  readonly lines: Known[];
+  readonly updating: boolean;
+  readonly raw: Json;
+}
+
+export function parseProfile(value: unknown): Profile {
+  const raw = object(value);
+  return {
+    text: text(raw.text),
+    lines: objects(raw.lines).map(parseKnown),
+    updating: bool(raw.updating),
     raw,
   };
 }
