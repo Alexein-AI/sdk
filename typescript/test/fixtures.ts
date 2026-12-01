@@ -75,7 +75,7 @@ export const SOURCE = {
 };
 
 export const PROFILE = {
-  text: "- Alice Chen · home city: Lisbon [said 2026-10-01]",
+  text: "What is true now:\n- Alice Chen · home city: Lisbon [said 2026-10-01]",
   lines: [
     {
       type: "known",

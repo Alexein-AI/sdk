@@ -136,7 +136,7 @@ SUMMARY = {
     "known": ["Dana lives in Lisbon."],
 }
 PROFILE = {
-    "text": "- Dana · home city: Lisbon [said 2026-10-01]",
+    "text": "What is true now:\n- Dana · home city: Lisbon [said 2026-10-01]",
     "lines": [
         {
             "type": "known",
