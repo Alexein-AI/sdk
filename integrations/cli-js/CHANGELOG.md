@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- `connect` adds Alexein to OpenCode (`opencode mcp add --global`, then `opencode mcp auth alexein`)
+  and OpenClaw (`openclaw mcp set`, signed in with `openclaw mcp login alexein`). `--remove` takes
+  the `alexein` server out of OpenCode's global `opencode.json` (OpenCode has no command for it; a
+  `.jsonc` file is left, with a line saying so) and runs `openclaw mcp unset alexein`.
+- Codex gets Alexein's hooks: what memory holds for a session's first message, and the session saved
+  to memory, as the plugins do in Claude Code, Copilot, Cursor and Antigravity. `connect` keeps the
+  plugins' hooks script, shipped in this package, in `~/.alexein/hooks/` and adds its hooks to
+  `~/.codex/hooks.json`, beside any others, with a `.bak` copy. The memory tools are that script's
+  local server (`codex mcp add alexein -- node ...`), so one browser sign-in serves the hooks and
+  the tools; `connect` opens it. `--remove` takes out the hooks and the server. With `--key`, Codex
+  is still skipped.
+- The script needs Node.js 18 or newer, which `npx` already has; no Python.
+
 ## 0.5.0 - 2026-11-27
 
 - Fix: a key typed or pasted at the terminal, when `init`, `create` or `login` asks for it, is no

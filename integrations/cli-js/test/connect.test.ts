@@ -6,7 +6,15 @@ import { dirname, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { connect, NAME, URL, type ConnectOptions, type Host } from "../src/connect.js";
+import {
+  connect,
+  hooksScript,
+  NAME,
+  SHIPPED_SCRIPT,
+  URL,
+  type ConnectOptions,
+  type Host,
+} from "../src/connect.js";
 import { Console } from "../src/ui.js";
 
 const homes: string[] = [];
@@ -90,11 +98,11 @@ describe("connect", () => {
       `code --add-mcp {"name":"${NAME}","type":"http","url":"${URL}"}`,
       "copilot plugin marketplace add Alexein-AI/copilot-plugin",
       "copilot plugin install alexein-ai@alexein-ai",
-      `codex mcp add ${NAME} --url ${URL}`,
+      `codex mcp add ${NAME} -- node ${hooksScript(computer)} run codex mcp`,
       `gemini mcp add --transport http --scope user ${NAME} ${URL}`,
     ]);
     expect(said).toContain("added    Claude Code (the Alexein AI plugin)");
-    expect(said).toMatch(/Codex\s+run codex mcp login alexein/);
+    expect(said).toMatch(/Codex\s+run \/hooks in Codex and trust Alexein's hooks/);
     expect(said).toContain("claude.ai, Claude Desktop and ChatGPT");
   });
 
@@ -201,7 +209,7 @@ describe("connect", () => {
     const computer = new Computer(["codex"]);
     const { code } = await run(computer, {}, ["y", "y"]);
     expect(code).toBe(0);
-    expect(computer.attached).toEqual([`codex mcp login ${NAME}`]);
+    expect(computer.attached).toEqual([`node ${hooksScript(computer)} run codex sign-in`]);
 
     const declined = new Computer(["codex"]);
     const { said } = await run(declined, {}, ["n"]);
@@ -325,6 +333,151 @@ describe("connect", () => {
         { id: "gemini", name: "Gemini CLI", found: false, added: null },
       ],
     });
+  });
+
+  it("gives Codex Alexein's hooks and their script, keeping its other hooks", async () => {
+    const theirs = { type: "command", command: "python3 ~/.codex/hooks/lint.py" };
+    const computer = new Computer(["codex"]).file(
+      ".codex/hooks.json",
+      JSON.stringify({
+        description: "mine",
+        hooks: { Stop: [{ hooks: [theirs] }], PostToolUse: [{ matcher: "Bash", hooks: [theirs] }] },
+      }),
+    );
+    const { code, said } = await run(computer);
+    expect(code).toBe(0);
+    const script = hooksScript(computer);
+    expect(readFileSync(script, "utf8")).toBe(readFileSync(SHIPPED_SCRIPT, "utf8"));
+    const written = computer.json(".codex/hooks.json");
+    expect(written.description).toBe("mine");
+    expect(Object.keys(written.hooks)).toEqual([
+      "Stop",
+      "PostToolUse",
+      "SessionStart",
+      "UserPromptSubmit",
+      "PreCompact",
+      "SessionEnd",
+    ]);
+    expect(written.hooks.SessionStart).toEqual([
+      {
+        matcher: "startup|resume|clear|compact",
+        hooks: [
+          { type: "command", command: `node "${script}" run codex session-start`, timeout: 10 },
+        ],
+      },
+    ]);
+    expect(written.hooks.Stop).toEqual([
+      { hooks: [theirs] },
+      { hooks: [{ type: "command", command: `node "${script}" run codex stop`, timeout: 10 }] },
+    ]);
+    expect(written.hooks.PostToolUse[0]).toEqual({ matcher: "Bash", hooks: [theirs] });
+    expect(written.hooks.UserPromptSubmit[0].hooks[0].command).toBe(
+      `node "${script}" run codex prompt`,
+    );
+    expect(written.hooks.SessionEnd[0].hooks[0].command).toBe(`node "${script}" run codex flush`);
+    expect(existsSync(join(computer.home, ".codex/hooks.json.bak"))).toBe(true);
+    expect(computer.ran).toEqual([`codex mcp add ${NAME} -- node ${script} run codex mcp`]);
+    expect(said).toContain("added    Codex (Alexein's hooks and codex mcp add)");
+
+    // Again, with --force: the same hooks once, not twice, and the script as shipped.
+    writeFileSync(script, "old");
+    await run(computer, { force: true });
+    const again = computer.json(".codex/hooks.json");
+    expect(again.hooks.SessionStart).toHaveLength(1);
+    expect(again.hooks.Stop).toHaveLength(2);
+    expect(readFileSync(script, "utf8")).toBe(readFileSync(SHIPPED_SCRIPT, "utf8"));
+  });
+
+  it("takes Alexein's hooks out of Codex, and leaves the rest", async () => {
+    const theirs = { type: "command", command: "python3 ~/.codex/hooks/lint.py" };
+    const computer = new Computer(["codex"]).file(
+      ".codex/hooks.json",
+      JSON.stringify({ hooks: { Stop: [{ hooks: [theirs] }] } }),
+    );
+    await run(computer);
+    const listed = new Computer(["codex"], { "codex mcp": "alexein  node ..." });
+    Object.assign(listed, { home: computer.home });
+    const { code, said } = await run(listed, { remove: true });
+    expect(code).toBe(0);
+    expect(listed.ran).toEqual([`codex mcp remove ${NAME}`]);
+    expect(listed.json(".codex/hooks.json")).toEqual({ hooks: { Stop: [{ hooks: [theirs] }] } });
+    expect(said).toContain("removed  Codex (codex mcp remove, ~/.codex/hooks.json)");
+
+    // Hooks alone, the server already gone: found by its hooks, and they go.
+    const hooksOnly = new Computer(["codex"]);
+    await run(hooksOnly);
+    const left = await run(hooksOnly, { remove: true });
+    expect(hooksOnly.ran.at(-1)).toBe(
+      `codex mcp add ${NAME} -- node ${hooksScript(hooksOnly)} run codex mcp`,
+    );
+    expect(left.said).toContain("removed  Codex (~/.codex/hooks.json)");
+    expect(hooksOnly.json(".codex/hooks.json")).toEqual({ hooks: {} });
+  });
+
+  it("says what Codex would get with --dry-run, and writes nothing", async () => {
+    const computer = new Computer(["codex"]);
+    const { said } = await run(computer, { dryRun: true });
+    expect(computer.ran).toEqual([]);
+    expect(existsSync(join(computer.home, ".codex/hooks.json"))).toBe(false);
+    expect(existsSync(hooksScript(computer))).toBe(false);
+    expect(said).toMatch(
+      /would\s+add Codex, with Alexein's hooks in its settings, then codex mcp add/,
+    );
+  });
+
+  it("adds OpenCode and OpenClaw with their own commands, and signs in from the terminal", async () => {
+    const computer = new Computer(["opencode", "openclaw"]);
+    const { code } = await run(computer, {}, ["y", "y", "y"]);
+    expect(code).toBe(0);
+    expect(computer.ran).toEqual([
+      `opencode mcp add --global --url ${URL} ${NAME}`,
+      `openclaw mcp set ${NAME} {"url":"${URL}","transport":"streamable-http","auth":"oauth"}`,
+    ]);
+    expect(computer.attached).toEqual([`opencode mcp auth ${NAME}`, `openclaw mcp login ${NAME}`]);
+
+    const keyed = new Computer(["opencode", "openclaw"]);
+    const { said } = await run(keyed, { key: "tm_secret" });
+    expect(keyed.ran).toEqual([
+      `opencode mcp add --global --url ${URL} --header Authorization=Bearer tm_secret --header X-Alexein-User=me ${NAME}`,
+      `openclaw mcp set ${NAME} {"url":"${URL}","transport":"streamable-http","headers":{"Authorization":"Bearer tm_secret","X-Alexein-User":"me"}}`,
+    ]);
+    expect(said).not.toContain("tm_secret");
+  });
+
+  it("takes Alexein out of OpenCode's settings and OpenClaw's registry", async () => {
+    const other = { type: "remote", url: "https://x.test/mcp" };
+    const computer = new Computer(["opencode", "openclaw"], {
+      "opencode mcp": "alexein  connected",
+      "openclaw mcp": "alexein",
+    }).file(
+      ".config/opencode/opencode.json",
+      JSON.stringify({
+        mcp: { servers: { [NAME]: { type: "remote", url: URL }, other } },
+        theme: "x",
+      }),
+    );
+    const { code, said } = await run(computer, { remove: true });
+    expect(code).toBe(0);
+    expect(computer.json(".config/opencode/opencode.json")).toEqual({
+      mcp: { servers: { other } },
+      theme: "x",
+    });
+    expect(computer.ran).toEqual([`openclaw mcp unset ${NAME}`]);
+    expect(said).toContain("removed  OpenCode (~/.config/opencode/opencode.json)");
+
+    const v1 = new Computer(["opencode"], { "opencode mcp": "alexein" }).file(
+      ".config/opencode/opencode.json",
+      JSON.stringify({ mcp: { [NAME]: { type: "remote", url: URL }, other } }),
+    );
+    await run(v1, { remove: true });
+    expect(v1.json(".config/opencode/opencode.json")).toEqual({ mcp: { other } });
+
+    const jsonc = new Computer(["opencode"], { "opencode mcp": "alexein" }).file(
+      ".config/opencode/opencode.jsonc",
+      "{ // mine\n}",
+    );
+    const left = await run(jsonc, { remove: true });
+    expect(left.said).toContain("skipped  OpenCode: take Alexein out in its own settings");
   });
 
   it("finds nothing on a bare computer and points at the chat apps", async () => {
