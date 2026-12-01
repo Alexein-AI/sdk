@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- `connect` adds Alexein to OpenCode (`opencode mcp add --global`, then `opencode mcp auth alexein`)
+  and OpenClaw (`openclaw mcp set`, signed in with `openclaw mcp login alexein`), as
+  `@alexein/cli connect` does. `--remove` takes the `alexein` server out of OpenCode's global
+  `opencode.json` (OpenCode has no command for it; a `.jsonc` file is left, with a line saying so)
+  and runs `openclaw mcp unset alexein`. OpenCode needs version 2 or newer, whose `mcp add` takes
+  its flags; with OpenCode 1, `connect` says so and goes on with the other tools. Codex's hooks
+  stay with `@alexein/cli`, which ships the Node script they run.
+- A settings file's `.bak` is the copy of it as you had it: a later `connect` keeps that one.
+- Claude Code's and Copilot CLI's plugins sign themselves in (claude-plugins 0.3.0, copilot-plugin
+  1.2.0): one browser sign-in, when the tool next starts, for the memory tools and the hooks. So
+  `connect` no longer runs `claude mcp login plugin:alexein:alexein` after installing the plugin,
+  and says to start a new session (or run `/alexein:sign-in`, or start copilot) instead of `/mcp`.
+
 - `import mem0` and `import supermemory`: everything a Mem0 or Supermemory account holds, read through
   its own API (Mem0's users and their memories; Supermemory's namespaces and their documents and
   memories) and added to memory, an app user for each of its users. Each item keeps its original time

@@ -332,7 +332,7 @@ registries. Do it on a day you can watch the whole thing (about an hour).
       cd ../.. && git commit -am "@alexein/cli develops against ../../typescript again" && git push
       ```
 
-- [ ] **F9. Optional.** GitHub's secret-scanning partner program for the `tm_` key prefix (so keys pushed to
+- [ ] **F9. Optional.** GitHub's secret-scanning partner program for the `ax_` and `tm_` key prefixes (so keys pushed to
       public repositories are reported to you); listings in LangChain's integrations docs, LiveKit's
       plugins, the CrewAI and OpenAI Agents SDK community pages.
 
