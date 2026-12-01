@@ -44,11 +44,6 @@ CASES: list[tuple[Any, str, Any]] = [
         },
     ),
     (lambda u: u.search("q", kind=("issue",)), "search", {"query": "q", "kind": ["issue"]}),
-    (
-        lambda u: u.search("q", top_k=5, threshold=0.3),
-        "search",
-        {"query": "q", "top_k": 5, "threshold": 0.3},
-    ),
     (lambda u: u.grep("Acme"), "grep", {"pattern": "Acme"}),
     (
         lambda u: u.grep("Acme", limit=5, provider="slack", source="eng", kind="message"),

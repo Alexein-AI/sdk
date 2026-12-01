@@ -21,7 +21,6 @@ describe("reads", () => {
       addedAt: "2026-10-02T12:00:03+00:00",
       session: null,
       roles: [],
-      score: null,
       raw: F.GREP.memories[0],
     });
     expect(found.raw).toEqual(F.GREP);
@@ -55,7 +54,7 @@ describe("reads", () => {
 
   it("open: a fact with its sources, or an excerpt alone", async () => {
     const fact = await answering(F.OPENED_FACT).open(F.FACT.ref);
-    expect(fact.memory).toEqual({ ...F.FACT, date: null, score: null, raw: F.FACT });
+    expect(fact.memory).toEqual({ ...F.FACT, date: null, raw: F.FACT });
     expect(fact.sources.map((s) => [s.ref, s.addedAt, s.roles])).toEqual([
       ["mem_9fK2xQ7aLp3", "2026-10-01T09:30:02+00:00", ["user"]],
     ]);
@@ -87,7 +86,6 @@ describe("reads", () => {
         text: F.PROFILE.lines[0]!.text,
         section: "current",
         ref: null,
-        score: null,
         raw: F.PROFILE.lines[0],
       },
     ]);

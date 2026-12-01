@@ -171,20 +171,18 @@ def test_summary_and_sources(dana):
     assert list(dana.sources()) == [source]
 
 
-def test_scores_and_a_facts_date_on_a_search():
-    scored = {
+def test_a_known_lines_section_and_a_facts_date_on_a_search():
+    found_raw = {
         **api.SEARCHED,
         "memories": [
-            {"type": "known", "text": "k", "section": "current", "ref": None, "score": None},
-            {**api.FACT, "date": "2026-10-01T09:30:00Z", "score": 0.91},
-            {**api.EXCERPT, "score": 0.42},
+            {"type": "known", "text": "k", "section": "current", "ref": None},
+            {**api.FACT, "date": "2026-10-01T09:30:00Z"},
         ],
     }
-    client, _ = memory(lambda r: ok(scored))
-    found = client.user("dana").search("q", top_k=3)
+    client, _ = memory(lambda r: ok(found_raw))
+    found = client.user("dana").search("q")
     assert found.known == [Known("k", section="current")]
-    assert [(f.score, f.date) for f in found.facts] == [(0.91, "2026-10-01T09:30:00Z")]
-    assert [e.score for e in found.excerpts] == [0.42]
+    assert [f.date for f in found.facts] == ["2026-10-01T09:30:00Z"]
 
 
 def test_profile(dana):

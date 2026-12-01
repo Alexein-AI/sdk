@@ -3,7 +3,7 @@
  * told apart by `type`. Each keeps the JSON it was read from as `raw`.
  */
 
-import { type Json, maybe, maybeCount, object, strings, text } from "./json.js";
+import { type Json, maybe, object, strings, text } from "./json.js";
 
 /** A line memory takes to be true now. */
 export interface Known {
@@ -13,8 +13,6 @@ export interface Known {
   readonly section: string | null;
   /** The fact it came from, or null for a line made of several. */
   readonly ref: string | null;
-  /** On a search, 0 to 1, ranking it against the answer's other memories; null when not scored. */
-  readonly score: number | null;
   readonly raw: Json;
 }
 
@@ -28,8 +26,6 @@ export interface Fact {
   readonly source: string | null;
   /** When it was said. */
   readonly date: string | null;
-  /** On a search, 0 to 1, ranking it against the answer's other memories; null when not scored. */
-  readonly score: number | null;
   readonly raw: Json;
 }
 
@@ -49,8 +45,6 @@ export interface Excerpt {
    * read as `["other"]`.
    */
   readonly roles: string[];
-  /** On a search, 0 to 1, ranking it against the answer's other memories; null when not scored. */
-  readonly score: number | null;
   readonly raw: Json;
 }
 
@@ -64,7 +58,6 @@ export function parseKnown(value: unknown): Known {
     text: text(raw.text),
     section: maybe(raw.section),
     ref: maybe(raw.ref),
-    score: maybeCount(raw.score),
     raw,
   };
 }
@@ -77,7 +70,6 @@ export function parseFact(value: unknown): Fact {
     text: text(raw.text),
     source: maybe(raw.source),
     date: maybe(raw.date),
-    score: maybeCount(raw.score),
     raw,
   };
 }
@@ -92,7 +84,6 @@ export function parseExcerpt(value: unknown): Excerpt {
     addedAt: maybe(raw.added_at),
     session: maybe(raw.session),
     roles: raw.roles === undefined ? ["other"] : strings(raw.roles),
-    score: maybeCount(raw.score),
     raw,
   };
 }

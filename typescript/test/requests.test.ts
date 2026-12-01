@@ -65,11 +65,6 @@ describe("bodies", () => {
       [() => dana.summary(), "summary", {}],
       [() => dana.profile(), "profile", {}],
       [() => dana.profile({ maxTokens: 800 }), "profile", { max_tokens: 800 }],
-      [
-        () => dana.search("q", { topK: 5, threshold: 0.3 }),
-        "search",
-        { query: "q", top_k: 5, threshold: 0.3 },
-      ],
       [() => dana.facts(), "facts", {}],
       [() => dana.openItems(), "open_items", {}],
       [() => dana.sources(), "sources", {}],
