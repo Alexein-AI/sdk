@@ -8,6 +8,7 @@ says where each answer's shape comes from.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Sequence
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
@@ -94,7 +95,12 @@ ENTITIES = [
         "previous": None,
         "results": [entity("1", "alice@example.com", "user"), entity("2", "support-bot", "agent")],
     },
-    {"count": 3, "next": None, "previous": "x", "results": [entity("3", "zoë.müller", "user")]},
+    {
+        "count": 4,
+        "next": None,
+        "previous": "x",
+        "results": [entity("3", "zoë.müller", "user"), entity("4", "web", "app")],
+    },
 ]
 
 
@@ -168,10 +174,18 @@ AGENT_ONLY = [
     mem0_memory("5b1d0c2e-2222", "", "Answers in the customer's language", user_id=None,
                 agent_id="support-bot"),
 ]  # fmt: skip
+# A memory the web app holds for itself, with no user and no agent.
+APP_ONLY = [
+    mem0_memory("6c2e1d3f-3333", "", "Support hours are 9 to 5", user_id=None, app_id="web")
+]
 
 
-def mem0(by_user: dict[str, list[dict[str, Any]]] | None = None) -> Answer:
+def mem0(
+    by_user: dict[str, list[dict[str, Any]]] | None = None,
+    entities: list[dict[str, Any]] | None = None,
+) -> Answer:
     held = {"alice@example.com": ALICE, "zoë.müller": ZOE} if by_user is None else by_user
+    listed = ENTITIES if entities is None else entities
 
     def answering(request: httpx.Request) -> httpx.Response | None:
         if request.url.host != "api.mem0.ai":
@@ -179,14 +193,15 @@ def mem0(by_user: dict[str, list[dict[str, Any]]] | None = None) -> Answer:
         query = parse_qs(request.url.query.decode())
         page = int(query.get("page", ["1"])[0])
         if request.method == "GET" and request.url.path == "/v1/entities/":
-            return ok(ENTITIES[page - 1])
+            return ok(listed[page - 1])
         if request.method == "POST" and request.url.path == "/v3/memories/":
             filters = json.loads(request.content)["filters"]
-            everyone = [m for ms in held.values() for m in ms] + AGENT_ONLY
+            everyone = [m for ms in held.values() for m in ms] + AGENT_ONLY + APP_ONLY
+            [(field_name, value)] = filters.items()
             every = (
-                held.get(filters["user_id"], [])
-                if "user_id" in filters
-                else [m for m in everyone if m["agent_id"] == filters["agent_id"]]
+                held.get(value, [])
+                if field_name == "user_id"
+                else [m for m in everyone if m.get(field_name) == value]
             )
             size = int(query.get("page_size", ["100"])[0])
             more = page * size < len(every)
@@ -318,6 +333,55 @@ class _Shell:
         raise AssertionError("no keychain in these tests")
 
 
+Schema = dict[str, Any]
+CONTRACT = json.loads((Path(__file__).parents[3] / "contract" / "openapi.json").read_text())
+ADD_SCHEMA: Schema = CONTRACT["components"]["schemas"]["Add"]
+JSON_TYPES = {"string": str, "array": list, "object": dict, "boolean": bool, "null": type(None)}
+
+
+def _resolve(schema: Schema) -> Schema:
+    ref = schema.get("$ref")
+    return _resolve(CONTRACT["components"]["schemas"][ref.split("/")[-1]]) if ref else schema
+
+
+def misfit(schema: Schema, value: Any, where: str = "item") -> str:
+    """Why `value` does not fit `schema` from the API's contract, or "" when it does."""
+    s = _resolve(schema)
+    if "anyOf" in s:
+        fits = any(not misfit(each, value, where) for each in s["anyOf"])
+        return "" if fits else f"{where}: {json.dumps(value)[:80]}"
+    if "type" in s and s["type"] in JSON_TYPES and not isinstance(value, JSON_TYPES[s["type"]]):
+        return f"{where}: not {s['type']}"
+    if isinstance(value, str):
+        if len(value) > s.get("maxLength", len(value)) or len(value) < s.get("minLength", 0):
+            return f"{where}: length {len(value)}"
+        if "pattern" in s and not re.search(s["pattern"], value):
+            return f"{where}: not {s['pattern']}"
+        if "enum" in s and value not in s["enum"]:
+            return f"{where}: not one of {s['enum']}"
+    if isinstance(value, list):
+        if len(value) > s.get("maxItems", len(value)):
+            return f"{where}: over {s['maxItems']} items"
+        return next(
+            (
+                w
+                for i, v in enumerate(value)
+                if (w := misfit(s.get("items", {}), v, f"{where}[{i}]"))
+            ),
+            "",
+        )
+    if isinstance(value, dict) and "properties" in s:
+        for name in s.get("required", []):
+            if name not in value:
+                return f"{where}.{name}: missing"
+        for name, v in value.items():
+            if name not in s["properties"]:
+                return f"{where}.{name}: not in the contract"
+            if why := misfit(s["properties"][name], v, f"{where}.{name}"):
+                return why
+    return ""
+
+
 def adds(recorded: Recorded) -> list[httpx.Request]:
     return [r for r in recorded.requests if r.url.path == "/v2/memory/add"]
 
@@ -341,17 +405,20 @@ def test_mem0_adds_every_users_memories_as_notes(monkeypatch: pytest.MonkeyPatch
     code, said, recorded, _ = run(monkeypatch, ["mem0"], World([alexein(), mem0()]))
     assert code == 0
     read = at(recorded, "api.mem0.ai")
-    assert [line(r) for r in read] == [
+    # Every user Mem0 lists, page by page, and each one's memories.
+    assert [line(r) for r in read][:4] == [
         "GET /v1/entities/",
         "GET /v1/entities/?page=2",
         "POST /v3/memories/?page=1&page_size=200",
         "POST /v3/memories/?page=1&page_size=200",
-        # Each agent's memories, only to count those with no user.
-        "GET /v1/entities/",
-        "POST /v3/memories/?page=1&page_size=200",
-        "GET /v1/entities/?page=2",
     ]
-    assert json.loads(read[5].content) == {"filters": {"agent_id": "support-bot"}}
+    # Then each agent's, app's and run's memories, only to count those with no user.
+    assert [json.loads(r.content)["filters"] for r in read if r.method == "POST"] == [
+        {"user_id": "alice@example.com"},
+        {"user_id": "zoë.müller"},
+        {"agent_id": "support-bot"},
+        {"app_id": "web"},
+    ]
     assert all(r.headers["authorization"] == f"Token {MEM0_KEY}" for r in read)
     zoe = importing.app_user_for("zoë.müller")
     assert zoe.startswith("u_") and len(zoe) == 34
@@ -387,7 +454,12 @@ def test_mem0_adds_every_users_memories_as_notes(monkeypatch: pytest.MonkeyPatch
     assert len(items(recorded)) == 3
     assert "Importing Mem0 into Acme/Production, reads and writes." in said
     assert "  alice@example.com -> alice@example.com  memories 3/3 read, 2 added" in said
-    assert "Added 3 items for 2 app users; left out 1 no text, 2 with an agent and no user." in said
+    assert (
+        "Added 3 items for 2 app users; left out 1 no text, 2 with an agent and no user, "
+        "1 with an app or a run and no user." in said
+    )
+    for add in adds(recorded):
+        assert misfit(ADD_SCHEMA, json.loads(add.content), "add") == ""
     assert MEM0_KEY not in json.dumps([dict(r.headers) for r in at(recorded, "memory.test")])
 
 
@@ -434,8 +506,8 @@ def test_a_dry_run_adds_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     assert adds(recorded) == []
     assert '"id": "mem0-f4cbdb08-7062-4f3e-8eb2-9f5c80dfe64c"' in said
     assert (
-        "Would add 3 items for 2 app users; left out 1 no text, 2 with an agent and no user."
-        in said
+        "Would add 3 items for 2 app users; left out 1 no text, 2 with an agent and no user, "
+        "1 with an app or a run and no user." in said
     )
 
     code, said, recorded, _ = run(monkeypatch, ["mem0"], world)
@@ -461,11 +533,45 @@ def test_no_key_is_ever_shown(monkeypatch: pytest.MonkeyPatch) -> None:
     long_wait = World([alexein(), mem0()], [slow("api.mem0.ai", 429, **{"Retry-After": "3600"})])
     code, said, _, waited = run(monkeypatch, ["mem0"], long_wait)
     assert (code, waited) == (1, [])
-    assert "Mem0 asks to wait 3600 s; run the import again then, and it carries on" in said
+    assert "Mem0 asks to wait 3600 s" in said
 
     code, said, _, _ = run(monkeypatch, ["mem0"], World([]), {"MEM0_API_KEY": ""})
     assert code == 2
     assert "set MEM0_API_KEY to your Mem0 API key" in said
+
+    code, said, _, _ = run(monkeypatch, ["mem0"], World([]), {"MEM0_API_KEY": "m0-abc\x07def"})
+    assert code == 2
+    assert "MEM0_API_KEY holds a character no key has" in said
+    assert "m0-abc" not in said
+
+
+def test_mem0_says_where_it_stopped(monkeypatch: pytest.MonkeyPatch) -> None:
+    def slow_for_zoe(request: httpx.Request) -> httpx.Response | None:
+        if request.url.path != "/v3/memories/":
+            return None
+        if json.loads(request.content)["filters"].get("user_id") != "zoë.müller":
+            return None
+        return ok({"detail": "slow down"}, 429, **{"Retry-After": "900"})
+
+    code, said, recorded, _ = run(monkeypatch, ["mem0"], World([alexein(), mem0()], [slow_for_zoe]))
+    assert code == 1
+    assert [r.headers["x-alexein-user"] for r in adds(recorded)] == ["alice@example.com"]
+    assert (
+        'Mem0 asks to wait 900 s. Stopped at "zoë.müller" (user 2 of 2); what was added stays. '
+        'To carry on, run it again with --from "zoë.müller".' in said
+    )
+
+
+def test_mem0_user_ids_are_read_as_written(monkeypatch: pytest.MonkeyPatch) -> None:
+    listed = [
+        {"count": 1, "next": None, "previous": None, "results": [entity("1", " bob ", "user")]}
+    ]
+    world = World([alexein(), mem0({" bob ": ALICE[:1]}, listed)])
+    code, _, recorded, _ = run(monkeypatch, ["mem0"], world)
+    assert code == 0
+    assert json.loads(at(recorded, "api.mem0.ai")[1].content) == {"filters": {"user_id": " bob "}}
+    users = [r.headers["x-alexein-user"] for r in adds(recorded)]
+    assert users == [importing.app_user_for(" bob ")]
 
 
 # --------------------------------------------------------------------------- Supermemory --
@@ -504,8 +610,10 @@ def test_supermemory_adds_documents_and_memories(monkeypatch: pytest.MonkeyPatch
             "text": "user: Sarah presented the Q3 roadmap.",
             "title": "Meeting notes",
             "at": "2026-01-15T10:30:00Z",
+            # Its own `source` is kept; where it came from is `imported_from`.
             "metadata": {
-                "source": "supermemory",
+                "source": "slack",
+                "imported_from": "supermemory",
                 "supermemory_id": "doc_abc123",
                 "supermemory_type": "text",
             },
@@ -516,21 +624,21 @@ def test_supermemory_adds_documents_and_memories(monkeypatch: pytest.MonkeyPatch
             "kind": "note",
             "text": "The user prefers email to calls",
             "at": "2026-02-01T08:00:00Z",
-            "metadata": {"source": "supermemory", "supermemory_id": "mem_3"},
+            "metadata": {"imported_from": "supermemory", "supermemory_id": "mem_3"},
         },
         {
             "id": "supermemory-mem-mem_4",
             "kind": "note",
             "text": "The user's review moved to Friday",
             "at": "2026-02-01T08:00:00Z",
-            "metadata": {"source": "supermemory", "supermemory_id": "mem_4"},
+            "metadata": {"imported_from": "supermemory", "supermemory_id": "mem_4"},
         },
         {
             "id": "supermemory-mem-mem_9",
             "kind": "note",
             "text": "The team ships on Fridays",
             "at": "2026-02-01T08:00:00Z",
-            "metadata": {"source": "supermemory", "supermemory_id": "mem_9"},
+            "metadata": {"imported_from": "supermemory", "supermemory_id": "mem_9"},
         },
     ]
     assert "  user_4f8a -> user_4f8a  memories 4/4 read, 2 added" in said
@@ -551,6 +659,24 @@ def test_supermemory_adds_documents_and_memories(monkeypatch: pytest.MonkeyPatch
     assert [i["id"] for i in items(recorded)] == [f"supermemory-mem-mem_{n}" for n in (1, 2, 3, 4)]
     assert flags == [{"supermemory_static": True}, {"supermemory_inferred": True}, {}, {}]
     assert SUPERMEMORY_KEY not in said
+    for add in adds(recorded):
+        assert misfit(ADD_SCHEMA, json.loads(add.content), "add") == ""
+
+
+def test_supermemory_document_gone_since_listed(monkeypatch: pytest.MonkeyPatch) -> None:
+    def gone(request: httpx.Request) -> httpx.Response | None:
+        return ok({"error": "Not found"}, 404) if "/document/" in request.url.path else None
+
+    world = World([alexein(), supermemory()], [gone])
+    code, said, recorded, _ = run(monkeypatch, ["supermemory", "--from", "user_4f8a"], world)
+    assert code == 0
+    assert [i["id"] for i in items(recorded)] == [
+        "supermemory-doc-doc_abc123",
+        "supermemory-mem-mem_1",
+        "supermemory-mem-mem_3",
+        "supermemory-mem-mem_4",
+    ]
+    assert "Added 4 items for 1 app user" in said
 
 
 def test_supermemory_cursor_and_batches(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -593,7 +719,9 @@ def test_the_command() -> None:
     assert importing.retry_after("12", now) == 12
     assert importing.retry_after("Tue, 01 Dec 2026 10:00:30 GMT", now) == 30
     assert importing.retry_after("Tue, 01 Dec 2026 09:00:00 GMT", now) == 0
-    assert importing.retry_after("soon", now) is None
+    assert importing.retry_after("1.5", now) == 1.5
+    for garbage in ("soon", " ", "-5", "0x10", "inf", "Infinity", "1e3", "2026-12-01"):
+        assert importing.retry_after(garbage, now) is None
     assert importing.app_user_for("auth0|5f7c") == "auth0|5f7c"
     assert importing.app_user_for(" padded").startswith("u_")
     assert importing.app_user_for("x" * 129).startswith("u_")

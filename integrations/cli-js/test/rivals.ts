@@ -84,6 +84,13 @@ export const MEM0_AGENT_ONLY = [
     agent_id: "support-bot",
   }),
 ];
+/** A memory the web app holds for itself, with no user and no agent. */
+export const MEM0_APP_ONLY = [
+  memory("6c2e1d3f-3333-4a2b-8c3d-4e5f6a7b8c9d", "", "The app's support hours are 9 to 5", {
+    user_id: null,
+    app_id: "web",
+  }),
+];
 export const MEM0_ZOE = [
   memory("14e1b28a-2014-40ad-ac42-69c9ef42193d", "zoë.müller", "Allergic to nuts"),
 ];
@@ -131,9 +138,19 @@ export const MEM0_ENTITIES = [
         updated_at: "2026-07-01T12:00:00Z",
         metadata: null,
       },
+      {
+        id: "4",
+        name: "web",
+        type: "app",
+        owner: "o",
+        created_at: "2026-07-01T12:00:00Z",
+        updated_at: "2026-07-01T12:00:00Z",
+        metadata: null,
+      },
     ],
     total_users: 2,
     total_agents: 1,
+    total_apps: 1,
   },
 ];
 
@@ -251,6 +268,8 @@ export interface Request {
   url: URL;
   headers: Record<string, string>;
   body: any;
+  /** Whether the request could not hang: a timeout signal, and no redirect followed. */
+  bounded: boolean;
 }
 
 export type Answer = (request: Request) => Response | undefined;
@@ -292,11 +311,14 @@ export function mem0(
     if (method === "GET" && url.pathname === "/v1/entities/")
       return Response.json(entities[Number(url.searchParams.get("page") ?? 1) - 1]);
     if (method === "POST" && url.pathname === "/v3/memories/") {
-      const { user_id, agent_id } = body.filters;
-      const everyone = [...Object.values(byUser).flat(), ...MEM0_AGENT_ONLY] as any[];
-      const all = user_id
-        ? (byUser[user_id] ?? [])
-        : everyone.filter((m) => m.agent_id === agent_id);
+      const [field, value] = Object.entries(body.filters as Record<string, string>)[0]!;
+      const everyone = [
+        ...Object.values(byUser).flat(),
+        ...MEM0_AGENT_ONLY,
+        ...MEM0_APP_ONLY,
+      ] as any[];
+      const all =
+        field === "user_id" ? (byUser[value!] ?? []) : everyone.filter((m) => m[field!] === value);
       const n = Number(url.searchParams.get("page") ?? 1);
       const size = Number(url.searchParams.get("page_size") ?? 100);
       const more = n * size < all.length;
@@ -376,7 +398,8 @@ export function serve(answers: Answer[], before: Answer[] = []): Request[] {
     const url = new URL(String(input));
     const headers = Object.fromEntries(new Headers(init.headers).entries());
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
-    const request = { method: init.method ?? "GET", url, headers, body };
+    const bounded = init.signal instanceof AbortSignal && init.redirect === "error";
+    const request = { method: init.method ?? "GET", url, headers, body, bounded };
     sent.push(request);
     for (let i = 0; i < queued.length; i++) {
       const early = queued[i]!(request);

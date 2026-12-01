@@ -9,7 +9,9 @@
   `metadata`. `--from`, `--user`, `--only`, `--dry-run`. The source's key is read from `MEM0_API_KEY`
   or `SUPERMEMORY_API_KEY` and never printed; a 429 is waited out as its `Retry-After` asks.
   Supermemory memories learned from an imported document, or inferred and never confirmed, are left
-  out unless `--only memories`; Mem0 memories with an agent and no user are left out; each is counted.
+  out unless `--only memories`; Mem0 memories with an agent, an app or a run and no user are left
+  out; each is counted. A Supermemory item keeps its own `metadata` and adds `imported_from`. A stop
+  names the user it stopped at.
 
 ## 0.4.0 - 2026-11-27
 

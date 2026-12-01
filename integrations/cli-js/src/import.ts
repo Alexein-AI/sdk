@@ -18,7 +18,7 @@
 import { createHash } from "node:crypto";
 import { parseArgs } from "node:util";
 
-import { type Item, Memory } from "@alexein/sdk";
+import { AuthenticationError, type Item, Memory } from "@alexein/sdk";
 
 import * as credentials from "./credentials.js";
 import { described } from "./env.js";
@@ -60,6 +60,8 @@ const BATCH_BYTES = 950_000;
 /** Waits a source asks for, and how many times a request is tried again. */
 const RETRIES = 6;
 const LONGEST_WAIT = 120;
+/** Seconds a request to the source may take before it is tried again. */
+const TIMEOUT = 60;
 /** An app user id as the API takes it: printable ASCII, 1 to 128, no space at either end. */
 const FITS = /^[!-~](?:[ -~]{0,126}[!-~])?$/;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}/;
@@ -69,6 +71,8 @@ const nonEmpty = (value: unknown) => {
   const s = typeof value === "number" ? String(value) : str(value)?.trim();
   return s ? s : undefined;
 };
+/** An id as the source wrote it, spaces and all; undefined when it is blank or not text. */
+const given = (value: unknown) => (typeof value === "string" && value.trim() ? value : undefined);
 const record = (value: unknown): Json =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Json) : {};
 const time = (value: unknown) => {
@@ -118,8 +122,11 @@ export class Reader {
     return url;
   }
 
-  /** The JSON at `url`, always one `url()` made: only the source's own address is sent the key. */
-  async json(url: URL, body?: Json): Promise<unknown> {
+  /**
+   * The JSON at `url`, always one `url()` made: only the source's own address is sent the key.
+   * With `missing`, a 404 answers undefined instead of ending the import.
+   */
+  async json(url: URL, body?: Json, missing = false): Promise<unknown> {
     const { name, keyVar } = this.source;
     for (let attempt = 0; ; attempt++) {
       let answer: Response;
@@ -132,6 +139,8 @@ export class Reader {
             ...(body === undefined ? {} : { "Content-Type": "application/json" }),
           },
           ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+          redirect: "error",
+          signal: AbortSignal.timeout(TIMEOUT * 1000),
         });
       } catch (error) {
         if (attempt >= RETRIES)
@@ -141,14 +150,12 @@ export class Reader {
       }
       if (answer.ok) return answer.json();
       const { status } = answer;
+      if (status === 404 && missing) return undefined;
       if (status === 401 || status === 403)
         throw new Error(`${name} refused the key in ${keyVar} (${status}): check it`);
       if ((status === 429 || status === 408 || status >= 500) && attempt < RETRIES) {
         const wait = retryAfter(answer.headers.get("Retry-After")) ?? 2 ** attempt;
-        if (wait > LONGEST_WAIT)
-          throw new Error(
-            `${name} asks to wait ${Math.round(wait)} s; run the import again then, and it carries on`,
-          );
+        if (wait > LONGEST_WAIT) throw new Error(`${name} asks to wait ${Math.round(wait)} s`);
         await this.sleep(wait);
         continue;
       }
@@ -158,12 +165,18 @@ export class Reader {
   }
 }
 
-/** Seconds to wait: `Retry-After` as seconds or as an HTTP date; undefined when it says neither. */
+const SECONDS = /^\d+(?:\.\d+)?$/;
+const HTTP_DATE = /^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+
+/**
+ * Seconds to wait: `Retry-After` as seconds or as an HTTP date; undefined for anything else, so the
+ * backoff applies. alexein-cli (Python) reads it the same way.
+ */
 export function retryAfter(header: string | null, now = Date.now()): number | undefined {
-  if (!header) return undefined;
-  const seconds = Number(header);
-  if (Number.isFinite(seconds) && seconds >= 0) return seconds;
-  const date = Date.parse(header);
+  const said = header?.trim() ?? "";
+  if (SECONDS.test(said)) return Number(said);
+  if (!HTTP_DATE.test(said)) return undefined;
+  const date = Date.parse(said);
   return Number.isNaN(date) ? undefined : Math.max(0, (date - now) / 1000);
 }
 
@@ -173,14 +186,14 @@ function scrub(said: unknown, key: string): string {
   return key ? text.split(key).join("***") : text;
 }
 
-/** Every Mem0 entity of one type: `user` or `agent`. */
+/** Every Mem0 entity of one type: `user`, `agent`, `app` or `run`. */
 async function* mem0Entities(read: Reader, type: string): AsyncIterable<string> {
   let url: URL | undefined = read.url("/v1/entities/");
   while (url) {
     const body = await read.json(url);
     for (const entity of results(body)) {
       const e = record(entity);
-      const id = nonEmpty(e.name) ?? nonEmpty(e.id);
+      const id = given(e.name) ?? given(e.id);
       if (id && String(e.type ?? "user").toLowerCase() === type) yield id;
     }
     // `next` is a whole URL; only its query is taken, so the key goes nowhere but Mem0's address.
@@ -202,6 +215,13 @@ async function* mem0Memories(read: Reader, filters: Json): AsyncIterable<Page> {
   }
 }
 
+/** The entities whose memories can have no user, and how each is named when left out. */
+const MEM0_UNOWNED = [
+  ["agent", "agent_id", "with an agent and no user"],
+  ["app", "app_id", "with an app or a run and no user"],
+  ["run", "run_id", "with an app or a run and no user"],
+] as const;
+
 export const MEM0: Source = {
   name: "Mem0",
   keyVar: "MEM0_API_KEY",
@@ -210,13 +230,19 @@ export const MEM0: Source = {
   kinds: ["memories"],
   users: (read) => mem0Entities(read, "user"),
   pages: (read, user) => mem0Memories(read, { user_id: user }),
-  // What an assistant said is kept under its agent_id with no user_id: no user's import reads it.
+  // What an assistant said is kept under its agent_id with no user_id, and an app or a run can
+  // hold memories of its own: no user's import reads them, so they are counted here, once each.
   async leftOut(read) {
-    let agentOnly = 0;
-    for await (const agent of mem0Entities(read, "agent"))
-      for await (const page of mem0Memories(read, { agent_id: agent }))
-        agentOnly += page.records.filter((m) => !nonEmpty(record(m).user_id)).length;
-    return agentOnly ? [["with an agent and no user", agentOnly]] : [];
+    const why = new Map<string, string>();
+    for (const [type, field, reason] of MEM0_UNOWNED)
+      for await (const entity of mem0Entities(read, type))
+        for await (const page of mem0Memories(read, { [field]: entity }))
+          for (const m of page.records.map(record))
+            if (!given(m.user_id) && !why.has(JSON.stringify(m.id)))
+              why.set(JSON.stringify(m.id), reason);
+    const counts = new Map<string, number>();
+    for (const reason of why.values()) counts.set(reason, (counts.get(reason) ?? 0) + 1);
+    return [...counts];
   },
   item(m) {
     const text = str(m.memory)?.trim();
@@ -264,7 +290,7 @@ export const SUPERMEMORY: Source = {
       const body = record(await read.json(read.url("/namespaces", { page, limit: 100 })));
       const listed = Array.isArray(body.namespaces) ? body.namespaces : [];
       for (const entry of listed) {
-        const name = nonEmpty(record(entry).namespace);
+        const name = given(record(entry).namespace);
         if (name) yield name;
       }
       const p = record(body.pagination);
@@ -294,7 +320,10 @@ export const SUPERMEMORY: Source = {
   async learnedFrom(read, namespace, document) {
     if (record(document.system).memoryCount === 0) return [];
     const path = `/ns/${encodeURIComponent(namespace)}/document/${encodeURIComponent(String(document.id))}`;
-    const answer = record(await read.json(read.url(path, { include: "memories" })));
+    // A 404 is a document gone since it was listed: it taught nothing still held.
+    const answer = record(
+      await read.json(read.url(path, { include: "memories" }), undefined, true),
+    );
     const memories = Array.isArray(answer.memories) ? answer.memories : [];
     return memories.map((m) => nonEmpty(record(m).id)).filter((id) => id !== undefined);
   },
@@ -317,10 +346,10 @@ export const SUPERMEMORY: Source = {
         ...(at ? { at } : {}),
         metadata: {
           ...record(r.metadata),
-          source: "supermemory",
+          imported_from: "supermemory",
           supermemory_id: id,
           ...(type ? { supermemory_type: type } : {}),
-          ...(url ? { url } : {}),
+          ...(url ? { supermemory_url: url } : {}),
         },
       } as Item;
     }
@@ -336,7 +365,7 @@ export const SUPERMEMORY: Source = {
       ...(at ? { at } : {}),
       metadata: {
         ...record(r.metadata),
-        source: "supermemory",
+        imported_from: "supermemory",
         supermemory_id: id,
         ...(r.isStatic === true ? { supermemory_static: true } : {}),
         ...(r.isInference === true ? { supermemory_inferred: true } : {}),
@@ -410,6 +439,9 @@ export async function importMain(argv: string[], io: ImportIo): Promise<number> 
     }
     const theirs = shell.env[source.keyVar]?.trim();
     if (!theirs) throw new Usage(`set ${source.keyVar} to your ${source.name} API key`);
+    // Checked before it is sent: a header refuses other characters, and its error would show the key.
+    if (!/^[!-~]+$/.test(theirs))
+      throw new Usage(`${source.keyVar} holds a character no key has: set it again`);
     const dryRun = Boolean(v["dry-run"]);
 
     const found = findKey(v, shell, io.stdin);
@@ -443,61 +475,71 @@ export async function importMain(argv: string[], io: ImportIo): Promise<number> 
     const skipped = new Map<string, number>();
     let added = 0;
     let shown = false;
-    for (const user of users) {
+    for (const [at, user] of users.entries()) {
       const target = into ?? appUserFor(user);
       const them = memory.user(target);
       const learned = linking ? new Set<string>() : undefined;
-      for (const kind of kinds) {
-        let buffer: Item[] = [];
-        let bytes = 0;
-        let done = 0;
-        let seen = 0;
-        let total: number | undefined;
-        const progress = () =>
-          console.line(
-            `  ${user} -> ${target}  ${kind} ${seen}${total === undefined ? "" : `/${total}`} read, ${done} ${dryRun ? "to add" : "added"}`,
-          );
-        const flush = async () => {
-          if (!buffer.length) return;
-          if (!dryRun) await them.add(buffer);
-          done += buffer.length;
-          buffer = [];
-          bytes = 0;
-          progress();
-        };
-        for await (const page of source.pages(read, user, kind)) {
-          total ??= page.total;
-          for (const r of page.records) {
-            seen++;
-            const item = source.item(record(r), kind, learned);
-            const size = typeof item === "string" ? 0 : Buffer.byteLength(JSON.stringify(item)) + 1;
-            const why = typeof item === "string" ? item : size > BATCH_BYTES ? "over 950 KB" : "";
-            if (why) {
-              skipped.set(why, (skipped.get(why) ?? 0) + 1);
-              continue;
+      try {
+        for (const kind of kinds) {
+          let buffer: Item[] = [];
+          let bytes = 0;
+          let done = 0;
+          let seen = 0;
+          let total: number | undefined;
+          const progress = () =>
+            console.line(
+              `  ${user} -> ${target}  ${kind} ${seen}${total === undefined ? "" : `/${total}`} read, ${done} ${dryRun ? "to add" : "added"}`,
+            );
+          const flush = async () => {
+            if (!buffer.length) return;
+            if (!dryRun) await them.add(buffer);
+            done += buffer.length;
+            buffer = [];
+            bytes = 0;
+            progress();
+          };
+          for await (const page of source.pages(read, user, kind)) {
+            total ??= page.total;
+            for (const r of page.records) {
+              seen++;
+              const item = source.item(record(r), kind, learned);
+              const size =
+                typeof item === "string" ? 0 : Buffer.byteLength(JSON.stringify(item)) + 1;
+              const why = typeof item === "string" ? item : size > BATCH_BYTES ? "over 950 KB" : "";
+              if (why) {
+                skipped.set(why, (skipped.get(why) ?? 0) + 1);
+                continue;
+              }
+              if (dryRun && !shown) {
+                console.line(
+                  `  The first item, as it would be added:\n${indent(JSON.stringify(item, null, 2))}`,
+                );
+                shown = true;
+              }
+              if (bytes + size > BATCH_BYTES) await flush();
+              buffer.push(item as Item);
+              if (learned && source.learnedFrom && kind === "documents")
+                for (const id of await source.learnedFrom(read, user, record(r))) learned.add(id);
+              bytes += size;
+              if (buffer.length >= BATCH) await flush();
             }
-            if (dryRun && !shown) {
-              console.line(
-                `  The first item, as it would be added:\n${indent(JSON.stringify(item, null, 2))}`,
-              );
-              shown = true;
-            }
-            if (bytes + size > BATCH_BYTES) await flush();
-            buffer.push(item as Item);
-            if (learned && source.learnedFrom && kind === "documents")
-              for (const id of await source.learnedFrom(read, user, record(r))) learned.add(id);
-            bytes += size;
-            if (buffer.length >= BATCH) await flush();
           }
+          await flush();
+          if (!done) progress();
+          added += done;
         }
-        await flush();
-        if (!done) progress();
-        added += done;
+      } catch (error) {
+        throw stoppedAt(error, user, at, users.length);
       }
     }
 
-    if (source.leftOut && !v.from?.length)
-      for (const [why, n] of await source.leftOut(read)) skipped.set(why, n);
+    if (source.leftOut && !v.from?.length) {
+      try {
+        for (const [why, n] of await source.leftOut(read)) skipped.set(why, n);
+      } catch (error) {
+        console.line(`Could not count what no user holds: ${(error as Error).message}`);
+      }
+    }
     const left = [...skipped].map(([why, n]) => `${n} ${why}`);
     console.line(
       `${dryRun ? "Would add" : "Added"} ${plural(added, "item")} for ${plural(users.length, "app user")}` +
@@ -509,6 +551,21 @@ export async function importMain(argv: string[], io: ImportIo): Promise<number> 
   } catch (error) {
     return failed(console, error);
   }
+}
+
+/**
+ * The error that stopped the import at one user, saying which and how to carry on: everything added
+ * before it stays, and a run again with the same ids changes nothing of it.
+ */
+function stoppedAt(error: unknown, user: string, at: number, of: number): unknown {
+  if (error instanceof Usage || error instanceof AuthenticationError || !(error instanceof Error))
+    return error;
+  const named = /^[\w.@:+/-]+$/.test(user) ? user : JSON.stringify(user);
+  const after = at + 1 < of ? `, and --from for each user after it` : "";
+  return new Error(
+    `${error.message}. Stopped at ${named} (user ${at + 1} of ${of}); what was added stays. ` +
+      `To carry on, run it again with --from ${named}${after}.`,
+  );
 }
 
 const wait = (seconds: number) => new Promise<void>((done) => setTimeout(done, seconds * 1000));

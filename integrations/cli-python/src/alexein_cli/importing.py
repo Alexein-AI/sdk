@@ -57,6 +57,11 @@ def _non_empty(value: Any) -> str | None:
     return text.strip() or None if isinstance(text, str) else None
 
 
+def _given(value: Any) -> str | None:
+    """An id as the source wrote it, spaces and all; None when it is blank or not text."""
+    return value if isinstance(value, str) and value.strip() else None
+
+
 def _record(value: Any) -> Json:
     return cast(Json, value) if isinstance(value, dict) else {}
 
@@ -94,19 +99,23 @@ def _results(body: Any) -> list[Any]:
     return _list(body) if isinstance(body, list) else _list(_record(body).get("results"))
 
 
+SECONDS = re.compile(r"\d+(?:\.\d+)?")
+HTTP_DATE = re.compile(r"[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT")
+
+
 def retry_after(header: str | None, now: float | None = None) -> float | None:
-    """Seconds to wait: `Retry-After` as seconds or as an HTTP date; None when it says neither."""
-    if not header:
+    """Seconds to wait: `Retry-After` as seconds or as an HTTP date; None for anything else, so the
+    backoff applies. `@alexein/cli` reads it the same way."""
+    said = (header or "").strip()
+    if SECONDS.fullmatch(said):
+        return float(said)
+    if not HTTP_DATE.fullmatch(said):
         return None
     try:
-        seconds = float(header)
-    except ValueError:
-        try:
-            date = parsedate_to_datetime(header)
-        except (TypeError, ValueError):
-            return None
-        return max(0.0, date.timestamp() - (time.time() if now is None else now))
-    return seconds if seconds >= 0 else None
+        date = parsedate_to_datetime(said)
+    except (TypeError, ValueError):
+        return None
+    return max(0.0, date.timestamp() - (time.time() if now is None else now))
 
 
 def _scrub(said: str, key: str) -> str:
@@ -139,8 +148,9 @@ class Reader:
         params = {name: value for name, value in (query or {}).items() if value is not None}
         return httpx.URL(self.source.base + path, params=params)
 
-    def json(self, url: httpx.URL, body: Json | None = None) -> Any:
-        """The JSON at `url`, one `url()` made: only the source's own address is sent the key."""
+    def json(self, url: httpx.URL, body: Json | None = None, missing: bool = False) -> Any:
+        """The JSON at `url`, one `url()` made: only the source's own address is sent the key.
+        With `missing`, a 404 answers None instead of ending the import."""
         name, key_var = self.source.name, self.source.key_var
         headers = {"Authorization": self.source.auth(self.key), "Accept": "application/json"}
         attempt = 0
@@ -160,16 +170,15 @@ class Reader:
             status = answer.status_code
             if answer.is_success:
                 return answer.json()
+            if status == 404 and missing:
+                return None
             if status in (401, 403):
                 raise OSError(f"{name} refused the key in {key_var} ({status}): check it")
             if (status in (429, 408) or status >= 500) and attempt < RETRIES:
                 wait = retry_after(answer.headers.get("Retry-After"))
                 wait = 2**attempt if wait is None else wait
                 if wait > LONGEST_WAIT:
-                    raise OSError(
-                        f"{name} asks to wait {round(wait)} s; "
-                        "run the import again then, and it carries on"
-                    )
+                    raise OSError(f"{name} asks to wait {round(wait)} s")
                 self.sleep(wait)
                 attempt += 1
                 continue
@@ -202,13 +211,13 @@ class Source:
 
 
 def _mem0_entities(read: Reader, kind: str) -> Iterator[str]:
-    """Every Mem0 entity of one type: `user` or `agent`."""
+    """Every Mem0 entity of one type: `user`, `agent`, `app` or `run`."""
     url: httpx.URL | None = read.url("/v1/entities/")
     while url is not None:
         body = read.json(url)
         for entity in _results(body):
             e = _record(entity)
-            user = _non_empty(e.get("name")) or _non_empty(e.get("id"))
+            user = _given(e.get("name")) or _given(e.get("id"))
             if user and str(e.get("type") or "user").lower() == kind:
                 yield user
         # `next` is a whole URL; only its query is taken, so the key goes nowhere but Mem0's.
@@ -231,16 +240,25 @@ def _mem0_memories(read: Reader, filters: Json) -> Iterator[Page]:
         page += 1
 
 
+# The entities whose memories can have no user, and how each is named when left out.
+MEM0_UNOWNED = (
+    ("agent", "agent_id", "with an agent and no user"),
+    ("app", "app_id", "with an app or a run and no user"),
+    ("run", "run_id", "with an app or a run and no user"),
+)
+
+
 def _mem0_left_out(read: Reader) -> list[tuple[str, int]]:
-    """An assistant's own words, kept under its agent_id with no user_id: no import reads them."""
-    agent_only = sum(
-        1
-        for agent in _mem0_entities(read, "agent")
-        for page in _mem0_memories(read, {"agent_id": agent})
-        for m in page.records
-        if not _non_empty(_record(m).get("user_id"))
-    )
-    return [("with an agent and no user", agent_only)] if agent_only else []
+    """What an assistant said is kept under its agent_id with no user_id, and an app or a run can
+    hold memories of its own: no user's import reads them, so they are counted here, once each."""
+    why: dict[str, str] = {}
+    for kind, field_name, reason in MEM0_UNOWNED:
+        for entity in _mem0_entities(read, kind):
+            for page in _mem0_memories(read, {field_name: entity}):
+                for m in map(_record, page.records):
+                    if not _given(m.get("user_id")):
+                        why.setdefault(json.dumps(m.get("id")), reason)
+    return list(Counter(why.values()).items())
 
 
 def _mem0_item(m: Json, _kind: str, _learned: set[str] | None) -> Json | str:
@@ -298,7 +316,7 @@ def _supermemory_users(read: Reader) -> Iterator[str]:
         body = _record(read.json(read.url("/namespaces", {"page": page, "limit": 100})))
         listed = _list(body.get("namespaces"))
         for entry in listed:
-            name = _non_empty(_record(entry).get("namespace"))
+            name = _given(_record(entry).get("namespace"))
             if name:
                 yield name
         p = _record(body.get("pagination"))
@@ -336,7 +354,8 @@ def _supermemory_learned_from(read: Reader, namespace: str, document: Json) -> l
     if _record(document.get("system")).get("memoryCount") == 0:
         return []
     path = f"/ns/{quote(namespace, safe='')}/document/{quote(str(document.get('id')), safe='')}"
-    answer = _record(read.json(read.url(path, {"include": "memories"})))
+    # A 404 is a document gone since it was listed: it taught nothing still held.
+    answer = _record(read.json(read.url(path, {"include": "memories"}), missing=True))
     found = (_non_empty(_record(m).get("id")) for m in _list(answer.get("memories")))
     return [memory_id for memory_id in found if memory_id]
 
@@ -362,10 +381,10 @@ def _supermemory_item(r: Json, kind: str, learned: set[str] | None) -> Json | st
             item["at"] = at
         item["metadata"] = {
             **_record(r.get("metadata")),
-            "source": "supermemory",
+            "imported_from": "supermemory",
             "supermemory_id": source_id,
             **({"supermemory_type": kind_of} if kind_of else {}),
-            **({"url": url} if url else {}),
+            **({"supermemory_url": url} if url else {}),
         }
         return item
     text = _text(r.get("memory"))
@@ -382,7 +401,7 @@ def _supermemory_item(r: Json, kind: str, learned: set[str] | None) -> Json | st
         item["at"] = at
     item["metadata"] = {
         **_record(r.get("metadata")),
-        "source": "supermemory",
+        "imported_from": "supermemory",
         "supermemory_id": source_id,
         **({"supermemory_static": True} if r.get("isStatic") is True else {}),
         **({"supermemory_inferred": True} if r.get("isInference") is True else {}),
@@ -438,6 +457,21 @@ def register(add: AddParser) -> None:
     )
     parser.add_argument(
         "--base-url", metavar="URL", help="memory's address, instead of ALEXEIN_API_URL or yours"
+    )
+
+
+def _stopped_at(error: Exception, user: str, at: int, of: int) -> str:
+    """What stopped the import at one user, which, and how to carry on: everything added before it
+    stays, and a run again with the same ids changes nothing of it."""
+    named = (
+        user
+        if re.fullmatch(r"[\w.@:+/-]+", user, re.ASCII)
+        else json.dumps(user, ensure_ascii=False)
+    )
+    after = ", and --from for each user after it" if at + 1 < of else ""
+    return (
+        f"{error}. Stopped at {named} (user {at + 1} of {of}); what was added stays. "
+        f"To carry on, run it again with --from {named}{after}."
     )
 
 
@@ -564,6 +598,9 @@ def _import(
     theirs = (shell.env.get(source.key_var) or "").strip()
     if not theirs:
         raise Usage(f"set {source.key_var} to your {source.name} API key")
+    # Checked before it is sent: a header refuses any other character, and its error shows the key.
+    if not re.fullmatch(r"[!-~]+", theirs):
+        raise Usage(f"{source.key_var} holds a character no key has: set it again")
 
     found = find_key(args, shell, stdin)
     base_url = base_url_for(args, shell, found)
@@ -590,13 +627,21 @@ def _import(
         # With documents and memories both, a memory learned from a document imported here is
         # left out: memory learns its own from the same document.
         linking = len(kinds) > 1
-        for user in users:
+        for at, user in enumerate(users):
             them = memory.user(into or app_user_for(user))
             learned: set[str] | None = set() if linking else None
-            for kind in kinds:
-                added += importing.kind(source, read, user, them, kind, learned)
+            try:
+                for kind in kinds:
+                    added += importing.kind(source, read, user, them, kind, learned)
+            except AuthenticationError:
+                raise
+            except (AlexeinError, ValueError, OSError) as error:
+                raise OSError(_stopped_at(error, user, at, len(users))) from None
         if source.left_out and not args.sources:
-            importing.skipped.update(dict(source.left_out(read)))
+            try:
+                importing.skipped.update(dict(source.left_out(read)))
+            except (ValueError, OSError) as error:
+                console.line(f"Could not count what no user holds: {error}")
 
     left = ", ".join(f"{n} {why}" for why, n in importing.skipped.items())
     console.line(

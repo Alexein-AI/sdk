@@ -288,6 +288,7 @@ version = "0.4.0"
 source = { editable = "." }
 dependencies = [
     { name = "alexein" },
+    { name = "httpx" },
 ]
 
 [package.dev-dependencies]
@@ -307,7 +308,10 @@ openai-agents = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "alexein", editable = "../../python" }]
+requires-dist = [
+    { name = "alexein", editable = "../../python" },
+    { name = "httpx", specifier = ">=0.28" },
+]
 
 [package.metadata.requires-dev]
 crewai = [{ name = "crewai", specifier = ">=1.15,<1.16" }]

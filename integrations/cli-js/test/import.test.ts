@@ -74,28 +74,23 @@ describe("import mem0", () => {
     const { code, said } = await run(["mem0"]);
     expect(code).toBe(0);
 
-    // Every user Mem0 lists, page by page; then each agent's memories, only to count those with
-    // no user, which no user's import reads.
+    // Every user Mem0 lists, page by page, and each one's memories.
     const read = at("api.mem0.ai")(sent);
-    expect(read.map((r) => `${r.method} ${r.url.pathname}${r.url.search}`)).toEqual([
+    expect(read.slice(0, 4).map((r) => `${r.method} ${r.url.pathname}${r.url.search}`)).toEqual([
       "GET /v1/entities/",
       "GET /v1/entities/?page=2",
       "POST /v3/memories/?page=1&page_size=200",
       "POST /v3/memories/?page=1&page_size=200",
-      "GET /v1/entities/",
-      "POST /v3/memories/?page=1&page_size=200",
-      "GET /v1/entities/?page=2",
     ]);
-    expect(read.map((r) => r.body?.filters)).toEqual([
-      undefined,
-      undefined,
+    // Then each agent's, app's and run's memories, only to count those with no user.
+    expect(read.map((r) => r.body?.filters).filter(Boolean)).toEqual([
       { user_id: "alice@example.com" },
       { user_id: "zoë.müller" },
-      undefined,
       { agent_id: "support-bot" },
-      undefined,
+      { app_id: "web" },
     ]);
     expect(read.every((r) => r.headers.authorization === `Token ${MEM0_KEY}`)).toBe(true);
+    expect(read.every((r) => r.bounded)).toBe(true);
 
     const zoe = appUserFor("zoë.müller");
     expect(zoe).toMatch(/^u_[0-9a-f]{32}$/);
@@ -133,7 +128,8 @@ describe("import mem0", () => {
     expect(said).toContain("  alice@example.com -> alice@example.com  memories 3/3 read, 2 added");
     expect(said).toContain(`  zoë.müller -> ${zoe}  memories 1/1 read, 1 added`);
     expect(said).toContain(
-      "Added 3 items for 2 app users; left out 1 no text, 2 with an agent and no user.",
+      "Added 3 items for 2 app users; left out 1 no text, 2 with an agent and no user, " +
+        "1 with an app or a run and no user.",
     );
   });
 
@@ -204,8 +200,8 @@ describe("import mem0", () => {
     expect(said).toContain("Dry run: reading Mem0 into Acme/Production, reads only.");
     expect(said).toContain('"id": "mem0-f4cbdb08-7062-4f3e-8eb2-9f5c80dfe64c"');
     expect(said).toContain(
-      "Would add 3 items for 2 app users; left out 1 no text, 2 with an agent and no user. " +
-        "Nothing was added.",
+      "Would add 3 items for 2 app users; left out 1 no text, 2 with an agent and no user, " +
+        "1 with an app or a run and no user. Nothing was added.",
     );
   });
 
@@ -236,9 +232,39 @@ describe("import mem0", () => {
     const { code, said, waited } = await run(["mem0"]);
     expect(code).toBe(1);
     expect(waited).toEqual([]);
+    expect(said).toContain("Mem0 asks to wait 3600 s");
+  });
+
+  it("says which user it stopped at, and how to carry on from there", async () => {
+    const slowForZoe: Answer = ({ url, body }) =>
+      url.pathname === "/v3/memories/" && body.filters.user_id === "zoë.müller"
+        ? Response.json({ detail: "slow down" }, { status: 429, headers: { "Retry-After": "900" } })
+        : undefined;
+    const sent = serve([alexein(), mem0()], [slowForZoe]);
+    const { code, said } = await run(["mem0"]);
+    expect(code).toBe(1);
+    expect(usersOf(sent)).toEqual(["alice@example.com"]);
     expect(said).toContain(
-      "Mem0 asks to wait 3600 s; run the import again then, and it carries on",
+      'Mem0 asks to wait 900 s. Stopped at "zoë.müller" (user 2 of 2); what was added stays. ' +
+        'To carry on, run it again with --from "zoë.müller".',
     );
+  });
+
+  it("reads a user id as Mem0 wrote it, spaces and all", async () => {
+    const entities = [
+      { count: 1, next: null, previous: null, results: [{ name: " bob ", type: "user" }] },
+    ];
+    const sent = serve([alexein(), mem0({ " bob ": MEM0_ALICE.slice(0, 1) }, entities)]);
+    expect((await run(["mem0"])).code).toBe(0);
+    expect(at("api.mem0.ai")(sent)[1]!.body.filters).toEqual({ user_id: " bob " });
+    expect(usersOf(sent)).toEqual([appUserFor(" bob ")]);
+  });
+
+  it("refuses a key no header can carry, without showing it", async () => {
+    const { code, said } = await run(["mem0"], { MEM0_API_KEY: "m0-abc\u0007def" });
+    expect(code).toBe(2);
+    expect(said).toContain("MEM0_API_KEY holds a character no key has");
+    expect(said).not.toContain("m0-abc");
   });
 
   it("asks for the Mem0 key when it is not set", async () => {
@@ -287,8 +313,10 @@ describe("import supermemory", () => {
         text: "user: Sarah presented the Q3 roadmap.\nassistant: Sounds like a big moment.",
         title: "Meeting notes",
         at: "2026-01-15T10:30:00Z",
+        // Its own `source` is kept; where it came from is `imported_from`.
         metadata: {
-          source: "supermemory",
+          source: "slack",
+          imported_from: "supermemory",
           supermemory_id: "doc_abc123",
           supermemory_type: "text",
         },
@@ -299,10 +327,10 @@ describe("import supermemory", () => {
         text: "Launch checklist",
         at: "2026-01-15T10:30:00Z",
         metadata: {
-          source: "supermemory",
+          imported_from: "supermemory",
           supermemory_id: "doc_def456",
           supermemory_type: "webpage",
-          url: "https://example.com/launch",
+          supermemory_url: "https://example.com/launch",
         },
       },
       // mem_1 was learned from doc_abc123, and mem_2 inferred and never confirmed: both left out.
@@ -311,7 +339,7 @@ describe("import supermemory", () => {
         kind: "note",
         text: "The user prefers email to calls",
         at: "2026-02-01T08:00:00Z",
-        metadata: { source: "supermemory", supermemory_id: "mem_3" },
+        metadata: { imported_from: "supermemory", supermemory_id: "mem_3" },
       },
       // Learned from conv_1, which had no text to import.
       expect.objectContaining({ id: "supermemory-mem-mem_4" }),
@@ -328,6 +356,24 @@ describe("import supermemory", () => {
     expect(said).not.toContain(SUPERMEMORY_KEY);
   });
 
+  it("takes a document gone since it was listed as one that taught nothing", async () => {
+    const gone: Answer = ({ url }) =>
+      url.pathname.includes("/document/")
+        ? Response.json({ error: "Not found" }, { status: 404 })
+        : undefined;
+    const sent = serve([alexein(), supermemory()], [gone]);
+    const { code, said } = await run(["supermemory", "--from", "user_4f8a"]);
+    expect(code).toBe(0);
+    expect(items(sent).map((i) => i.id)).toEqual([
+      "supermemory-doc-doc_abc123",
+      "supermemory-doc-doc_def456",
+      "supermemory-mem-mem_1",
+      "supermemory-mem-mem_3",
+      "supermemory-mem-mem_4",
+    ]);
+    expect(said).toContain("Added 5 items for 1 app user");
+  });
+
   it("brings every memory, with its flags, with --only memories", async () => {
     const sent = serve([alexein(), supermemory()]);
     const { code } = await run(["supermemory", "--from", "user_4f8a", "--only", "memories"]);
@@ -341,7 +387,11 @@ describe("import supermemory", () => {
         kind: "note",
         text: "The user works in design",
         at: "2026-02-01T08:00:00Z",
-        metadata: { source: "supermemory", supermemory_id: "mem_1", supermemory_static: true },
+        metadata: {
+          imported_from: "supermemory",
+          supermemory_id: "mem_1",
+          supermemory_static: true,
+        },
       },
       {
         id: "supermemory-mem-mem_2",
@@ -350,7 +400,7 @@ describe("import supermemory", () => {
         at: "2026-02-01T08:00:00Z",
         metadata: {
           region: "eu",
-          source: "supermemory",
+          imported_from: "supermemory",
           supermemory_id: "mem_2",
           supermemory_inferred: true,
         },
@@ -442,7 +492,9 @@ describe("the command", () => {
     expect(retryAfter("12", now)).toBe(12);
     expect(retryAfter("Tue, 01 Dec 2026 10:00:30 GMT", now)).toBe(30);
     expect(retryAfter("Tue, 01 Dec 2026 09:00:00 GMT", now)).toBe(0);
-    expect(retryAfter("soon", now)).toBeUndefined();
+    expect(retryAfter("1.5", now)).toBe(1.5);
+    for (const garbage of ["soon", " ", "-5", "0x10", "inf", "Infinity", "1e3", "2026-12-01"])
+      expect(retryAfter(garbage, now)).toBeUndefined();
     expect(retryAfter(null, now)).toBeUndefined();
   });
 

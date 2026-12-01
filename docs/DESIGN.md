@@ -312,13 +312,16 @@ with `memory.me()` and `ALEXEIN_API_KEY` / `ALEXEIN_API_URL`.
 `MEM0_API_KEY` / `SUPERMEMORY_API_KEY` (never a flag, never printed), and adds what it holds through
 the client: one app user per source user (kept when it fits the header, else `u_` + 32 hex of its
 SHA-256), items with ids `mem0-<id>`, `supermemory-doc-<id>`, `supermemory-mem-<id>`, the source's time as
-`at` and `{source, <source>_id, ...}` in `metadata`; at most 500 items and 950,000 bytes a request. A
-429, 408 or 5xx from the source is retried 6 times after its `Retry-After` (seconds or a date), else
-1, 2, 4 ... s; more than 120 s ends the run. Both CLIs send the same requests and add the same items.
+`at`, and in `metadata` `source: "mem0"` and `mem0_id` (Mem0), or the source's own kept with
+`imported_from: "supermemory"` and `supermemory_id` added (Supermemory); at most 500 items and 950,000 bytes a request. A
+429, 408 or 5xx from the source is retried 6 times after its `Retry-After` (`^\d+(\.\d+)?$` seconds,
+or an IMF-fixdate; anything else is ignored), else 1, 2, 4 ... s; more than 120 s ends the run,
+naming the user it stopped at. A request to the source times out after 60 s and follows no redirect. Both CLIs send the same requests and add the same items.
 With documents and memories both, a Supermemory memory is left out when an imported document's
 `GET /ns/{ns}/document/{id}?include=memories` names it (asked only of a document whose
-`system.memoryCount` is not 0), or when `isInference` is true; Mem0's agents' memories with no
-`user_id` are counted, not imported. Each reason is counted in the last line.
+`system.memoryCount` is not 0), or when `isInference` is true; Mem0's agents', apps' and runs'
+memories with no `user_id` are counted once each, not imported. A 404 on the per-document lookup
+means no memories. Each reason is counted in the last line.
 
 ## Tests
 
