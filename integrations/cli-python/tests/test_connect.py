@@ -163,11 +163,11 @@ def test_sends_a_key_in_headers_installs_no_plugin_and_skips_codex(tmp_path: Pat
 
 def test_changes_nothing_with_dry_run_or_list_and_masks_the_key(tmp_path: Path) -> None:
     computer = Computer(tmp_path, ["gemini"]).file(".cursor/mcp.json", "{}")
-    _, said = run(computer, dry_run=True, key="ax_secret")
+    _, said = run(computer, dry_run=True, key="ax_8o8FLLeZz8h4gp4qJ0ByijxWsa8RdFAXdrXgUCGGgdM")
     assert computer.ran == []
     assert computer.json(".cursor/mcp.json") == {}
     assert "would    add" in said
-    assert "ax_***" in said and "ax_secret" not in said
+    assert "ax_***" in said and "8o8FLLeZ" not in said
 
     _, listing = run(computer, listing=True)
     assert computer.ran == []
@@ -343,10 +343,12 @@ def test_main_parses_connect_and_its_flags(tmp_path: Path, monkeypatch: pytest.M
     monkeypatch.setattr(connecting, "LocalHost", lambda: computer)
     console = quiet()
     argv = ["connect", "--only", "gemini, claude-code", "--key", "-", "--dry-run"]
-    assert main(argv, console, stdin=lambda: "tm_piped\n") == 0
+    assert (
+        main(argv, console, stdin=lambda: "tm_LRMhKv2thx4Ff94-_U2xYS9BqIgcEsYO9shqmavsU98\n") == 0
+    )
     said = "\n".join(console.said)
     assert "would    add Gemini CLI, with gemini mcp add" in said
-    assert "Authorization: Bearer tm_***" in said and "tm_piped" not in said
+    assert "Authorization: Bearer tm_***" in said and "LRMhKv2t" not in said
     assert computer.ran == []
 
 

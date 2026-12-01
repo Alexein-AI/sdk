@@ -628,8 +628,13 @@ def _last_line(out: str) -> str:
     return lines[-1] if lines else ""
 
 
+# An Alexein key's shape: `ax_` or `tm_`, then exactly 43 characters, one a capital or a digit.
+_KEY = re.compile(r"(?:ax|tm)_(?=[A-Za-z0-9_-]{0,42}[A-Z0-9])[A-Za-z0-9_-]{43}")
+
+
 def shown(command: str, args: Sequence[str], key: str | None = None) -> str:
-    """A command as it would be typed, with the key masked to its prefix (`ax_***`, or `tm_***`
-    for an older key)."""
-    masked = [a.replace(key, key[:3] + "***") if key else a for a in args]
+    """A command as it would be typed, with the key masked: to its prefix (`ax_***`, `tm_***`)
+    when it has a key's shape, else to `***`."""
+    mask = key[:3] + "***" if key and _KEY.fullmatch(key) else "***"
+    masked = [a.replace(key, mask) if key else a for a in args]
     return " ".join([command, *(f"'{a}'" if re.search(r'[\s"{}]', a) else a for a in masked)])

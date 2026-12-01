@@ -756,14 +756,24 @@ describe("the gate", () => {
     expect(again?.chars).toBe(0);
   });
 
+  // Names in our keys' prefixes, kept: a key is exactly 43 characters after it, one a capital or a
+  // digit, with no key character on either side.
+  const KEPT_NAMES = [
+    "g.ax_row_dendrogram.set_visible(False)",
+    "ax_histogram_of_the_residuals_against_fitted_values_by_group",
+    "ax_cv_cxx_compile_cxx11__std_gnupp11_with_extended_flags",
+    "ax_histogram_of_the_residuals_by_group_and_age",
+  ];
+
   it("never searches with a secret, and redacts the query", async () => {
     const { client, sent } = memory(searched());
     const model = new Model(() => message());
     const said =
       "My card 4111 1111 1111 1111 and phone +44 20 7946 0958 for the Lisbon booking, " +
       "key sk-ant-api03-abcdefghijklmnopqrstuvwxyz, on 2026-10-01, " +
-      "Alexein keys ax_Q2v8rT0pLm4NcX7yWbE1sDk9_aZ-3fH6jK0mP2rS4tV and tm_Q2v8rT0pLm4NcX7yWbE1sDk9_aZ-3fH6jK0mP2rS4tV, " +
-      "not ax_short or g.ax_row_dendrogram.set_visible(False)";
+      "Alexein keys ax_8o8FLLeZz8h4gp4qJ0ByijxWsa8RdFAXdrXgUCGGgdM" +
+      " and tm_LRMhKv2thx4Ff94-_U2xYS9BqIgcEsYO9shqmavsU98, not ax_short, " +
+      KEPT_NAMES.join(" ");
     const plain = wrapAnthropic(model.anthropic(), client, { userId: "d", save: false });
     await plain.messages.create({ model: "m", max_tokens: 10, messages: asked(said) });
     const careful = wrapAnthropic(model.anthropic(), client, {
@@ -778,8 +788,9 @@ describe("the gate", () => {
     expect(first).toContain("[secret]");
     expect(first).toContain("4111 1111");
     expect(first).not.toContain("Q2v8rT0p");
+    expect(first).not.toMatch(/8o8FLLeZ|LRMhKv2t/);
     expect(first).toContain("ax_short");
-    expect(first).toContain("g.ax_row_dendrogram");
+    for (const name of KEPT_NAMES) expect(first).toContain(name);
     expect(second).not.toMatch(/sk-ant|4111|7946/);
     expect(second).toContain("[card number]");
     expect(second).toContain("[phone number]");

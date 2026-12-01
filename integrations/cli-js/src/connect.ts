@@ -609,8 +609,13 @@ function lastLine(out: string): string {
   return out.trim().split("\n").filter(Boolean).at(-1)?.trim() ?? "";
 }
 
-/** A command as it would be typed, with the key masked to its prefix (`ax_***`, or `tm_***` for an older key). */
+/** An Alexein key's shape: `ax_` or `tm_`, then exactly 43 characters, one a capital or a digit. */
+const KEY = /^(?:ax|tm)_(?=[A-Za-z0-9_-]{0,42}[A-Z0-9])[A-Za-z0-9_-]{43}$/;
+
+/** A command as it would be typed, with the key masked: to its prefix (`ax_***`, `tm_***`) when it
+ *  has a key's shape, else to `***`. */
 function shown(command: string, args: string[], key?: string): string {
-  const masked = args.map((a) => (key ? a.replaceAll(key, `${key.slice(0, 3)}***`) : a));
+  const mask = key && KEY.test(key) ? `${key.slice(0, 3)}***` : "***";
+  const masked = args.map((a) => (key ? a.replaceAll(key, mask) : a));
   return [command, ...masked.map((a) => (/[\s"{}]/.test(a) ? `'${a}'` : a))].join(" ");
 }

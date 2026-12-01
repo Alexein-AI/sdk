@@ -169,12 +169,15 @@ describe("connect", () => {
 
   it("changes nothing with --dry-run or --list, and masks the key", async () => {
     const computer = new Computer(["gemini"]).file(".cursor/mcp.json", "{}");
-    const { said } = await run(computer, { dryRun: true, key: "ax_secret" });
+    const { said } = await run(computer, {
+      dryRun: true,
+      key: "ax_8o8FLLeZz8h4gp4qJ0ByijxWsa8RdFAXdrXgUCGGgdM",
+    });
     expect(computer.ran).toEqual([]);
     expect(computer.json(".cursor/mcp.json")).toEqual({});
     expect(said).toMatch(/would\s+add/);
     expect(said).toContain("ax_***");
-    expect(said).not.toContain("ax_secret");
+    expect(said).not.toContain("8o8FLLeZ");
 
     const listing = await run(computer, { list: true });
     expect(computer.ran).toEqual([]);
