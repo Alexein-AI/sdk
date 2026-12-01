@@ -14,6 +14,11 @@
   the tools; `connect` opens it. `--remove` takes out the hooks and the server. With `--key`, Codex
   is still skipped.
 - The script needs Node.js 18 or newer, which `npx` already has; no Python.
+- Claude Code's and Copilot CLI's plugins sign themselves in (claude-plugins 0.3.0, copilot-plugin
+  1.2.0): one browser sign-in, when the tool next starts, for the memory tools and the hooks. So
+  `connect` no longer runs `claude mcp login plugin:alexein:alexein` after installing the plugin,
+  and says to start a new session (or run `/alexein:sign-in`, or start copilot) instead of `/mcp`.
+  The server alone (`--no-plugin`, `--key`) signs in as before.
 
 ## 0.5.0 - 2026-11-27
 

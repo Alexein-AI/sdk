@@ -217,14 +217,20 @@ describe("connect", () => {
     expect(said).toContain("Nothing changed.");
   });
 
-  it("signs Claude Code in to the plugin's server, which the plugin names, not to alexein", async () => {
-    const computer = new Computer(["claude"]);
-    await run(computer, {}, ["y", "y"]);
-    expect(computer.attached).toEqual(["claude mcp login plugin:alexein:alexein"]);
+  it("leaves the plugins' sign-in to the plugin, and signs in a bare server", async () => {
+    const computer = new Computer(["claude", "copilot"]);
+    const { said } = await run(computer, {}, ["y"]);
+    expect(computer.attached).toEqual([]);
+    expect(said).toMatch(
+      /Claude Code\s+start a new session: its first start opens the sign-in \(or run \/alexein:sign-in\)/,
+    );
+    expect(said).toMatch(/GitHub Copilot CLI\s+start copilot: the sign-in opens once/);
+    expect(said).not.toContain("plugin:alexein:alexein");
 
-    const bare = new Computer(["claude"]);
-    await run(bare, { plugins: false }, ["y", "y"]);
+    const bare = new Computer(["claude", "copilot"]);
+    const plain = await run(bare, { plugins: false }, ["y", "y"]);
     expect(bare.attached).toEqual([`claude mcp login ${NAME}`]);
+    expect(plain.said).toMatch(/GitHub Copilot CLI\s+run \/mcp in copilot and authenticate/);
   });
 
   it("takes out what it added with --remove: the plugin, the user server, the entries", async () => {

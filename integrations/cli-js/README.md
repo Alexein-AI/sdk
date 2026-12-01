@@ -48,8 +48,10 @@ tools. They run a script that `connect` keeps in `~/.alexein/hooks/`, on the Nod
 you to trust new hooks before they run: run `/hooks` in Codex and trust Alexein's.
 
 Then you sign in to Alexein from each tool, and keep **Read and save** so it can save: `connect`
-says where, and starts the sign-in itself where a tool can from the terminal (Claude Code, Codex,
-OpenCode, OpenClaw). No key is written anywhere. claude.ai, Claude Desktop and ChatGPT are added
+says where, and starts the sign-in itself where a tool can from the terminal (Codex, OpenCode,
+OpenClaw, and Claude Code's server added with `--no-plugin`). Alexein AI's plugins for Claude Code
+and Copilot CLI sign themselves in: the browser sign-in opens once, when the tool next starts, and
+serves the plugin's memory tools and its hooks alike. No key is written anywhere. claude.ai, Claude Desktop and ChatGPT are added
 from the app: see the [docs](https://docs.alexein.ai/mcp).
 
 `connect --remove` takes out what `connect` added, through each tool's own command and at the scope

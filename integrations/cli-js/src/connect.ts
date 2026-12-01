@@ -33,8 +33,6 @@ import { VERSION } from "./version.js";
 export const URL = "https://api.alexein.ai/v1/mcp";
 /** The server's name in every tool. A plugin's server is named by the plugin. */
 export const NAME = "alexein";
-/** What Claude Code calls the plugin's server: `plugin:<plugin>:<server>`. */
-const CLAUDE_PLUGIN_SERVER = `plugin:alexein:${NAME}`;
 const DOCS = "https://docs.alexein.ai/mcp";
 
 /** What `connect` needs of the computer: a test hands in one over a scratch home. */
@@ -113,12 +111,12 @@ interface Client {
   removal?(host: Host): Plan | undefined;
   /** Takes the `alexein` entry out of a settings file; undefined when it has none by that name. */
   unwrite?(host: Host): string | undefined;
-  /** A sign-in run from the terminal, when the tool has one. */
-  login?(o: ConnectOptions, host: Host): [string, string[]];
+  /** A sign-in run from the terminal, when the tool has one for what `plan` added. */
+  login?(o: ConnectOptions, host: Host): [string, string[]] | undefined;
   /** The sign-in only opens the browser and returns, rather than waiting for it. */
   opens?: boolean;
-  /** Where the person signs in otherwise. */
-  signIn: string;
+  /** Where the person signs in otherwise, for what `plan` added. */
+  signIn: string | ((o: ConnectOptions) => string);
 }
 
 const headers = (key: string) => ({ Authorization: `Bearer ${key}`, "X-Alexein-User": "me" });
@@ -343,8 +341,13 @@ export const CLIENTS: Client[] = [
               ],
             ],
           },
-    login: (o) => ["claude", ["mcp", "login", o.plugins && !o.key ? CLAUDE_PLUGIN_SERVER : NAME]],
-    signIn: "run /mcp in Claude Code and sign in",
+    // The plugin signs itself in, for its hooks and its memory tools alike: there is no server
+    // sign-in to run for it.
+    login: (o) => (o.plugins && !o.key ? undefined : ["claude", ["mcp", "login", NAME]]),
+    signIn: (o) =>
+      o.plugins && !o.key
+        ? "start a new session: its first start opens the sign-in (or run /alexein:sign-in)"
+        : "run /mcp in Claude Code and sign in",
     // The plugin, and the server at the user scope `plan` adds it at: never a project's own.
     removal: (host) => {
       const steps: [string, string[]][] = [];
@@ -426,7 +429,10 @@ export const CLIENTS: Client[] = [
               ],
             ],
           },
-    signIn: "run /mcp in copilot and authenticate",
+    signIn: (o) =>
+      o.plugins && !o.key
+        ? "start copilot: the sign-in opens once"
+        : "run /mcp in copilot and authenticate",
     // The plugin's server goes with the plugin: `mcp remove` refuses it.
     removal: (host) =>
       mentions(host.run("copilot", ["plugin", "list"]).out)
@@ -721,8 +727,9 @@ export async function connect(
     console.line();
     console.line("  Sign in to Alexein from each, and keep Read and save so it can save:");
     for (const c of signIns) {
-      if (c.login && console.interactive && (await console.confirm(`Sign in to ${c.name} now?`))) {
-        if (host.attach(...c.login(o, host)) === 0) {
+      const login = c.login?.(o, host);
+      if (login && console.interactive && (await console.confirm(`Sign in to ${c.name} now?`))) {
+        if (host.attach(...login) === 0) {
           if (!c.opens) {
             console.step("signed in", c.name);
             continue;
@@ -730,7 +737,9 @@ export async function connect(
           console.step("opened", `${c.name}'s sign-in, in your browser`);
         }
       }
-      console.line(`  ${c.name.padEnd(WIDTH)}${c.signIn}`);
+      console.line(
+        `  ${c.name.padEnd(WIDTH)}${typeof c.signIn === "string" ? c.signIn : c.signIn(o)}`,
+      );
     }
   }
   console.line();
