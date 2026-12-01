@@ -103,7 +103,7 @@ def _parser() -> argparse.ArgumentParser:
     tools = commands.add_parser(
         "connect",
         help="add Alexein AI to Claude Code, Cursor, VS Code, Copilot CLI, Codex, Gemini CLI, "
-        "Antigravity and Devin Desktop",
+        "Antigravity, Devin Desktop, OpenCode and OpenClaw",
     )
     tools.add_argument(
         "--only",

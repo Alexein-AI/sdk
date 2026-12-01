@@ -34,9 +34,10 @@ npx @alexein/cli connect
 It finds Claude Code, Cursor, VS Code, GitHub Copilot CLI, Codex, Gemini CLI, Antigravity, Devin
 Desktop, OpenCode and OpenClaw on this computer, says which have Alexein already, and asks before
 adding it to the rest. Each tool is told through its own command where it has one (`claude mcp
-add`, `code --add-mcp`, `opencode mcp add`, `openclaw mcp set`, ...), so it writes its own
-settings. Cursor's `~/.cursor/mcp.json`, and Devin Desktop's file when its CLI is not installed, get
-the `alexein` entry alone, everything else kept, and a copy of the file beside it (`.bak`). Claude
+add`, `code --add-mcp`, `opencode mcp add` (OpenCode 2 or newer), `openclaw mcp set`, ...), so it
+writes its own settings. Cursor's `~/.cursor/mcp.json`, and Devin Desktop's file when its CLI is not installed, get
+the `alexein` entry alone, everything else kept, and a copy of the file beside it (`.bak`, the
+first run's, which a later run keeps). Claude
 Code, Copilot CLI and Antigravity get Alexein AI's plugin, which adds the same server and tells the
 agent when to search and save.
 
@@ -45,7 +46,9 @@ Codex gets what a plugin would bring: Alexein's hooks, in `~/.codex/hooks.json` 
 memory holds for a session's first message and save your sessions, as the plugins do in the other
 tools. They run a script that `connect` keeps in `~/.alexein/hooks/`, on the Node.js that runs
 `npx`, and it signs in once, in your browser, for the hooks and the memory tools together. Codex asks
-you to trust new hooks before they run: run `/hooks` in Codex and trust Alexein's.
+you to trust new hooks before they run: run `/hooks` in Codex and trust Alexein's. To let the
+memory tools read but never save, set `"tools_save": false` in `~/.config/alexein/hooks.json` (or
+`ALEXEIN_TOOLS_SAVE=false` in Codex's environment).
 
 Then you sign in to Alexein from each tool, and keep **Read and save** so it can save: `connect`
 says where, and starts the sign-in itself where a tool can from the terminal (Codex, OpenCode,

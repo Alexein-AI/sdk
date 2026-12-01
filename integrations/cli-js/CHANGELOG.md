@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 - 2026-12-01
 
 - `connect` adds Alexein to OpenCode (`opencode mcp add --global`, then `opencode mcp auth alexein`)
   and OpenClaw (`openclaw mcp set`, signed in with `openclaw mcp login alexein`). `--remove` takes
@@ -12,8 +12,13 @@
   `~/.codex/hooks.json`, beside any others, with a `.bak` copy. The memory tools are that script's
   local server (`codex mcp add alexein -- node ...`), so one browser sign-in serves the hooks and
   the tools; `connect` opens it. `--remove` takes out the hooks and the server. With `--key`, Codex
-  is still skipped.
+  is still skipped. A Codex that 0.5.0 connected (the server alone) shows as found, not as having
+  Alexein, and `connect` gives it the hooks and replaces its server with the script's.
+- OpenCode needs version 2 or newer, whose `mcp add` takes its flags; with OpenCode 1, `connect`
+  says so and goes on with the other tools.
+- A settings file's `.bak` is the copy of it as you had it: a later `connect` keeps that one.
 - The script needs Node.js 18 or newer, which `npx` already has; no Python.
+- The script removes Alexein keys of either prefix, `tm_` and the newer `ax_`, from what it saves.
 - Claude Code's and Copilot CLI's plugins sign themselves in (claude-plugins 0.3.0, copilot-plugin
   1.2.0): one browser sign-in, when the tool next starts, for the memory tools and the hooks. So
   `connect` no longer runs `claude mcp login plugin:alexein:alexein` after installing the plugin,

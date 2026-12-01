@@ -99,6 +99,11 @@ interface Client {
   found(host: Host): boolean;
   /** Whether Alexein is in it already, under any name. */
   present(host: Host): boolean;
+  /** Whether some of what `plan` adds is here, though not all (Codex's server without its hooks):
+   *  `connect` finishes it, and `--remove` takes it out. */
+  partly?(host: Host): boolean;
+  /** Why it cannot be added here (a version too old), or undefined. */
+  refused?(host: Host): string | undefined;
   /** The commands that add it: with the plugin when there is one and plugins are on. */
   plan(host: Host, o: ConnectOptions): Plan | undefined;
   /** Edits a settings file instead of running a command. */
@@ -149,11 +154,17 @@ function servers(path: string, field: string): Record<string, unknown> {
 const hasServer = (path: string, field: string) =>
   Object.keys(servers(path, field)).some((name) => mentions(name));
 
+/** A copy of a settings file kept beside it before it is changed: the first one, which holds the
+ *  file as the person had it, is never replaced by a later run's. */
+function keepCopy(path: string) {
+  if (!existsSync(`${path}.bak`)) copyFileSync(path, `${path}.bak`);
+}
+
 /** `entry` set as `NAME` under `field`, the rest of the file as it was, and a copy kept. */
 function mergeServer(path: string, field: string, entry: Record<string, unknown>): string {
   const settings = readSettings(path);
   if (!settings) throw new Error(`${path} is not valid JSON; fix it, or add Alexein by hand`);
-  if (existsSync(path)) copyFileSync(path, `${path}.bak`);
+  if (existsSync(path)) keepCopy(path);
   else mkdirSync(dirname(path), { recursive: true });
   settings[field] = { ...servers(path, field), [NAME]: entry };
   writeFileSync(path, JSON.stringify(settings, null, 2) + "\n");
@@ -169,7 +180,7 @@ function dropServer(path: string, field: string): string | undefined {
   if (!settings) throw new Error(`${path} is not valid JSON; take alexein out by hand`);
   const kept = servers(path, field);
   if (!(NAME in kept)) return undefined;
-  copyFileSync(path, `${path}.bak`);
+  keepCopy(path);
   settings[field] = Object.fromEntries(Object.entries(kept).filter(([name]) => name !== NAME));
   writeFileSync(path, JSON.stringify(settings, null, 2) + "\n");
   return path;
@@ -207,13 +218,15 @@ const codexHooks = (host: Host) =>
   join(host.env.CODEX_HOME || join(host.home, ".codex"), "hooks.json");
 
 /** Codex's events, and the script's action for each: Claude Code's hooks, which Codex's match. */
-const CODEX_EVENTS: [string, string, string?][] = [
-  ["SessionStart", "session-start", "startup|resume|clear|compact"],
-  ["UserPromptSubmit", "prompt"],
-  ["PostToolUse", "tool"],
-  ["Stop", "stop"],
-  ["PreCompact", "flush"],
-  ["SessionEnd", "flush"],
+/** Event, action, matcher, and the seconds Codex gives the hook: SessionEnd allows at most 3, so
+ *  its send is handed off at once (as the plugins' SessionEnd does, in 2). */
+const CODEX_EVENTS: [string, string, string | undefined, number][] = [
+  ["SessionStart", "session-start", "startup|resume|clear|compact", 10],
+  ["UserPromptSubmit", "prompt", undefined, 10],
+  ["PostToolUse", "tool", undefined, 10],
+  ["Stop", "stop", undefined, 10],
+  ["PreCompact", "flush", undefined, 10],
+  ["SessionEnd", "flush", undefined, 2],
 ];
 /** A hook command `connect` wrote: one that runs Alexein's script, wherever it is kept. */
 const ours = (command: unknown) =>
@@ -256,11 +269,11 @@ function writeCodexHooks(host: Host): string {
   if (!settings) throw new Error(`${path} is not valid JSON; fix it, or add Alexein by hand`);
   const script = placeScript(host);
   const events = othersHooks(settings);
-  for (const [event, action, matcher] of CODEX_EVENTS) {
-    const hook = { type: "command", command: `node "${script}" run codex ${action}`, timeout: 10 };
+  for (const [event, action, matcher, timeout] of CODEX_EVENTS) {
+    const hook = { type: "command", command: `node "${script}" run codex ${action}`, timeout };
     events[event] = [...(events[event] ?? []), { ...(matcher ? { matcher } : {}), hooks: [hook] }];
   }
-  if (existsSync(path)) copyFileSync(path, `${path}.bak`);
+  if (existsSync(path)) keepCopy(path);
   else mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify({ ...settings, hooks: events }, null, 2) + "\n");
   return path;
@@ -273,7 +286,7 @@ function dropCodexHooks(host: Host): string | undefined {
   if (!settings) throw new Error(`${path} is not valid JSON; take Alexein's hooks out by hand`);
   const events = othersHooks(settings);
   if (JSON.stringify(events) === JSON.stringify(settings.hooks ?? {})) return undefined;
-  copyFileSync(path, `${path}.bak`);
+  keepCopy(path);
   writeFileSync(path, JSON.stringify({ ...settings, hooks: events }, null, 2) + "\n");
   return path;
 }
@@ -297,7 +310,7 @@ function dropOpencodeServer(host: Host): string | undefined {
   const mcp = (settings.mcp ?? {}) as Record<string, unknown>;
   const nested = (mcp.servers ?? {}) as Record<string, unknown>;
   if (!(NAME in nested) && !(NAME in mcp)) return undefined;
-  copyFileSync(path, `${path}.bak`);
+  keepCopy(path);
   const without = (from: Record<string, unknown>) =>
     Object.fromEntries(Object.entries(from).filter(([name]) => name !== NAME));
   settings.mcp = without(NAME in nested ? { ...mcp, servers: without(nested) } : mcp);
@@ -446,7 +459,10 @@ export const CLIENTS: Client[] = [
     id: "codex",
     name: "Codex",
     found: (host) => host.has("codex"),
-    present: (host) => mentions(host.run("codex", ["mcp", "list"]).out) || hasCodexHooks(host),
+    // Both the server and the hooks: a Codex with one alone (connect 0.5.0's server, or a run cut
+    // short) is finished by `connect`, which replaces the server with the hooks script's own.
+    present: (host) => mentions(host.run("codex", ["mcp", "list"]).out) && hasCodexHooks(host),
+    partly: (host) => mentions(host.run("codex", ["mcp", "list"]).out) || hasCodexHooks(host),
     // Without a key: Alexein's hooks, and the memory tools as the hooks script's own server, so
     // one sign-in serves both. With one: nothing, as a key goes in Codex's settings by hand.
     plan: (host, o) =>
@@ -566,6 +582,11 @@ export const CLIENTS: Client[] = [
     name: "OpenCode",
     found: (host) => host.has("opencode"),
     present: (host) => mentions(host.run("opencode", ["mcp", "list"]).out),
+    // OpenCode 1 asks its `mcp add` questions at the terminal instead of taking the flags.
+    refused: (host) =>
+      /^v?[01]\./.test(host.run("opencode", ["--version"]).out.trim())
+        ? "needs OpenCode 2 or newer: update it, then run connect again"
+        : undefined,
     plan: (_host, o) => ({
       how: "opencode mcp add",
       steps: [
@@ -615,7 +636,7 @@ export const CLIENTS: Client[] = [
       ],
     }),
     login: () => ["openclaw", ["mcp", "login", NAME]],
-    signIn: "run openclaw mcp login alexein while its Gateway runs",
+    signIn: "run openclaw mcp login alexein",
     removal: () => ({ how: "openclaw mcp unset", steps: [["openclaw", ["mcp", "unset", NAME]]] }),
   },
 ];
@@ -666,7 +687,7 @@ export async function connect(
   if (o.list) return 0;
   if (o.remove)
     return remove(
-      found.filter((c) => present.has(c.id)),
+      found.filter((c) => present.has(c.id) || c.partly?.(host)),
       o,
       console,
       host,
@@ -690,6 +711,12 @@ export async function connect(
   let failed = 0;
   const signIns: Client[] = [];
   for (const c of todo) {
+    const refused = c.refused?.(host);
+    if (refused) {
+      failed++;
+      console.step("skipped", `${c.name}: ${refused}`);
+      continue;
+    }
     const plan = c.plan(host, o);
     if (!plan && !c.write) {
       console.step("skipped", `${c.name}: a key goes in its settings by hand - see ${DOCS}`);

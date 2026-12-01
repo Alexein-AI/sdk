@@ -42,7 +42,7 @@ class Computer implements Host {
 
   run(command: string, args: string[]) {
     const line = [command, ...args].join(" ");
-    const reading = ["list", "get"].includes(args[1] ?? "");
+    const reading = ["list", "get"].includes(args[1] ?? "") || args[0] === "--version";
     if (!reading) this.ran.push(line);
     if (reading) {
       const out = this.listed[`${command} ${args[0]}`] ?? "";
@@ -142,6 +142,11 @@ describe("connect", () => {
     });
     expect(existsSync(join(computer.home, ".cursor/mcp.json.bak"))).toBe(true);
     expect(said).toContain("added    Cursor (~/.cursor/mcp.json)");
+
+    // Again: the copy kept is still the file as the person had it, not this run's.
+    const first = readFileSync(join(computer.home, ".cursor/mcp.json.bak"), "utf8");
+    await run(computer, { force: true });
+    expect(readFileSync(join(computer.home, ".cursor/mcp.json.bak"), "utf8")).toBe(first);
   });
 
   it("does not touch a settings file that is not JSON", async () => {
@@ -381,6 +386,8 @@ describe("connect", () => {
       `node "${script}" run codex prompt`,
     );
     expect(written.hooks.SessionEnd[0].hooks[0].command).toBe(`node "${script}" run codex flush`);
+    // Codex allows SessionEnd at most 3 seconds.
+    expect(written.hooks.SessionEnd[0].hooks[0].timeout).toBe(2);
     expect(existsSync(join(computer.home, ".codex/hooks.json.bak"))).toBe(true);
     expect(computer.ran).toEqual([`codex mcp add ${NAME} -- node ${script} run codex mcp`]);
     expect(said).toContain("added    Codex (Alexein's hooks and codex mcp add)");
@@ -392,6 +399,18 @@ describe("connect", () => {
     expect(again.hooks.SessionStart).toHaveLength(1);
     expect(again.hooks.Stop).toHaveLength(2);
     expect(readFileSync(script, "utf8")).toBe(readFileSync(SHIPPED_SCRIPT, "utf8"));
+  });
+
+  it("finishes a Codex that has the server without the hooks, as connect 0.5.0 left it", async () => {
+    const computer = new Computer(["codex"], {
+      "codex mcp": "alexein  https://api.alexein.ai/v1/mcp",
+    });
+    const { said } = await run(computer, {}, ["y", "n"]);
+    expect(said).toMatch(/found\s+Codex/);
+    expect(computer.ran).toEqual([
+      `codex mcp add ${NAME} -- node ${hooksScript(computer)} run codex mcp`,
+    ]);
+    expect(Object.keys(computer.json(".codex/hooks.json").hooks)).toContain("SessionStart");
   });
 
   it("takes Alexein's hooks out of Codex, and leaves the rest", async () => {
@@ -448,6 +467,17 @@ describe("connect", () => {
       `openclaw mcp set ${NAME} {"url":"${URL}","transport":"streamable-http","headers":{"Authorization":"Bearer tm_secret","X-Alexein-User":"me"}}`,
     ]);
     expect(said).not.toContain("tm_secret");
+  });
+
+  it("asks for OpenCode 2, whose mcp add takes its flags, and goes on with the rest", async () => {
+    const computer = new Computer(["opencode", "openclaw"], { "opencode --version": "1.14.2" });
+    const { code, said } = await run(computer);
+    expect(code).toBe(1);
+    expect(said).toContain("skipped  OpenCode: needs OpenCode 2 or newer");
+    expect(computer.ran).toEqual([
+      `openclaw mcp set ${NAME} {"url":"${URL}","transport":"streamable-http","auth":"oauth"}`,
+    ]);
+    expect(said).toMatch(/OpenClaw\s+run openclaw mcp login alexein$/m);
   });
 
   it("takes Alexein out of OpenCode's settings and OpenClaw's registry", async () => {
