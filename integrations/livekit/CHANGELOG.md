@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `recall_fast=False` and `tool_fast=False` send `fast: false`, so memory checks each memory against the
+  question first: search no longer does by default (2026-12-01). Before, the client left `false` out. Needs the
+  `alexein` release that sends an explicit `fast=False`.
+
 ## 0.3.0 - 2026-11-04
 
 - A reply waits for memory up to 1.5 seconds by default (`recall_timeout`), up from 0.5: against

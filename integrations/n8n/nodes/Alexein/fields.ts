@@ -399,10 +399,19 @@ export const fields: INodeProperties[] = [
 		displayName: 'Fast',
 		name: 'fast',
 		type: 'boolean',
-		default: true,
-		...show('search'),
+		default: false,
+		displayOptions: { show: { resource: ['memory'], operation: ['search'], '@version': [1] } },
 		description:
-			'Whether to answer sooner, the default. Off, each memory is checked against the question first: fewer memories, about two seconds later.',
+			'Whether to answer sooner. Off, each memory is checked against the question first: fewer memories, about two seconds later.',
+	},
+	{
+		displayName: 'Fast',
+		name: 'fast',
+		type: 'boolean',
+		default: true,
+		displayOptions: { show: { resource: ['memory'], operation: ['search'], '@version': [1.1] } },
+		description:
+			'Whether to answer sooner. Off, each memory is checked against the question first: fewer memories, about two seconds later.',
 	},
 	{
 		displayName: 'Options',
