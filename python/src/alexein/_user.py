@@ -92,8 +92,6 @@ class User:
         self,
         query: str,
         *,
-        top_k: int | None = None,
-        threshold: float | None = None,
         before: str | None = None,
         after: str | None = None,
         filters: Json | None = None,
@@ -104,12 +102,10 @@ class User:
     ) -> SearchResult:
         """What memory holds for a question. `fast` answers sooner, a little less precisely, and
         free. `before` and `after` are ISO dates; `filters`, `provider`, `source` and `kind`
-        narrow it to the facts and excerpts that match. `threshold` drops the facts and excerpts
-        scored under it, then `top_k` keeps the first that many memories."""
+        narrow it to the facts and excerpts that match."""
         call = _calls.search(
             query, before=before, after=after, filters=filters, provider=provider,
             source=source, kind=kind, fast=fast or None,
-            top_k=top_k, threshold=threshold,
         )  # fmt: skip
         try:
             return self._send(call)

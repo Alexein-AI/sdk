@@ -17,7 +17,7 @@
 - OpenCode needs version 2 or newer, whose `mcp add` takes its flags; with OpenCode 1, `connect`
   says so and goes on with the other tools.
 - A settings file's `.bak` is the copy of it as you had it: a later `connect` keeps that one.
-- The script needs Node.js 18 or newer, which `npx` already has; no Python.
+- The script needs Node.js 20 or newer, which `npx` already has; no Python.
 - The script removes Alexein keys of either prefix, `tm_` and the newer `ax_`, from what it saves.
 - Claude Code's and Copilot CLI's plugins sign themselves in (claude-plugins 0.3.0, copilot-plugin
   1.2.0): one browser sign-in, when the tool next starts, for the memory tools and the hooks. So

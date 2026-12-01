@@ -167,46 +167,6 @@
       "description": "The question, in plain words."
      },
      {
-      "name": "top_k",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "integer",
-         "maximum": 100,
-         "minimum": 1
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "description": "At most this many memories, the first.",
-       "title": "Top K"
-      },
-      "description": "At most this many memories, the first."
-     },
-     {
-      "name": "threshold",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "number",
-         "maximum": 1,
-         "minimum": 0
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "description": "Only facts and excerpts with a `score` of at least this; every known line, and a memory with no score, stays.",
-       "title": "Threshold"
-      },
-      "description": "Only facts and excerpts with a `score` of at least this; every known line, and a memory with no score, stays."
-     },
-     {
       "name": "X-Alexein-User",
       "in": "header",
       "required": true,
@@ -5115,34 +5075,6 @@
       "title": "Fast",
       "description": "Answer sooner, a little less precisely. Free.",
       "default": false
-     },
-     "top_k": {
-      "anyOf": [
-       {
-        "type": "integer",
-        "maximum": 100.0,
-        "minimum": 1.0
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Top K",
-      "description": "At most this many memories, the first."
-     },
-     "threshold": {
-      "anyOf": [
-       {
-        "type": "number",
-        "maximum": 1.0,
-        "minimum": 0.0
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Threshold",
-      "description": "Only facts and excerpts with a `score` of at least this; every known line, and a memory with no score, stays."
      }
     },
     "type": "object",

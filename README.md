@@ -16,7 +16,7 @@ from alexein import Memory
 
 dana = Memory().user("dana")  # reads ALEXEIN_API_KEY; "dana" is your own id for the user
 dana.add("I moved to Lisbon for the job at Acme.", wait=True)
-print(dana.search("Where does Dana live?", top_k=5).context())
+print(dana.search("Where does Dana live?").context())
 print(dana.profile().text)  # for your system prompt: fills in once the message is processed
 ```
 
@@ -25,7 +25,7 @@ import { Memory } from "@alexein/sdk";
 
 const dana = new Memory().user("dana");
 await dana.add("I moved to Lisbon for the job at Acme.", { wait: true });
-console.log((await dana.search("Where does Dana live?", { topK: 5 })).context());
+console.log((await dana.search("Where does Dana live?")).context());
 console.log((await dana.profile()).text); // for your system prompt: fills in once processed
 ```
 

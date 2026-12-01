@@ -110,7 +110,7 @@ memory.close(); context manager / `using`-free in TS
 | Method                                                                                          | Route        | Body                                                     |
 | ----------------------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------- |
 | `add(items, *, wait, redact, kind, session, role, author, title, about, expires, at, metadata, id)` | add       | `{items, wait?, redact?}`                                |
-| `search(query, *, before, after, filters, provider, source, kind, fast, top_k, threshold)` / `search(query, {..., topK, threshold})` | search | as given |
+| `search(query, *, before, after, filters, provider, source, kind, fast)`                        | search       | as given                                                 |
 | `grep(pattern, *, limit, provider, source, kind)`                                               | grep         |                                                          |
 | `latest(*, k, place, after, before, filters, provider, source, kind)`                           | latest       |                                                          |
 | `around(ref, *, width)`                                                                         | around       | `{ref, width?}`                                          |
@@ -158,10 +158,9 @@ sent as `raw`, so a field the API adds later is never out of reach. Absent optio
 
 Memories (search, grep, latest, around, open), discriminated by `type`:
 
-- `Known(text, section, ref, score)` - a known line; `type: "known"`; `section` and `ref` (the fact it came from) when the API sends them
-- `Fact(ref, text, source, date, score)` - `source`: the ref of the excerpt it came from, or null; `date`: when it was said
-- `Excerpt(ref, text, date, added_at, session, roles, score)`
-- `score`, on a search: ranks the memories of one answer, 0 to 1 (higher by default, from the check; low with `fast: true`; not comparable across the two), or null when not scored; null elsewhere. `threshold` drops facts and excerpts under it (known lines stay), then `top_k` keeps the first, in the answer's order
+- `Known(text, section, ref)` - a known line; `type: "known"`; `section` and `ref` (the fact it came from) when the API sends them
+- `Fact(ref, text, source, date)` - `source`: the ref of the excerpt it came from, or null; `date`: when it was said
+- `Excerpt(ref, text, date, added_at, session, roles)`
 
 Results:
 

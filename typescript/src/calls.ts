@@ -33,10 +33,6 @@ export interface SearchOptions extends Origin {
   filters?: Filters;
   /** Answer sooner, a little less precisely. Free. */
   fast?: boolean;
-  /** At most this many memories: the first, in the answer's order, after `threshold`. */
-  topK?: number;
-  /** Only facts and excerpts scored at least this, 0 to 1; known lines and unscored ones stay. */
-  threshold?: number;
 }
 
 export interface ProfileOptions {
@@ -126,8 +122,6 @@ export const search = (query: string, o: SearchOptions): Call<SearchResult> =>
     source: o.source,
     kind: kinds(o.kind),
     fast: o.fast,
-    top_k: o.topK,
-    threshold: o.threshold,
   });
 
 export const grep = (pattern: string, o: GrepOptions): Call<Memories> =>

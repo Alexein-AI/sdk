@@ -5,12 +5,9 @@
 - `User.profile(max_tokens=None)` (and `AsyncUser`): what is true about the user now, as `text` to put in a
   system prompt within `max_tokens` tokens (400 by default), and the known lines it holds. Free: never counted
   as a search. Empty until what was added is processed, usually minutes.
-- `search` takes `top_k` and `threshold`: `threshold` drops the facts and excerpts scored under it (every
-  known line stays), then `top_k` keeps the first that many memories, in the answer's order. Each memory has a
-  `score`, which ranks the memories of one answer (higher by default, from the check; low with `fast=True`;
-  pick a threshold per mode), `None` where not scored; a known line its `section` and `ref`; and a fact the
-  `date` it was said, on a search as on `facts()`. `Known`, `Fact` and `Excerpt` gain these fields: code that
-  compares them whole, or builds them in tests, sees the new fields.
+- On a search, a known line has its `section` and `ref`, and a fact the `date` it was said, as on `facts()`.
+  `Known` gains `section` and `ref`: code that compares known lines whole, or builds them in tests, sees the
+  new fields.
 
 ## 0.3.6 - 2026-11-30
 

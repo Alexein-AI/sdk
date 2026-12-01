@@ -43,8 +43,6 @@ def every_request() -> list[httpx.Request]:
         source="items",
         kind=["issue"],
         fast=True,
-        top_k=5,
-        threshold=0.3,
     )
     dana.grep("p", limit=5, provider="slack", source="eng", kind="message")
     dana.latest(
