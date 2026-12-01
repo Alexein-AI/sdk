@@ -97,10 +97,11 @@ class AsyncUser:
         kind: Kinds | None = None,
         fast: bool | None = None,
     ) -> SearchResult:
-        """What memory holds for a question. `fast` is on by default: answers sooner. `fast=False`
-        checks each memory against the question first: fewer memories and `answerable`, about
-        two seconds later. `before` and `after` are ISO dates; `filters`, `provider`, `source`
-        and `kind` narrow it to the facts and excerpts that match."""
+        """What memory holds for a question, checked against it by default (`answerable` set).
+        `fast=True` answers sooner, about half a second in our tests, without that check;
+        `fast=False` asks for the check; unset, the service's default. `before` and `after` are
+        ISO dates; `filters`, `provider`, `source` and `kind` narrow it to the facts and excerpts
+        that match."""
         call = _calls.search(
             query, before=before, after=after, filters=filters, provider=provider,
             source=source, kind=kind, fast=fast,

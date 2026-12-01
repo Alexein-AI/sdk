@@ -91,21 +91,18 @@ The key is `--key`, else `ALEXEIN_API_KEY`, else your login's. Whose memory is `
 `me`: your own memory, the one your connected apps and AI assistants share. A project's key has no
 default - its app users are the project's - so name one.
 
-| Command               | What it does                                                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------------------- |
-| `search <question>`   | what memory holds for a question; `--after`, `--before`, `--provider`, `--source`, `--no-fast`          |
-| `latest`              | the most recent memories, newest first; `--limit`                                                       |
-| `open <ref>`          | one memory whole: an excerpt in full, or a fact and what it came from                                   |
-| `subject <name>`      | one person or thing: its values, facts and relations                                                    |
-| `summary`             | what this memory holds, in brief                                                                        |
-| `history <subject>`   | every value it was said to have, and since when                                                         |
-| `add <text>`, `add -` | save something, `-` from stdin; `--id`, `--session`, `--role`, `--author`, `--self`, `--kind`, `--wait` |
-| `status <item id>...` | how far added items have got                                                                            |
-| `forget`              | erase `--item`, `--session` or `--ref` for good; it asks first, or takes `--yes`                        |
-| `export`              | everything, as JSON lines; `--out <file>` writes a file only you can read                               |
-
-`search` answers sooner by default; `--no-fast` checks each memory against the question first: fewer
-memories, and a line when memory does not seem to hold the answer, about two seconds later.
+| Command               | What it does                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------- |
+| `search <question>`   | what memory holds for a question; `--after`, `--before`, `--provider`, `--source`, `--fast`, `--no-fast` |
+| `latest`              | the most recent memories, newest first; `--limit`                                                        |
+| `open <ref>`          | one memory whole: an excerpt in full, or a fact and what it came from                                    |
+| `subject <name>`      | one person or thing: its values, facts and relations                                                     |
+| `summary`             | what this memory holds, in brief                                                                         |
+| `history <subject>`   | every value it was said to have, and since when                                                          |
+| `add <text>`, `add -` | save something, `-` from stdin; `--id`, `--session`, `--role`, `--author`, `--self`, `--kind`, `--wait`  |
+| `status <item id>...` | how far added items have got                                                                             |
+| `forget`              | erase `--item`, `--session` or `--ref` for good; it asks first, or takes `--yes`                         |
+| `export`              | everything, as JSON lines; `--out <file>` writes a file only you can read                                |
 
 Every command takes `--user`, `--key`, `--base-url` and `--json`; `alexein <command> --help` lists
 the rest. It exits 0 when done, 1 when memory refused or could not be reached, 2 when it was given
@@ -135,6 +132,7 @@ given is checked, and a key that only reads is called out when the wiring saves.
 | Flag                           | What it does                                                 |
 | ------------------------------ | ------------------------------------------------------------ |
 | `--nodes-only`, `--tools-only` | the wiring it shows uses only the nodes, or only the tools   |
+| `--fast`                       | `FAST = true`: searches skip the relevance check             |
 | `--key`, `--base-url`          | `ALEXEIN_API_KEY` and `ALEXEIN_API_URL`, written into `.env` |
 | `--key -`                      | the key from stdin, kept out of your shell's history         |
 | `--skip-key`                   | do not ask for a key                                         |

@@ -138,7 +138,7 @@ export function request(operation: string, get: Get): Request {
 			const options = (get('searchOptions', {}) ?? {}) as IDataObject;
 			return post({
 				query: text(get('query')),
-				fast: Boolean(get('fast', true)),
+				fast: Boolean(get('fast', false)),
 				before: text(options.before),
 				after: text(options.after),
 				...narrowed(options),

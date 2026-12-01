@@ -8,7 +8,7 @@
   "/memory/search": {
    "post": {
     "summary": "Search",
-    "description": "What memory holds for a question: `memories` - known lines, facts, then excerpts of what was\nsaid or delivered, each fact and excerpt dated, with a ref (a fact learned from an excerpt\nshown may be one of its `points`), best matches first; when not checked, the known lines that\nbear on the question lead and the other known lines come last - and `notes` for the model that\nreads them. `answerable` is false when memory does not seem to hold the answer, and null or\nleft out when not checked. For a summary,\norder, list or count question, `conversations`: what each conversation most like it was about,\noldest first, with refs. With `after`, `filters`, `provider`, `source` or `kind`, the facts and\nexcerpts that match. `mode` says how fully it was searched: `unchecked`, the default, when what\ncame back was not checked against the question; `full` when it was; and `keyword` when it was\nfound by its words alone, its meaning not searched this time. One retrieval, found or not.",
+    "description": "What memory holds for a question: `memories` - known lines, facts, then excerpts of what was\nsaid or delivered, each fact and excerpt dated, with a ref (a fact learned from an excerpt\nshown may be one of its `points`), best matches first; when not checked, the known lines that\nbear on the question lead and the other known lines come last - and `notes` for the model that\nreads them. `answerable` is false when memory does not seem to hold the answer, and null or\nleft out when not checked. For a summary,\norder, list or count question, `conversations`: what each conversation most like it was about,\noldest first, with refs. With `after`, `filters`, `provider`, `source` or `kind`, the facts and\nexcerpts that match. `mode` says how fully it was searched: `full`; `unchecked` when what came\nback was not checked against the question - a quick search, past the day's allowance, or the\ncheck failed - and `keyword` when it was found by its words alone, its meaning not searched\nthis time. Up to one paid model call. One retrieval, found or not.",
     "operationId": "memory_search",
     "requestBody": {
      "content": {
@@ -4643,10 +4643,16 @@
       "description": "e.g. issue, pull_request, message, note"
      },
      "fast": {
-      "type": "boolean",
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Fast",
-      "description": "On by default. false: each memory is checked against the question first - fewer memories and `answerable`, about two seconds later.",
-      "default": true
+      "description": "true: answers sooner, about half a second in our tests, without checking each memory against the question, so no `answerable`. false: each memory is checked first - fewer memories and `answerable`, about two seconds. Left out: false."
      }
     },
     "type": "object",

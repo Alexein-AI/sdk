@@ -84,7 +84,7 @@ export function options(given: Partial<Options> = {}): Options {
     force: false,
     install: true,
     parts: PARTS,
-    fast: true,
+    fast: false,
     skipKey: false,
     dryRun: false,
     run: runCommand,

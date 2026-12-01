@@ -75,7 +75,7 @@ async def test_the_settings_reach_the_client_and_the_memory(
 ) -> None:
     module, recorded = generated
     memory = module.memory
-    assert (memory.fast, memory.max_chars, memory.strict) == (True, 4000, False)
+    assert (memory.fast, memory.max_chars, memory.strict) == (False, 4000, False)
     assert memory.timeout == module.TIMEOUT
     await turn(module, ScriptedModel([[assistant_message("Hi.")]]))
     assert recorded.timeouts == [module.TIMEOUT]  # the client, made on first use
@@ -93,9 +93,9 @@ async def test_importing_needs_no_key_and_the_first_run_says_how_to_set_it(
 
 
 async def test_fast_as_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    module, recorded = load(tmp_path, monkeypatch, fast=False)
+    module, recorded = load(tmp_path, monkeypatch, fast=True)
     await turn(module, ScriptedModel([[assistant_message("Hi.")]]))
-    assert bodies(recorded, "search") == [{"query": "Where do I live?", "fast": False}]
+    assert bodies(recorded, "search") == [{"query": "Where do I live?", "fast": True}]
 
 
 # ------------------------------------------------------------------- recall and remember --

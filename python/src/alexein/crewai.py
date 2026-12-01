@@ -87,8 +87,8 @@ class AlexeinMemory(CrewMemory):
     to the app user `whose` named for the run.
 
     `client` is a `Memory`; without one, one is made on first use, failing open, with a 10 s
-    timeout. `fast` is on by default: answers sooner; `fast=False` checks each memory against
-    the question first: fewer memories, about two seconds later. `max_chars` bounds what goes
+    timeout. `fast=True` answers sooner, without checking each memory against the question;
+    unset, the service's default, which checks. `max_chars` bounds what goes
     into a prompt. `strict` stops a run at kickoff when memory is down (CrewAI itself logs
     and carries on past what memory raises during a task). A wrong key stops it either way.
     `timeout` is the seconds each attempt of the client made on first use may take."""

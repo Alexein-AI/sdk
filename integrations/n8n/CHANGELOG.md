@@ -1,11 +1,5 @@
 # Changelog
 
-## Unreleased
-
-- Node version 1.1: **Fast** is on by default, as search is since 2026-12-01. Off, each memory is checked against
-  the question first: fewer memories, about two seconds later. A workflow saved with version 1 keeps Fast off until
-  you turn it on.
-
 ## 0.3.3 - 2026-11-24
 
 - **App User** takes what the API takes since 2026-11-23: any ID you already have (a UUID, an email address), up

@@ -313,7 +313,7 @@ users 500) and follow `next` until it is null. The output is the first page's fi
 items not yet searchable. With Wait Until Searchable on, the API waits briefly for them, so `waiting` is usually 0.
 
 **About Search's answer:** `answerable` is false when memory does not seem to hold the answer, and null when it
-was not checked: with Fast (the default), or a search narrowed by After, Filters, Provider, Source or Kind.
+was not checked: with Fast, or a search narrowed by After, Filters, Provider, Source or Kind.
 
 ## 8. The search context
 
@@ -415,7 +415,7 @@ Telegram message "I'm allergic to peanuts, what should I cook tonight?"
      model decides: call "Save to Memory" with fact = "Allergic to peanuts"
         → POST /v2/memory/add  X-Alexein-User: <telegram user id>  { items: [{ text, kind: note }] }
      model decides: call "Search Memory" with query = "What food does this person like?"
-        → POST /v2/memory/search  X-Alexein-User: <telegram user id>  { query, fast: true }
+        → POST /v2/memory/search  X-Alexein-User: <telegram user id>  { query, fast: false }
         ← { context: "...", memories: [...] }   (the whole output item goes back to the model)
      model writes the reply
   → Telegram: Send Reply

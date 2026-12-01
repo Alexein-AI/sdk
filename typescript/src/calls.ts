@@ -32,8 +32,9 @@ export interface SearchOptions extends Origin {
   after?: string;
   filters?: Filters;
   /**
-   * On by default: answers sooner. `false` checks each memory against the question first: fewer
-   * memories and `answerable`, about two seconds later.
+   * `true` answers sooner, about half a second in our tests, without checking each memory against
+   * the question; `false` asks for the check (`answerable` set); unset, the service's default, which
+   * checks.
    */
   fast?: boolean;
 }

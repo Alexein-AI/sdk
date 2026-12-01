@@ -2,12 +2,8 @@
 
 ## Unreleased
 
-- Searches answer sooner by default, as memory's own default. `search --no-fast` checks each memory against
-  the question first: fewer memories, and a line when memory does not seem to hold the answer, about two
-  seconds later. `--fast` is still taken.
-- `init` and `create` write `FAST = True`, the default (`--fast`); `--no-fast` writes `FAST = False`, which checks
-  each memory first. A file an earlier `init` wrote holds `FAST = False`, the default then: set it to `True` for the
-  quicker search.
+- `search --no-fast` asks for the checked search, `--fast` for the fast one; with neither, the service's default
+  (checked). Needs the `alexein` release that sends an explicit `fast=False`.
 
 ## 0.4.0 - 2026-11-27
 

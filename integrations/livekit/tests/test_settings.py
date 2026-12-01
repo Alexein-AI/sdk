@@ -41,7 +41,7 @@ async def test_recall_fast_and_tool_fast_are_apart() -> None:
     memory = _memory(service, recall_fast=False, tool_fast=True)
     await _turn(memory, "What is my locker code at the gym?", memory_tools=False)
     recall = next(s for s in service.searches if s["query"].startswith("What is my locker"))
-    assert recall["fast"] is False  # sent, so memory checks this one: its default no longer does
+    assert recall["fast"] is False  # sent: checked, whatever the service's default
     search, _open = memory.tools()
     await search("locker code")
     assert service.searches[-1]["fast"] is True

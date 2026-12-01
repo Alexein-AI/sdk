@@ -77,7 +77,7 @@ describe("the written file", () => {
 
   it("makes its client from its settings, with the key and address from the environment", async () => {
     const { module: m } = await load(answer, {
-      fast: false,
+      fast: true,
       edits: [["TIMEOUT = 10_000", "TIMEOUT = 3_000"]],
     });
     expect(m.memory.client).toMatchObject({
@@ -86,7 +86,7 @@ describe("the written file", () => {
       failOpen: true,
       integration: "openai-agents",
     });
-    expect(m.memory).toMatchObject({ fast: false, maxChars: 4000, strict: false });
+    expect(m.memory).toMatchObject({ fast: true, maxChars: 4000, strict: false });
   });
   it("imports with no key, and asks for one on first use", async () => {
     vi.stubEnv("ALEXEIN_API_KEY", "");
@@ -118,7 +118,7 @@ describe("the written file in a run", () => {
     expect(routes(sent)).toEqual(["search", "add"]);
     expect(users(sent)).toEqual(new Set(["dana"]));
     expect(sent[0]!.headers["User-Agent"]).toMatch(/^alexein-js\/\S+ openai-agents$/);
-    expect(bodies(sent, "search")[0]).toMatchObject({ query: "Where do I live?", fast: true });
+    expect(bodies(sent, "search")[0]).toMatchObject({ query: "Where do I live?", fast: false });
     expect(model.calls[0]!.systemInstructions).toMatch(/^Be brief\.\n\nWhat you remember/);
     expect(model.calls[0]!.systemInstructions).toContain("Dana lives in Lisbon.");
     const items = bodies(sent, "add")[0]!.items;

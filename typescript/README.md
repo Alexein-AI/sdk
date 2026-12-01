@@ -109,9 +109,8 @@ When an answer from memory turns out wrong or incomplete, say so with `dana.feed
 { note: "Dana moved to Porto in October." })` (or `"missing"`, `"ok"`): memory answers questions like it
 better. It takes the result or its `result.searchId`, and needs a key that writes.
 
-`fast` is on by default: answers sooner. `fast: false` checks each memory against the question first:
-fewer memories and `answerable`, about two seconds later. `before` and `after` (ISO dates), `filters`,
-and `provider`, `source` and `kind` narrow a search.
+`fast: true` answers sooner, about half a second in our tests, without checking each memory against the question. `before` and `after` (ISO dates),
+`filters`, and `provider`, `source` and `kind` narrow a search.
 
 ## Everything else
 
@@ -243,18 +242,18 @@ const { text } = await generateText({ model, messages });
   ends. The calls of one tool loop share one lookup.
 - Whose memory is used is the `userId` your code passes, never anything a model or a request body says.
 
-| Option       | Default | What it does                                                                                              |
-| ------------ | ------- | --------------------------------------------------------------------------------------------------------- |
-| `userId`     | -       | your id for the app user whose memory this is                                                             |
-| `session`    | none    | the conversation: saves are grouped under it, and a retried call edits what it saved                      |
-| `author`     | none    | who the user is, `{ name, id }`; their messages are saved as theirs (`self: true` unless you pass `self`) |
-| `recall`     | `true`  | look memory up before each call                                                                           |
-| `save`       | `true`  | save the user's message and the reply after each call                                                     |
-| `budget`     | `1500`  | the longest a call waits for memory, in milliseconds                                                      |
-| `maxTokens`  | `600`   | about how many tokens of memory a call is given at most                                                   |
-| `fast`       | `true`  | answer sooner; `false` checks each memory against the question first, ~2 s later (raise `budget` with it) |
-| `redact`     | `false` | replace phone numbers, cards, keys and the like in the search and before memory keeps any copy            |
-| `beforeSave` | none    | a function that sees the items about to be saved and answers those to save (none: nothing)                |
+| Option       | Default | What it does                                                                                                   |
+| ------------ | ------- | -------------------------------------------------------------------------------------------------------------- |
+| `userId`     | -       | your id for the app user whose memory this is                                                                  |
+| `session`    | none    | the conversation: saves are grouped under it, and a retried call edits what it saved                           |
+| `author`     | none    | who the user is, `{ name, id }`; their messages are saved as theirs (`self: true` unless you pass `self`)      |
+| `recall`     | `true`  | look memory up before each call                                                                                |
+| `save`       | `true`  | save the user's message and the reply after each call                                                          |
+| `budget`     | `1500`  | the longest a call waits for memory, in milliseconds                                                           |
+| `maxTokens`  | `600`   | about how many tokens of memory a call is given at most                                                        |
+| `fast`       | `true`  | skip search's relevance check; with `false`, what memory judges off-topic is left out (raise `budget` with it) |
+| `redact`     | `false` | replace phone numbers, cards, keys and the like in the search and before memory keeps any copy                 |
+| `beforeSave` | none    | a function that sees the items about to be saved and answers those to save (none: nothing)                     |
 
 `memoryOf(client).last` (or `middleware.alexein.last`) says how the last lookup went (`ms`, `chars`,
 `timedOut`, `failed`, `reused`). Saves run in the background: in a serverless function, `await

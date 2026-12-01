@@ -241,8 +241,8 @@ def register(add: AddParser) -> None:
     search.add_argument(
         "--fast",
         action=argparse.BooleanOptionalAction,
-        help="--fast, the default, answers sooner; --no-fast checks each memory against the "
-        "question first: fewer memories, about two seconds later",
+        help="--fast answers sooner, about half a second, without checking each memory against the "
+        "question; --no-fast, the default, checks it",
     )
 
     latest = command("latest", "The most recent memories, newest first.")

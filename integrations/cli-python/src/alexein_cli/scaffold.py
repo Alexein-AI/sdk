@@ -73,7 +73,7 @@ class Options:
     graph: str | None = None
     force: bool = False
     install: bool = True
-    fast: bool = True
+    fast: bool = False
     key: str | None = None
     base_url: str | None = None
     skip_key: bool = False

@@ -110,12 +110,12 @@ describe("the written file", () => {
       failOpen: true,
       integration: "langgraph",
     });
-    expect(m.memory).toMatchObject({ fast: true, maxChars: 4000, strict: false });
+    expect(m.memory).toMatchObject({ fast: false, maxChars: 4000, strict: false });
   });
 
   it("takes the settings its developer changes", async () => {
     const { module: m, sent } = await load(answer, {
-      fast: false,
+      fast: true,
       edits: [
         ["STRICT = false", "STRICT = true"],
         ["MAX_CHARS = 4000", "MAX_CHARS = 30"],
@@ -123,9 +123,9 @@ describe("the written file", () => {
       ],
     });
     expect(m.memory.client).toMatchObject({ timeout: 2_500, failOpen: false });
-    expect(m.memory).toMatchObject({ fast: false, maxChars: 30, strict: true });
+    expect(m.memory).toMatchObject({ fast: true, maxChars: 30, strict: true });
     const out = await m.memory.recall(said("Where do I live?"), RUN);
-    expect(bodies(sent, "search")[0]).toMatchObject({ fast: false });
+    expect(bodies(sent, "search")[0]).toMatchObject({ fast: true });
     expect(out.memory).toBe("- Dana lives in Lisbon.");
   });
 
@@ -162,7 +162,7 @@ describe("the written file in a graph", () => {
     expect(search!.headers["X-Alexein-User"]).toBe("dana");
     expect(search!.headers.Authorization).toBe("Bearer tm_test");
     expect(search!.headers["User-Agent"]).toMatch(/^alexein-js\/\S+ langgraph$/);
-    expect(search!.body).toMatchObject({ query: "Where do I live?", fast: true });
+    expect(search!.body).toMatchObject({ query: "Where do I live?", fast: false });
     expect(out.memory).toContain("Dana lives in Lisbon.");
     expect(prompts[0]).toMatch(/^What you remember about this user/);
     expect(prompts[0]).toContain("Dana lives in Lisbon.");

@@ -72,9 +72,9 @@ export interface AutoMemoryOptions {
   /** About how many tokens of memory a call is given at most. Default 600. */
   maxTokens?: number;
   /**
-   * Answer sooner. Default true. `false` checks each memory against the question first: fewer
-   * memories, and none when memory does not seem to hold the answer, about two seconds later:
-   * raise `budget` with it.
+   * Skip search's relevance check: quicker, a little less precise. Default true. With `false`,
+   * what memory judges not to hold the answer is left out, and a search takes longer: raise
+   * `budget` with it.
    */
   fast?: boolean;
   /** Replace phone numbers, cards, keys and the like before memory keeps any copy. */

@@ -119,9 +119,8 @@ dana.feedback(result, "wrong", note="Dana moved to Porto in October.")  # or "mi
 
 It takes the result or its `result.search_id`, and needs a key that writes.
 
-`fast` is on by default: answers sooner. `fast=False` checks each memory against the question first: fewer
-memories and `answerable`, about two seconds later. `before` and `after` (ISO dates), `filters`, `provider`,
-`source` and `kind` narrow a search.
+`fast=True` answers sooner, about half a second in our tests, without checking each memory against the question: use it where a reply cannot wait, like a voice
+agent's turn. `before` and `after` (ISO dates), `filters`, `provider`, `source` and `kind` narrow a search.
 
 ## Everything else
 
@@ -246,7 +245,7 @@ the async clients too (`AsyncAnthropic`, `AsyncOpenAI`, with a `Memory` or an `A
 | `save`        | `True`  | save the user's message and the reply after each call                                          |
 | `budget`      | `1.5`   | the longest a call waits for memory, in seconds                                                |
 | `max_tokens`  | `600`   | about how many tokens of memory a call is given at most                                        |
-| `fast`        | `True`  | answer sooner; `False` checks each memory against the question first, ~2 s later (raise `budget` with it) |
+| `fast`        | `True`  | skip search's relevance check; with `False`, what memory judges off-topic is left out (raise `budget` with it) |
 | `redact`      | `False` | replace phone numbers, cards, keys and the like in the search and before memory keeps any copy |
 | `before_save` | `None`  | a function (or coroutine) that sees the items about to be saved and answers those to save (none: nothing); it runs in the background |
 
@@ -266,7 +265,7 @@ pip install "alexein[langgraph]"
 ```python
 from alexein.langgraph import AlexeinMemory, MemoryContext, MemoryState
 
-memory = AlexeinMemory()  # or AlexeinMemory(client, fast=True, max_chars=4000, strict=False)
+memory = AlexeinMemory()  # or AlexeinMemory(client, fast=None, max_chars=4000, strict=False)
 
 builder = StateGraph(MemoryState, context_schema=MemoryContext)
 builder.add_node("recall", memory.recall)  # what memory holds for the latest message

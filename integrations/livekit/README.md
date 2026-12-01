@@ -226,7 +226,7 @@ made.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `recall_fast` | `True` | searches answer sooner, as search does by default. `False` checks each memory against the question first: fewer memories and slower, though a reply still waits no longer than `recall_timeout`; raise `recall_timeout` with it, or a slower recall is left out of the reply |
+| `recall_fast` | `True` | searches skip the relevance check: free and quicker. `False` runs it on each recall: more precise and slower, though a reply still waits no longer than `recall_timeout`; raise `recall_timeout` with it, or a slower recall is left out of the reply |
 | `recall_timeout` | `1.5` | the most a reply waits for memory, in seconds, however many model calls it makes |
 | `recall_max_chars` | `2000` | the most a reply is shown, about 500 tokens |
 | `recall_agent_turns` | `True` | show the agent's own earlier words too; `False` only the caller's |
@@ -241,7 +241,7 @@ made.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `tool_fast` | `True` | `memory_search` answers sooner, as with `recall_fast` |
+| `tool_fast` | `True` | `memory_search` skips the relevance check, as with `recall_fast` |
 | `tool_timeout` | `4.0` | the most `memory_search` and `memory_open` wait, in seconds |
 | `save_timeout` | `2.0` | how long `memory_add` waits to confirm a save before the writer takes it, so a refused fact is never reported saved |
 | `note_max_chars` | `500` | the longest fact `memory_add` saves |

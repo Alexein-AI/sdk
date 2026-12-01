@@ -97,7 +97,7 @@ export interface Written {
 export function writeMemoryFile(
   dir: string,
   template: string,
-  { parts = ["nodes", "tools"], fast = true, edits = [] }: Written = {},
+  { parts = ["nodes", "tools"], fast = false, edits = [] }: Written = {},
 ): string {
   const own = join(dir, `memory-${process.pid}-${counter++}`);
   mkdirSync(own, { recursive: true });

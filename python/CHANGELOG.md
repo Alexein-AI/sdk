@@ -2,12 +2,10 @@
 
 ## Unreleased
 
-- `search(fast=False)` is sent as `fast: false`, where it was left out; `fast` is sent only when set, so the
-  API's default applies otherwise. `fast` is on by default: answers sooner. `fast=False` checks each memory
-  against the question first: fewer memories and `answerable`, about two seconds later.
-- `alexein.langgraph`, `alexein.openai_agents` and `alexein.crewai` follow that default: `fast` is sent only when
-  set, and `fast=False` turns the check on. `alexein.wrap` keeps `fast=True`, and its `fast=False` now reaches
-  memory.
+- `search(fast=False)` sends `fast: false`; before, `False` was left out, so it could not ask for the checked search.
+  Unset, nothing is sent and the service's default applies (checked). `wrap(fast=False)` reaches memory too.
+- The LangGraph, OpenAI Agents and CrewAI integrations leave `fast` unset by default (the service's default)
+  instead of `False`.
 
 ## 0.3.6 - 2026-11-30
 

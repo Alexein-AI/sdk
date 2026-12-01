@@ -69,8 +69,8 @@ memory keeps any copy.
 **Search** returns `context`, ready to paste into a prompt (the notes, then the memories in order: known lines,
 facts and excerpts, up to 4,000 characters, which you can change), beside the full answer: `query`,
 `answerable`, `notes` and `memories`. Each fact and excerpt has a `ref` for **Open**, **Get Surrounding
-Excerpts**, **Correct** and **Forget**. **Fast**, on by default, answers sooner; off, each memory is checked
-against the question first: fewer memories, about two seconds later. **After**, **Before**, **Filters**, **Provider**, **Source** and **Kind** narrow a search; **Get
+Excerpts**, **Correct** and **Forget**. **Fast** skips the relevance check: free and quicker, a little less
+precise. **After**, **Before**, **Filters**, **Provider**, **Source** and **Kind** narrow a search; **Get
 Latest** takes the same, and **Find Phrase** takes Provider, Source and Kind.
 
 **List Facts**, **List Items**, **Export** and **List App Users** return one page, with `next` for the

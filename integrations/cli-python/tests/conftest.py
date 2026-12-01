@@ -145,7 +145,7 @@ def load_memory_file(
     framework: str,
     answer: Answer = answer,
     *,
-    fast: bool = True,
+    fast: bool = False,
     edits: dict[str, str] | None = None,
     key: str | None = "tm_test",
 ) -> tuple[ModuleType, Recorded]:
@@ -172,7 +172,7 @@ def load_memory_file(
     return module, recorded
 
 
-def written(fast: bool = True) -> dict[str, str]:
+def written(fast: bool = False) -> dict[str, str]:
     """The values `init` fills a memory template with."""
     return {"version": "test", "fast": str(fast)}
 

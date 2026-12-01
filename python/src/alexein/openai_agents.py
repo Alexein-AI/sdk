@@ -138,8 +138,8 @@ class AlexeinMemory:
     after a run, and `tools()` for a model to call.
 
     `client` is an `AsyncMemory`; without one, one is made on first use, failing open, with a
-    10 s timeout. `fast` is on by default: answers sooner; `fast=False` checks each memory
-    against the question first: fewer memories, about two seconds later. `max_chars` bounds
+    10 s timeout. `fast=True` answers sooner, without checking each memory against the
+    question; unset, the service's default, which checks. `max_chars` bounds
     what goes into the instructions. `strict` raises when memory is down, where by default a
     turn goes on without it. A wrong key raises either way. `timeout` is the seconds each attempt
     of the client made on first use may take."""

@@ -100,11 +100,8 @@ export const COMMANDS: Record<string, Command> = {
     flags: {
       ...DATES,
       ...ORIGIN,
-      fast: { type: "boolean", help: "the default: answers sooner" },
-      "no-fast": {
-        type: "boolean",
-        help: "check each memory against the question first: fewer memories, ~2 s later",
-      },
+      fast: { type: "boolean", help: "sooner, ~0.5 s, without checking each memory first" },
+      "no-fast": { type: "boolean", help: "checked against the question first: the default" },
     },
     async run({ user, v, args, console, json }) {
       const found = await user.search(args.join(" "), {

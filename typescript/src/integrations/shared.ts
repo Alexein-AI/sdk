@@ -30,8 +30,8 @@ export const TIMEOUT = 10_000;
 /** What an integration's entry point takes besides its client. */
 export interface IntegrationOptions {
   /**
-   * On by default: answers sooner. `false` checks each memory against the question first: fewer
-   * memories, about two seconds later.
+   * `true` answers sooner, without checking each memory against the question; unset, the service's
+   * default, which checks.
    */
   fast?: boolean;
   /** How much of what memory holds goes into a prompt or a tool's answer, in characters. */

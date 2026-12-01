@@ -2,10 +2,8 @@
 
 ## Unreleased
 
-- `fast` is on by default: answers sooner. `fast: false` checks each memory against the question first: fewer
-  memories and `answerable`, about two seconds later.
-- `@alexein/sdk/langgraph` and `@alexein/sdk/openai-agents` follow that default: `fast` is sent only when set,
-  where `false` was sent before, and `fast: false` turns the check on. `@alexein/sdk/wrap` keeps `fast: true`.
+- The LangGraph and OpenAI Agents integrations leave `fast` unset by default (the service's default, checked)
+  instead of sending `false`.
 
 ## 0.3.6 - 2026-11-30
 

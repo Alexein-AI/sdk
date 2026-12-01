@@ -37,10 +37,7 @@ export class Alexein implements INodeType {
 			dark: 'file:../../icons/alexein.dark.svg',
 		},
 		group: ['transform'],
-		// 1.1: Fast on by default, as search is since 2026-12-01. A workflow saved at 1 keeps Fast off,
-		// since n8n saves no parameter left at its default.
-		version: [1, 1.1],
-		defaultVersion: 1.1,
+		version: 1,
 		subtitle: '={{$parameter["operation"]}}',
 		description: 'Long-term memory for your users and agents: add what they say, search it later',
 		defaults: { name: 'Alexein' },
