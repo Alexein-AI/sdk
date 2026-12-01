@@ -28,10 +28,10 @@ import { memories, outline } from "./outline.js";
 import { Console } from "./ui.js";
 
 /** A command given wrongly: exit 2, as a usage error is everywhere in this CLI. */
-class Usage extends Error {}
+export class Usage extends Error {}
 
 type Value = string | boolean | (string | boolean)[] | undefined;
-type Values = Record<string, Value>;
+export type Values = Record<string, Value>;
 
 interface Flag {
   type: "string" | "boolean";
@@ -380,7 +380,7 @@ function parse(argv: string[], flags: Record<string, Flag>) {
 }
 
 /** The key the commands use, and where it came from: `--key`, the environment, or the login. */
-interface Found {
+export interface Found {
   key: string;
   from: string;
   saved?: credentials.Saved;
@@ -395,7 +395,11 @@ function keyGiven(v: Values, stdin: () => string | undefined): string | undefine
   }
 }
 
-function findKey(v: Values, shell: credentials.Shell, stdin: () => string | undefined): Found {
+export function findKey(
+  v: Values,
+  shell: credentials.Shell,
+  stdin: () => string | undefined,
+): Found {
   const given = keyGiven(v, stdin);
   if (given) return { key: given, from: "--key" };
   const set = shell.env.ALEXEIN_API_KEY?.trim();
@@ -406,7 +410,7 @@ function findKey(v: Values, shell: credentials.Shell, stdin: () => string | unde
 }
 
 /** The address: `--base-url`, else `ALEXEIN_API_URL`, else the login's with its key. */
-function baseUrlFor(v: Values, shell: credentials.Shell, found: Found): string | undefined {
+export function baseUrlFor(v: Values, shell: credentials.Shell, found: Found): string | undefined {
   return (
     text(v["base-url"]) || shell.env.ALEXEIN_API_URL?.trim() || found.saved?.base_url || undefined
   );
@@ -426,7 +430,7 @@ const client = (key: string, baseUrl: string | undefined) =>
   new Memory({ apiKey: key, baseUrl, integration: "cli" });
 
 /** What the memory commands share: how they end on an error. */
-function failed(console: Console, error: unknown): number {
+export function failed(console: Console, error: unknown): number {
   if (error instanceof Usage) {
     console.fail(error.message);
     return 2;

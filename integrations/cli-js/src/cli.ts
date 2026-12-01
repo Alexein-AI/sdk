@@ -10,6 +10,7 @@
  *     npx @alexein/cli connect                 Alexein AI in the AI tools on this computer
  *     npx @alexein/cli connect --remove        ... and out of them again
  *     alexein search "where does dana live"    memory itself: search, add, forget, export ...
+ *     alexein import mem0                      a Mem0 or Supermemory account, moved into memory
  *
  * Node's standard library and `@alexein/sdk` only. Never an installer of anything but the
  * packages the written files import, and never a writer of a key it was not given.
@@ -22,6 +23,7 @@ import { connect } from "./connect.js";
 import { create, DEFAULT_MODEL } from "./create.js";
 import { keyFrom } from "./credentials.js";
 import { doctor } from "./doctor.js";
+import { ABOUT as IMPORT, importMain } from "./import.js";
 import { install, offerInstall } from "./install.js";
 import { memoryMain, NAMES, summaries } from "./memory.js";
 import { TEMPLATES } from "./render.js";
@@ -87,6 +89,7 @@ create only:
 
 Memory, for the key you log in with (alexein <command> --help for its options):
 ${summaries().join("\n")}
+  alexein import <source>        ${IMPORT}
   alexein skill                  The guide for an AI agent to use these commands, to save as its
                                  skill: alexein skill > ~/.claude/skills/alexein/SKILL.md`;
 
@@ -140,6 +143,7 @@ export async function main(
   }
   if (first !== undefined && NAMES.has(first))
     return memoryMain(first, rest, { console: given, stdin });
+  if (first === "import") return importMain(rest, { console: given, stdin });
   if (first === "install" && !rest.length) return install(given ?? new Console());
   if (first === "skill" && !rest.length) {
     (given ?? new Console()).line(readFileSync(`${TEMPLATES}skill/SKILL.md`, "utf8").trimEnd());

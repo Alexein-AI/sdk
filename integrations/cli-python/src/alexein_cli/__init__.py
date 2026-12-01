@@ -10,8 +10,10 @@ into it.
     alexein-cli doctor                    whether a project is set up for memory
     alexein-cli connect                   Alexein AI in the AI tools on this computer
     alexein search "where does dana live"  memory itself: search, add, forget, export ...
+    alexein import mem0                   a Mem0 or Supermemory account, moved into memory
 
-The standard library and the `alexein` client only; it never imports a framework. Never an
+The standard library and the `alexein` client only (with httpx, which the client is built on, to
+read Mem0 and Supermemory for `import`); it never imports a framework. Never an
 installer of anything but the package the written files import, and never a writer of a key it
 was not given.
 """
@@ -27,7 +29,7 @@ from pathlib import Path
 # function here would hide the module of the same name from `alexein_cli.create`.
 from alexein_cli import connect as connecting
 from alexein_cli import create as creating
-from alexein_cli import create_crewai, memory
+from alexein_cli import create_crewai, importing, memory
 from alexein_cli import doctor as checking
 from alexein_cli import install as installing
 from alexein_cli._version import __version__
@@ -136,6 +138,7 @@ def _parser() -> argparse.ArgumentParser:
         "--dry-run", action="store_true", help="say what would happen, change nothing"
     )
     memory.register(commands.add_parser)
+    importing.register(commands.add_parser)
     commands.add_parser(
         "install",
         help="put the alexein command on your PATH, to type alexein ... from then on "
@@ -209,6 +212,8 @@ def main(
         return 0
     if args.command == "install":
         return installing.install(console or Console.for_terminal(yes=True))
+    if args.command == "import":
+        return importing.run(args, console or Console.for_terminal(yes=True), stdin)
     if args.command in memory.NAMES:
         yes = bool(getattr(args, "yes", False))
         console = console or Console.for_terminal(yes=yes)
