@@ -840,12 +840,24 @@ def test_a_memory_is_shown_once_a_session_across_wrapped_clients() -> None:
     assert again is not None and again.chars == 0
 
 
+# Names in our keys' prefixes, kept: a key is exactly 43 characters after it, one a capital or a
+# digit, with no key character on either side.
+KEPT_NAMES = (
+    "g.ax_row_dendrogram.set_visible(False)",
+    "ax_histogram_of_the_residuals_against_fitted_values_by_group",
+    "ax_cv_cxx_compile_cxx11__std_gnupp11_with_extended_flags",
+    "ax_histogram_of_the_residuals_by_group_and_age",
+)
+
+
 def test_secrets_never_go_into_a_search_and_redact_covers_the_query() -> None:
     mem, recorded = memory(searched())
     model = Model(anthropic, lambda path, body: message())
     said = (
         "My card 4111 1111 1111 1111 and phone +44 20 7946 0958 for the Lisbon booking, "
-        "key sk-ant-api03-abcdefghijklmnopqrstuvwxyz, on 2026-10-01"
+        "key sk-ant-api03-abcdefghijklmnopqrstuvwxyz, on 2026-10-01, "
+        "Alexein keys ax_8o8FLLeZz8h4gp4qJ0ByijxWsa8RdFAXdrXgUCGGgdM"
+        " and tm_LRMhKv2thx4Ff94-_U2xYS9BqIgcEsYO9shqmavsU98, not ax_short, " + " ".join(KEPT_NAMES)
     )
     plain = wrap_anthropic(model.client(anthropic.Anthropic), mem, user_id="d", save=False)
     plain.messages.create(model="m", max_tokens=10, messages=asked(said))
@@ -856,6 +868,8 @@ def test_secrets_never_go_into_a_search_and_redact_covers_the_query() -> None:
 
     first, second = (b["query"] for b in recorded.bodies("search"))
     assert "sk-ant" not in first and "[secret]" in first and "4111 1111" in first
+    assert "8o8FLLeZ" not in first and "LRMhKv2t" not in first and "ax_short" in first
+    assert all(name in first for name in KEPT_NAMES)
     assert "sk-ant" not in second and "4111" not in second and "7946" not in second
     assert "[card number]" in second and "[phone number]" in second and "2026-10-01" in second
 
