@@ -43,6 +43,8 @@ def every_request() -> list[httpx.Request]:
         source="items",
         kind=["issue"],
         fast=True,
+        top_k=5,
+        threshold=0.3,
     )
     dana.grep("p", limit=5, provider="slack", source="eng", kind="message")
     dana.latest(
@@ -63,6 +65,7 @@ def every_request() -> list[httpx.Request]:
     dana.lessons("Draft a reply")
     dana.history("s", attribute="a")
     dana.summary()
+    dana.profile(max_tokens=800)
     dana.facts(limit=5, cursor="cur_1")
     dana.open_items(kind="issue", provider="github", place="r", mine=False, within_days=3, limit=5)
     dana.sources()
@@ -128,7 +131,14 @@ def test_every_item_and_author_field_is_one_the_api_takes():
 # it takes the ingestion service's own event ids, which a customer never holds, and answers in a
 # shape no other route has (`phase`, `queueComplete`, `occurredAt`). The TypeScript client leaves
 # out the same routes (`test/contract.test.ts`).
-NOT_OFFERED = {("post", "/memory/events/lookup")}
+# `search` and `profile` as a GET (2026-12-01) put their arguments in the address, for a quick
+# look with curl; the client sends the POST, which takes every field and keeps a question out of
+# the URL.
+NOT_OFFERED = {
+    ("post", "/memory/events/lookup"),
+    ("get", "/memory/search"),
+    ("get", "/memory/profile"),
+}
 
 
 def test_every_route_in_the_document_has_a_method():

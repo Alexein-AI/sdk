@@ -128,6 +128,7 @@ better. It takes the result or its `result.searchId`, and needs a key that write
 | `user.lessons(task)`                                     | `lessons`             |
 | `user.history(subject, { attribute })`                   | `history`             |
 | `user.summary()`                                         | `summary`             |
+| `user.profile({ maxTokens })`                            | `profile`             |
 | `user.facts({ limit, cursor })`, `user.iterFacts()`      | `facts`               |
 | `user.openItems({ kind, provider, place, mine, ... })`   | `open_items`          |
 | `user.sources()`                                         | `sources`             |

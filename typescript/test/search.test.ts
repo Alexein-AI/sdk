@@ -27,6 +27,7 @@ describe("SearchResult", () => {
         text: FACT.text,
         source: "mem_9fK2xQ7aLp3",
         date: null,
+        score: null,
         raw: FACT,
       },
     ]);
@@ -40,6 +41,21 @@ describe("SearchResult", () => {
     expect(found.failed).toBe(false);
     expect(found.searchId).toBe("srch_7Hq2mN4xKd9");
     expect(found.raw).toEqual(SEARCH);
+  });
+
+  it("reads each memory's score, a fact's date and a known line's section", () => {
+    const found = SearchResult.parse({
+      query: "q",
+      memories: [
+        { type: "known", text: "k", section: "current", ref: null, score: null },
+        { ...FACT, date: "2026-10-01T09:30:00+00:00", score: 0.91 },
+        { type: "excerpt", ref: "mem_e1", text: "e", score: 0.42 },
+      ],
+    });
+    const [known, fact, excerpt] = found.memories;
+    expect(known).toMatchObject({ section: "current", ref: null, score: null });
+    expect(fact).toMatchObject({ date: "2026-10-01T09:30:00+00:00", score: 0.91 });
+    expect(excerpt).toMatchObject({ score: 0.42 });
   });
 
   it("keeps answerable null when it was not checked, and sources when sent", () => {

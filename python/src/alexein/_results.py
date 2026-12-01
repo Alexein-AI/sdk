@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
-from alexein._memories import Fact
+from alexein._memories import Fact, Known
 from alexein._types import Json, listed
 
 
@@ -142,6 +142,23 @@ class Summary:
             known=listed(raw, "known"),
             raw=raw,
         )
+
+
+@dataclass(frozen=True)
+class Profile:
+    """What is true about this person now, in brief: `text` to put in a system prompt as it is,
+    and `lines`, the known lines it holds, in its order. `updating` is True while memory is still
+    reading what was lately added, forgotten or corrected."""
+
+    text: str
+    lines: list[Known]
+    updating: bool = False
+    raw: Json = field(default_factory=dict[str, Any], repr=False, compare=False)
+
+    @classmethod
+    def parse(cls, raw: Json) -> Profile:
+        lines = [Known.parse(line) for line in listed(raw, "lines")]
+        return cls(raw.get("text") or "", lines, bool(raw.get("updating")), raw)
 
 
 @dataclass(frozen=True)

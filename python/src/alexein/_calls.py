@@ -17,6 +17,7 @@ from alexein._results import (
     ItemsPage,
     Me,
     OpenItems,
+    Profile,
     Sources,
     StoredItem,
     Summary,
@@ -170,6 +171,10 @@ def history(subject: str, *, attribute: str | None) -> Call[History]:
 
 def summary() -> Call[Summary]:
     return _post("summary", Summary.parse)
+
+
+def profile(*, max_tokens: int | None) -> Call[Profile]:
+    return _post("profile", Profile.parse, _set(max_tokens=max_tokens))
 
 
 def facts(*, limit: int | None, cursor: str | None) -> Call[FactsPage]:

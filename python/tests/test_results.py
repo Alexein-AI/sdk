@@ -171,6 +171,33 @@ def test_summary_and_sources(dana):
     assert list(dana.sources()) == [source]
 
 
+def test_scores_and_a_facts_date_on_a_search():
+    scored = {
+        **api.SEARCHED,
+        "memories": [
+            {"type": "known", "text": "k", "section": "current", "ref": None, "score": None},
+            {**api.FACT, "date": "2026-10-01T09:30:00Z", "score": 0.91},
+            {**api.EXCERPT, "score": 0.42},
+        ],
+    }
+    client, _ = memory(lambda r: ok(scored))
+    found = client.user("dana").search("q", top_k=3)
+    assert found.known == [Known("k", section="current")]
+    assert [(f.score, f.date) for f in found.facts] == [(0.91, "2026-10-01T09:30:00Z")]
+    assert [e.score for e in found.excerpts] == [0.42]
+
+
+def test_profile(dana):
+    profile = dana.profile()
+    assert profile.text == api.PROFILE["text"] and profile.updating is False
+    assert profile.lines == [
+        Known("Dana · home city: Lisbon [said 2026-10-01]", section="current", ref=None)
+    ]
+    assert profile.raw == api.PROFILE
+    empty = memory(lambda r: ok({"text": "", "lines": [], "updating": False}))[0]
+    assert empty.user("new").profile().text == ""
+
+
 def test_an_empty_summary():
     client, _ = memory(
         lambda r: ok({"items": 0, "first": None, "last": None, "sources": [], "known": []})

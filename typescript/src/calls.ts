@@ -33,6 +33,15 @@ export interface SearchOptions extends Origin {
   filters?: Filters;
   /** Answer sooner, a little less precisely. Free. */
   fast?: boolean;
+  /** At most this many memories: the first, in the answer's order, after `threshold`. */
+  topK?: number;
+  /** Only facts and excerpts scored at least this, 0 to 1; known lines and unscored ones stay. */
+  threshold?: number;
+}
+
+export interface ProfileOptions {
+  /** About how many tokens `text` takes at most; 400 by default. */
+  maxTokens?: number;
 }
 
 export interface GrepOptions extends Origin {
@@ -117,6 +126,8 @@ export const search = (query: string, o: SearchOptions): Call<SearchResult> =>
     source: o.source,
     kind: kinds(o.kind),
     fast: o.fast,
+    top_k: o.topK,
+    threshold: o.threshold,
   });
 
 export const grep = (pattern: string, o: GrepOptions): Call<Memories> =>
@@ -161,6 +172,9 @@ export const history = (subject: string, attribute: string | undefined): Call<re
   post("history", reads.parseHistory, { subject, attribute });
 
 export const summary = (): Call<reads.Summary> => post("summary", reads.parseSummary);
+
+export const profile = (o: ProfileOptions): Call<reads.Profile> =>
+  post("profile", reads.parseProfile, { max_tokens: o.maxTokens });
 
 export const facts = (o: PageOptions): Call<pages.FactsPage> =>
   post("facts", pages.parseFactsPage, { limit: o.limit, cursor: o.cursor });
