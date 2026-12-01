@@ -845,7 +845,8 @@ def test_secrets_never_go_into_a_search_and_redact_covers_the_query() -> None:
     model = Model(anthropic, lambda path, body: message())
     said = (
         "My card 4111 1111 1111 1111 and phone +44 20 7946 0958 for the Lisbon booking, "
-        "key sk-ant-api03-abcdefghijklmnopqrstuvwxyz, on 2026-10-01"
+        "key sk-ant-api03-abcdefghijklmnopqrstuvwxyz, on 2026-10-01, "
+        "Alexein keys ax_Q2v8rT0pLm4NcX7yWbE1sDk9 and tm_Q2v8rT0pLm4NcX7yWbE1sDk9, not ax_short"
     )
     plain = wrap_anthropic(model.client(anthropic.Anthropic), mem, user_id="d", save=False)
     plain.messages.create(model="m", max_tokens=10, messages=asked(said))
@@ -856,6 +857,7 @@ def test_secrets_never_go_into_a_search_and_redact_covers_the_query() -> None:
 
     first, second = (b["query"] for b in recorded.bodies("search"))
     assert "sk-ant" not in first and "[secret]" in first and "4111 1111" in first
+    assert "Q2v8rT0p" not in first and "ax_short" in first
     assert "sk-ant" not in second and "4111" not in second and "7946" not in second
     assert "[card number]" in second and "[phone number]" in second and "2026-10-01" in second
 
