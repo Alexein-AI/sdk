@@ -24,9 +24,6 @@
   `connect` no longer runs `claude mcp login plugin:alexein:alexein` after installing the plugin,
   and says to start a new session (or run `/alexein:sign-in`, or start copilot) instead of `/mcp`.
   The server alone (`--no-plugin`, `--key`) signs in as before.
-
-## Unreleased
-
 - `import mem0` and `import supermemory`: everything a Mem0 or Supermemory account holds, read through
   its own API (Mem0's users and their memories; Supermemory's namespaces and their documents and
   memories) and added to memory, an app user for each of its users. Each item keeps its original time
