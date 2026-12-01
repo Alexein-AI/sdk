@@ -13,6 +13,7 @@ npx @alexein/cli doctor                         # is it all set up?
 npx @alexein/cli connect                        # Alexein AI in Claude Code, Cursor, VS Code, ...
 npx @alexein/cli connect --remove               # ... and out of them again
 npx @alexein/cli search "where does dana live"  # memory itself, once you have logged in
+npx @alexein/cli import mem0                    # a Mem0 or Supermemory account, moved in
 npx @alexein/cli install                        # alexein on your PATH: type alexein ... from then on
 ```
 
@@ -111,6 +112,44 @@ wrongly.
 `alexein skill` prints a guide for an AI agent with a shell - when to search, when to save, what to
 leave to you - to keep as its skill:
 `mkdir -p ~/.claude/skills/alexein && alexein skill > ~/.claude/skills/alexein/SKILL.md`.
+
+## `import`
+
+A Mem0 or Supermemory account, moved into Alexein in one command: every user it holds becomes an app
+user, with what it holds for them.
+
+```bash
+export MEM0_API_KEY=...                  # or SUPERMEMORY_API_KEY
+npx @alexein/cli import mem0 --dry-run   # read it all, show the first item, add nothing
+npx @alexein/cli import mem0             # then add it
+npx @alexein/cli import supermemory --from user_123
+```
+
+It reads Mem0's users and each one's memories, or Supermemory's namespaces and each one's documents
+(with their text) and memories, page by page, and adds them 500 at a time. A Mem0 memory becomes a
+`note`; a Supermemory document a `document`, with its title; a Supermemory memory a `note`. Each keeps
+its time as `at`, an id made from its own (`mem0-<id>`, `supermemory-doc-<id>`,
+`supermemory-mem-<id>`), and where it came from in `metadata` (`source`, and its id there). Mem0's
+categories and agent become `about` tags, its run or session the `session`, its expiry `expires`.
+Running it again edits the same items, never copies them, so an import that stopped can simply be
+run again.
+
+A user's id is kept as its app user id when it fits `X-Alexein-User` (1 to 128 ASCII characters,
+no space at either end), and replaced with a stable `u_<digest>` when it does not; each line it
+prints says which. A personal key imports one user into your own memory, `me`.
+
+| Flag            | What it does                                                         |
+| --------------- | -------------------------------------------------------------------- |
+| `--from <id>`   | only this Mem0 `user_id` or Supermemory namespace; again for more    |
+| `--user <id>`   | the app user to put one source user in                               |
+| `--only <type>` | Supermemory: `documents` or `memories` alone                         |
+| `--dry-run`     | read everything, print the first item as it would be added, add none |
+
+The source's key is read from `MEM0_API_KEY` or `SUPERMEMORY_API_KEY` only, never a flag, and is never
+printed; the Alexein key is found as for the memory commands, and must write. A rate limit is waited
+out as long as the answer's `Retry-After` asks, up to two minutes. Guides:
+[Move from Mem0](https://docs.alexein.ai/guides/migrate-from-mem0),
+[Move from Supermemory](https://docs.alexein.ai/guides/migrate-from-supermemory).
 
 ## `init`
 

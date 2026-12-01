@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `import mem0` and `import supermemory`: everything a Mem0 or Supermemory account holds, read through
+  its own API (Mem0's users and their memories; Supermemory's namespaces and their documents and
+  memories) and added to memory, an app user for each of its users. Each item keeps its original time
+  as `at`, an id made from its own so a second run edits rather than copies, and its source in
+  `metadata`. `--from`, `--user`, `--only`, `--dry-run`. The source's key is read from `MEM0_API_KEY`
+  or `SUPERMEMORY_API_KEY` and never printed; a 429 is waited out as its `Retry-After` asks.
+
 ## 0.4.0 - 2026-11-27
 
 - `install` puts the `alexein` command on PATH for good, with `uv tool install alexein-cli`, and
