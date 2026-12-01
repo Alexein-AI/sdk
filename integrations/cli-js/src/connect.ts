@@ -1,7 +1,7 @@
 /**
  * `@alexein/cli connect`: Alexein AI's memory server added to the AI tools on this computer -
- * Claude Code, Cursor, VS Code, GitHub Copilot CLI, Codex, Gemini CLI, Antigravity and Devin
- * Desktop - so each searches the person's memory and saves what it learns.
+ * Claude Code, Cursor, VS Code, GitHub Copilot CLI, Codex, Gemini CLI, Antigravity, Devin Desktop,
+ * OpenCode and OpenClaw - so each searches the person's memory and saves what it learns.
  *
  * Each tool is told through its own command where it has one (`claude mcp add`, `code --add-mcp`),
  * so it writes its own settings; only Cursor and Devin Desktop without its CLI have their file
@@ -12,6 +12,11 @@
  * `--remove` takes out what this adds - the plugin, the `alexein` server, or its entry in a file -
  * through the tool's own command where it has one, and leaves anything else named for Alexein.
  *
+ * Codex has no Alexein plugin to install, so it gets what a plugin carries: Alexein's hooks script
+ * (`hooks/alexein_hooks.mjs`, a copy of the plugins' own) put in `~/.alexein/hooks/`, its hooks in
+ * `~/.codex/hooks.json`, and the memory tools as that script's local server. The script signs in
+ * once, through the browser, for the hooks and the tools alike.
+ *
  * The tools sign in to Alexein themselves, so no key is written anywhere. `--key` is for where
  * nobody is there to sign in: then each gets the key in a header, and no plugin.
  */
@@ -20,6 +25,7 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import type { Console } from "./ui.js";
 import { VERSION } from "./version.js";
@@ -27,8 +33,6 @@ import { VERSION } from "./version.js";
 export const URL = "https://api.alexein.ai/v1/mcp";
 /** The server's name in every tool. A plugin's server is named by the plugin. */
 export const NAME = "alexein";
-/** What Claude Code calls the plugin's server: `plugin:<plugin>:<server>`. */
-const CLAUDE_PLUGIN_SERVER = `plugin:alexein:${NAME}`;
 const DOCS = "https://docs.alexein.ai/mcp";
 
 /** What `connect` needs of the computer: a test hands in one over a scratch home. */
@@ -95,18 +99,29 @@ interface Client {
   found(host: Host): boolean;
   /** Whether Alexein is in it already, under any name. */
   present(host: Host): boolean;
+  /** Whether some of what `plan` adds is here, though not all (Codex's server without its hooks):
+   *  `connect` finishes it, and `--remove` takes it out. */
+  partly?(host: Host): boolean;
+  /** Why it cannot be added here (a version too old), or undefined. */
+  refused?(host: Host): string | undefined;
   /** The commands that add it: with the plugin when there is one and plugins are on. */
   plan(host: Host, o: ConnectOptions): Plan | undefined;
   /** Edits a settings file instead of running a command. */
   write?(host: Host, o: ConnectOptions): string;
+  /** Files put in place before `plan` runs (Codex's hooks and their script); what it wrote. */
+  install?(host: Host, o: ConnectOptions): string;
+  /** Files taken out after `removal` runs; what it changed, or undefined for nothing. */
+  uninstall?(host: Host): string | undefined;
   /** The commands that take out what `plan` added, of what is here; undefined when none is. */
   removal?(host: Host): Plan | undefined;
   /** Takes the `alexein` entry out of a settings file; undefined when it has none by that name. */
   unwrite?(host: Host): string | undefined;
-  /** A sign-in run from the terminal, when the tool has one. */
-  login?(o: ConnectOptions): [string, string[]];
-  /** Where the person signs in otherwise. */
-  signIn: string;
+  /** A sign-in run from the terminal, when the tool has one for what `plan` added. */
+  login?(o: ConnectOptions, host: Host): [string, string[]] | undefined;
+  /** The sign-in only opens the browser and returns, rather than waiting for it. */
+  opens?: boolean;
+  /** Where the person signs in otherwise, for what `plan` added. */
+  signIn: string | ((o: ConnectOptions) => string);
 }
 
 const headers = (key: string) => ({ Authorization: `Bearer ${key}`, "X-Alexein-User": "me" });
@@ -139,11 +154,17 @@ function servers(path: string, field: string): Record<string, unknown> {
 const hasServer = (path: string, field: string) =>
   Object.keys(servers(path, field)).some((name) => mentions(name));
 
+/** A copy of a settings file kept beside it before it is changed: the first one, which holds the
+ *  file as the person had it, is never replaced by a later run's. */
+function keepCopy(path: string) {
+  if (!existsSync(`${path}.bak`)) copyFileSync(path, `${path}.bak`);
+}
+
 /** `entry` set as `NAME` under `field`, the rest of the file as it was, and a copy kept. */
 function mergeServer(path: string, field: string, entry: Record<string, unknown>): string {
   const settings = readSettings(path);
   if (!settings) throw new Error(`${path} is not valid JSON; fix it, or add Alexein by hand`);
-  if (existsSync(path)) copyFileSync(path, `${path}.bak`);
+  if (existsSync(path)) keepCopy(path);
   else mkdirSync(dirname(path), { recursive: true });
   settings[field] = { ...servers(path, field), [NAME]: entry };
   writeFileSync(path, JSON.stringify(settings, null, 2) + "\n");
@@ -159,7 +180,7 @@ function dropServer(path: string, field: string): string | undefined {
   if (!settings) throw new Error(`${path} is not valid JSON; take alexein out by hand`);
   const kept = servers(path, field);
   if (!(NAME in kept)) return undefined;
-  copyFileSync(path, `${path}.bak`);
+  keepCopy(path);
   settings[field] = Object.fromEntries(Object.entries(kept).filter(([name]) => name !== NAME));
   writeFileSync(path, JSON.stringify(settings, null, 2) + "\n");
   return path;
@@ -185,6 +206,117 @@ function devinSettings(host: Host): string {
 }
 
 const cursorSettings = (host: Host) => join(host.home, ".cursor", "mcp.json");
+
+/** Alexein's hooks script as this package ships it: a copy of the plugins' own. */
+export const SHIPPED_SCRIPT = fileURLToPath(
+  new globalThis.URL("../hooks/alexein_hooks.mjs", import.meta.url),
+);
+/** Where `connect` keeps it for the agents it wires without a plugin: a place that outlives npx's. */
+export const hooksScript = (host: Host) =>
+  join(host.home, ".alexein", "hooks", "alexein_hooks.mjs");
+const codexHooks = (host: Host) =>
+  join(host.env.CODEX_HOME || join(host.home, ".codex"), "hooks.json");
+
+/** Codex's events, and the script's action for each: Claude Code's hooks, which Codex's match. */
+/** Event, action, matcher, and the seconds Codex gives the hook: SessionEnd allows at most 3, so
+ *  its send is handed off at once (as the plugins' SessionEnd does, in 2). */
+const CODEX_EVENTS: [string, string, string | undefined, number][] = [
+  ["SessionStart", "session-start", "startup|resume|clear|compact", 10],
+  ["UserPromptSubmit", "prompt", undefined, 10],
+  ["PostToolUse", "tool", undefined, 10],
+  ["Stop", "stop", undefined, 10],
+  ["PreCompact", "flush", undefined, 10],
+  ["SessionEnd", "flush", undefined, 2],
+];
+/** A hook command `connect` wrote: one that runs Alexein's script, wherever it is kept. */
+const ours = (command: unknown) =>
+  typeof command === "string" && /alexein_hooks\.mjs"? run codex /.test(command);
+
+interface HookGroup {
+  matcher?: string;
+  hooks?: { command?: unknown }[];
+}
+
+/** The groups under each event of a hooks file, with Alexein's taken out. */
+function othersHooks(settings: Record<string, unknown>): Record<string, HookGroup[]> {
+  const events = (settings.hooks ?? {}) as Record<string, unknown>;
+  const kept: Record<string, HookGroup[]> = {};
+  for (const [event, groups] of Object.entries(events)) {
+    if (!Array.isArray(groups)) continue;
+    const left = (groups as HookGroup[])
+      .map((group) => ({ ...group, hooks: (group.hooks ?? []).filter((h) => !ours(h.command)) }))
+      .filter((group) => group.hooks.length);
+    if (left.length) kept[event] = left;
+  }
+  return kept;
+}
+
+/** The script put where the hooks run it, replaced when the shipped copy differs. */
+function placeScript(host: Host): string {
+  const target = hooksScript(host);
+  const shipped = readFileSync(SHIPPED_SCRIPT, "utf8");
+  if (!existsSync(target) || readFileSync(target, "utf8") !== shipped) {
+    mkdirSync(dirname(target), { recursive: true, mode: 0o700 });
+    writeFileSync(target, shipped, { mode: 0o644 });
+  }
+  return target;
+}
+
+/** Alexein's hooks set in Codex's hooks.json, anything else in it kept, and a copy. */
+function writeCodexHooks(host: Host): string {
+  const path = codexHooks(host);
+  const settings = readSettings(path);
+  if (!settings) throw new Error(`${path} is not valid JSON; fix it, or add Alexein by hand`);
+  const script = placeScript(host);
+  const events = othersHooks(settings);
+  for (const [event, action, matcher, timeout] of CODEX_EVENTS) {
+    const hook = { type: "command", command: `node "${script}" run codex ${action}`, timeout };
+    events[event] = [...(events[event] ?? []), { ...(matcher ? { matcher } : {}), hooks: [hook] }];
+  }
+  if (existsSync(path)) keepCopy(path);
+  else mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify({ ...settings, hooks: events }, null, 2) + "\n");
+  return path;
+}
+
+/** Alexein's hooks taken out of Codex's hooks.json, with a copy; undefined when it has none. */
+function dropCodexHooks(host: Host): string | undefined {
+  const path = codexHooks(host);
+  const settings = readSettings(path);
+  if (!settings) throw new Error(`${path} is not valid JSON; take Alexein's hooks out by hand`);
+  const events = othersHooks(settings);
+  if (JSON.stringify(events) === JSON.stringify(settings.hooks ?? {})) return undefined;
+  keepCopy(path);
+  writeFileSync(path, JSON.stringify({ ...settings, hooks: events }, null, 2) + "\n");
+  return path;
+}
+
+const hasCodexHooks = (host: Host) =>
+  Object.values(((readSettings(codexHooks(host)) ?? {}).hooks ?? {}) as Record<string, unknown>)
+    .flat()
+    .some((group) => ((group as HookGroup)?.hooks ?? []).some((h) => ours(h.command)));
+
+/** OpenCode's global settings, which `opencode mcp add --global` writes and has no command to undo. */
+const opencodeSettings = (host: Host) =>
+  join(host.env.XDG_CONFIG_HOME || join(host.home, ".config"), "opencode", "opencode.json");
+
+/** The `alexein` server taken out of OpenCode's settings, in its version 2 place (`mcp.servers`)
+ *  or its version 1 one (`mcp`), with a copy kept; undefined when it has none by that name. */
+function dropOpencodeServer(host: Host): string | undefined {
+  const path = opencodeSettings(host);
+  if (!existsSync(path)) return undefined;
+  const settings = readSettings(path);
+  if (!settings) throw new Error(`${path} is not plain JSON; take alexein out by hand`);
+  const mcp = (settings.mcp ?? {}) as Record<string, unknown>;
+  const nested = (mcp.servers ?? {}) as Record<string, unknown>;
+  if (!(NAME in nested) && !(NAME in mcp)) return undefined;
+  keepCopy(path);
+  const without = (from: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(from).filter(([name]) => name !== NAME));
+  settings.mcp = without(NAME in nested ? { ...mcp, servers: without(nested) } : mcp);
+  writeFileSync(path, JSON.stringify(settings, null, 2) + "\n");
+  return path;
+}
 
 export const CLIENTS: Client[] = [
   {
@@ -222,8 +354,13 @@ export const CLIENTS: Client[] = [
               ],
             ],
           },
-    login: (o) => ["claude", ["mcp", "login", o.plugins && !o.key ? CLAUDE_PLUGIN_SERVER : NAME]],
-    signIn: "run /mcp in Claude Code and sign in",
+    // The plugin signs itself in, for its hooks and its memory tools alike: there is no server
+    // sign-in to run for it.
+    login: (o) => (o.plugins && !o.key ? undefined : ["claude", ["mcp", "login", NAME]]),
+    signIn: (o) =>
+      o.plugins && !o.key
+        ? "start a new session: its first start opens the sign-in (or run /alexein:sign-in)"
+        : "run /mcp in Claude Code and sign in",
     // The plugin, and the server at the user scope `plan` adds it at: never a project's own.
     removal: (host) => {
       const steps: [string, string[]][] = [];
@@ -305,7 +442,10 @@ export const CLIENTS: Client[] = [
               ],
             ],
           },
-    signIn: "run /mcp in copilot and authenticate",
+    signIn: (o) =>
+      o.plugins && !o.key
+        ? "start copilot: the sign-in opens once"
+        : "run /mcp in copilot and authenticate",
     // The plugin's server goes with the plugin: `mcp remove` refuses it.
     removal: (host) =>
       mentions(host.run("copilot", ["plugin", "list"]).out)
@@ -319,14 +459,33 @@ export const CLIENTS: Client[] = [
     id: "codex",
     name: "Codex",
     found: (host) => host.has("codex"),
-    present: (host) => mentions(host.run("codex", ["mcp", "list"]).out),
-    plan: (_host, o) =>
+    // Both the server and the hooks: a Codex with one alone (connect 0.5.0's server, or a run cut
+    // short) is finished by `connect`, which replaces the server with the hooks script's own.
+    present: (host) => mentions(host.run("codex", ["mcp", "list"]).out) && hasCodexHooks(host),
+    partly: (host) => mentions(host.run("codex", ["mcp", "list"]).out) || hasCodexHooks(host),
+    // Without a key: Alexein's hooks, and the memory tools as the hooks script's own server, so
+    // one sign-in serves both. With one: nothing, as a key goes in Codex's settings by hand.
+    plan: (host, o) =>
       o.key
         ? undefined
-        : { how: "codex mcp add", steps: [["codex", ["mcp", "add", NAME, "--url", URL]]] },
-    login: () => ["codex", ["mcp", "login", NAME]],
-    signIn: "run codex mcp login alexein",
-    removal: () => ({ how: "codex mcp remove", steps: [["codex", ["mcp", "remove", NAME]]] }),
+        : {
+            how: "Alexein's hooks and codex mcp add",
+            steps: [
+              [
+                "codex",
+                ["mcp", "add", NAME, "--", "node", hooksScript(host), "run", "codex", "mcp"],
+              ],
+            ],
+          },
+    install: (host) => writeCodexHooks(host),
+    login: (_o, host) => ["node", [hooksScript(host), "run", "codex", "sign-in"]],
+    opens: true,
+    signIn: "run /hooks in Codex and trust Alexein's hooks; its sign-in opens in your browser",
+    removal: (host) =>
+      mentions(host.run("codex", ["mcp", "list"]).out)
+        ? { how: "codex mcp remove", steps: [["codex", ["mcp", "remove", NAME]]] }
+        : undefined,
+    uninstall: (host) => dropCodexHooks(host),
   },
   {
     id: "gemini",
@@ -418,6 +577,68 @@ export const CLIENTS: Client[] = [
         : undefined,
     unwrite: (host) => dropServer(devinSettings(host), "mcpServers"),
   },
+  {
+    id: "opencode",
+    name: "OpenCode",
+    found: (host) => host.has("opencode"),
+    present: (host) => mentions(host.run("opencode", ["mcp", "list"]).out),
+    // OpenCode 1 asks its `mcp add` questions at the terminal instead of taking the flags.
+    refused: (host) =>
+      /^v?[01]\./.test(host.run("opencode", ["--version"]).out.trim())
+        ? "needs OpenCode 2 or newer: update it, then run connect again"
+        : undefined,
+    plan: (_host, o) => ({
+      how: "opencode mcp add",
+      steps: [
+        [
+          "opencode",
+          [
+            "mcp",
+            "add",
+            "--global",
+            "--url",
+            URL,
+            ...(o.key
+              ? Object.entries(headers(o.key)).flatMap(([k, v]) => ["--header", `${k}=${v}`])
+              : []),
+            NAME,
+          ],
+        ],
+      ],
+    }),
+    login: () => ["opencode", ["mcp", "auth", NAME]],
+    signIn: "run opencode mcp auth alexein",
+    // OpenCode has no command that takes a server out: its global settings are edited instead.
+    unwrite: (host) => dropOpencodeServer(host),
+  },
+  {
+    id: "openclaw",
+    name: "OpenClaw",
+    found: (host) => host.has("openclaw"),
+    present: (host) => mentions(host.run("openclaw", ["mcp", "list"]).out),
+    // `mcp set` saves the definition as given, with no probe that would need the sign-in first.
+    plan: (_host, o) => ({
+      how: "openclaw mcp set",
+      steps: [
+        [
+          "openclaw",
+          [
+            "mcp",
+            "set",
+            NAME,
+            JSON.stringify({
+              url: URL,
+              transport: "streamable-http",
+              ...(o.key ? { headers: headers(o.key) } : { auth: "oauth" }),
+            }),
+          ],
+        ],
+      ],
+    }),
+    login: () => ["openclaw", ["mcp", "login", NAME]],
+    signIn: "run openclaw mcp login alexein",
+    removal: () => ({ how: "openclaw mcp unset", steps: [["openclaw", ["mcp", "unset", NAME]]] }),
+  },
 ];
 
 /** The tool names' column, for the sign-in lines. */
@@ -466,7 +687,7 @@ export async function connect(
   if (o.list) return 0;
   if (o.remove)
     return remove(
-      found.filter((c) => present.has(c.id)),
+      found.filter((c) => present.has(c.id) || c.partly?.(host)),
       o,
       console,
       host,
@@ -490,6 +711,12 @@ export async function connect(
   let failed = 0;
   const signIns: Client[] = [];
   for (const c of todo) {
+    const refused = c.refused?.(host);
+    if (refused) {
+      failed++;
+      console.step("skipped", `${c.name}: ${refused}`);
+      continue;
+    }
     const plan = c.plan(host, o);
     if (!plan && !c.write) {
       console.step("skipped", `${c.name}: a key goes in its settings by hand - see ${DOCS}`);
@@ -498,13 +725,14 @@ export async function connect(
     if (o.dryRun) {
       console.step(
         "would",
-        `add ${c.name}, with ${plan ? plan.steps.map(([cmd, args]) => shown(cmd, args, o.key)).join(" && ") : "an entry in its settings"}`,
+        `add ${c.name}, with ${c.install ? "Alexein's hooks in its settings, then " : ""}${plan ? plan.steps.map(([cmd, args]) => shown(cmd, args, o.key)).join(" && ") : "an entry in its settings"}`,
       );
       continue;
     }
     try {
       let how: string;
       if (plan) {
+        if (c.install) c.install(host, o);
         for (const [command, args] of plan.steps) {
           const done = host.run(command, args);
           // A marketplace already added is fine: the install after it is what matters.
@@ -526,13 +754,19 @@ export async function connect(
     console.line();
     console.line("  Sign in to Alexein from each, and keep Read and save so it can save:");
     for (const c of signIns) {
-      if (c.login && console.interactive && (await console.confirm(`Sign in to ${c.name} now?`))) {
-        if (host.attach(...c.login(o)) === 0) {
-          console.step("signed in", c.name);
-          continue;
+      const login = c.login?.(o, host);
+      if (login && console.interactive && (await console.confirm(`Sign in to ${c.name} now?`))) {
+        if (host.attach(...login) === 0) {
+          if (!c.opens) {
+            console.step("signed in", c.name);
+            continue;
+          }
+          console.step("opened", `${c.name}'s sign-in, in your browser`);
         }
       }
-      console.line(`  ${c.name.padEnd(WIDTH)}${c.signIn}`);
+      console.line(
+        `  ${c.name.padEnd(WIDTH)}${typeof c.signIn === "string" ? c.signIn : c.signIn(o)}`,
+      );
     }
   }
   console.line();
@@ -570,14 +804,20 @@ async function remove(
   for (const c of todo) {
     try {
       const plan = c.removal?.(host);
-      if (!plan && !c.unwrite) {
+      if (!plan && !c.unwrite && !c.uninstall) {
         byHand(c);
         continue;
       }
       if (o.dryRun) {
         console.step(
           "would",
-          `remove ${c.name}, with ${plan ? plan.steps.map(([cmd, args]) => shown(cmd, args)).join(" && ") : "its alexein entry taken out of its settings"}`,
+          `remove ${c.name}, with ${[
+            plan && plan.steps.map(([cmd, args]) => shown(cmd, args)).join(" && "),
+            c.uninstall && "Alexein's hooks taken out of its settings",
+            !plan && c.unwrite && "its alexein entry taken out of its settings",
+          ]
+            .filter(Boolean)
+            .join(" and ")}`,
         );
         continue;
       }
@@ -589,7 +829,9 @@ async function remove(
             throw new Error(lastLine(done.out) || `${command} ${args[0]} failed`);
         }
         how = plan.how;
-      } else how = c.unwrite!(host)?.replace(host.home, "~");
+      } else if (c.unwrite) how = c.unwrite(host)?.replace(host.home, "~");
+      const hooks = c.uninstall?.(host)?.replace(host.home, "~");
+      if (hooks) how = how ? `${how}, ${hooks}` : hooks;
       if (how === undefined) byHand(c);
       else console.step("removed", `${c.name} (${how})`);
     } catch (error) {
