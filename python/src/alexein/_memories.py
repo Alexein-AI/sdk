@@ -16,8 +16,8 @@ from alexein._types import Json, listed
 class Known:
     """A line memory takes to be true now, as a model should read it first. `section` says what
     kind of line it is (`rules`, `current`, `preferences`, ...); `ref` is the fact it came from,
-    None for a line made of several; `score`, on a search, how likely it is to bear on the
-    question, 0 to 1, or None when not scored."""
+    None for a line made of several; `score`, on a search, 0 to 1, ranking it against the
+    answer's other memories, or None when not scored."""
 
     text: str
     section: str | None = None
@@ -38,8 +38,8 @@ class Known:
 @dataclass(frozen=True)
 class Fact:
     """A dated fact learned from what was said. `source` is the ref of the excerpt it came from;
-    `date` when it was said; `score`, on a search, how likely it is to bear on the question, 0 to
-    1, or None when not scored."""
+    `date` when it was said; `score`, on a search, 0 to 1, ranking it against the answer's
+    other memories, or None when not scored."""
 
     ref: str
     text: str
@@ -64,7 +64,7 @@ class Excerpt:
     """Part of what was said or delivered: `date` is when it happened, `added_at` when memory
     took it, `roles` who spoke in it - `other` for someone else. A line from `grep` or `latest`
     carries roles only when the person or an assistant spoke, so one without is `["other"]`.
-    `score`, on a search, how likely it is to bear on the question, 0 to 1."""
+    `score`, on a search, 0 to 1, ranking it against the answer's others."""
 
     ref: str
     text: str

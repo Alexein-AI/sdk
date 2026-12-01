@@ -33,9 +33,9 @@ export interface SearchOptions extends Origin {
   filters?: Filters;
   /** Answer sooner, a little less precisely. Free. */
   fast?: boolean;
-  /** At most this many memories, the first. */
+  /** At most this many memories: the first, in the answer's order, after `threshold`. */
   topK?: number;
-  /** Only memories scored at least this, from 0 to 1; one with no score stays. */
+  /** Only facts and excerpts scored at least this, 0 to 1; known lines and unscored ones stay. */
   threshold?: number;
 }
 

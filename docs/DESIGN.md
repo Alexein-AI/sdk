@@ -161,7 +161,7 @@ Memories (search, grep, latest, around, open), discriminated by `type`:
 - `Known(text, section, ref, score)` - a known line; `type: "known"`; `section` and `ref` (the fact it came from) when the API sends them
 - `Fact(ref, text, source, date, score)` - `source`: the ref of the excerpt it came from, or null; `date`: when it was said
 - `Excerpt(ref, text, date, added_at, session, roles, score)`
-- `score`, on a search: how likely the memory is to bear on the question, 0 to 1, or null when not scored; null elsewhere
+- `score`, on a search: ranks the memories of one answer, 0 to 1 (low by default, higher with `fast: false`; not comparable across the two), or null when not scored; null elsewhere. `threshold` drops facts and excerpts under it (known lines stay), then `top_k` keeps the first, in the answer's order
 
 Results:
 

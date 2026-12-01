@@ -8,7 +8,8 @@ pip install alexein          # Python 3.10+
 npm install @alexein/sdk     # Node 20+, Bun, Deno, edge runtimes
 ```
 
-Three calls: add what a user said, search it, and read what is true about them now.
+Three calls: add what a user said, search it, and read what is true about them now. Search answers at once;
+the profile fills in once what was added is processed, usually within minutes.
 
 ```python
 from alexein import Memory
@@ -16,7 +17,7 @@ from alexein import Memory
 dana = Memory().user("dana")  # reads ALEXEIN_API_KEY; "dana" is your own id for the user
 dana.add("I moved to Lisbon for the job at Acme.", wait=True)
 print(dana.search("Where does Dana live?", top_k=5).context())
-print(dana.profile().text)  # for your system prompt
+print(dana.profile().text)  # for your system prompt: fills in once the message is processed
 ```
 
 ```ts
@@ -25,7 +26,7 @@ import { Memory } from "@alexein/sdk";
 const dana = new Memory().user("dana");
 await dana.add("I moved to Lisbon for the job at Acme.", { wait: true });
 console.log((await dana.search("Where does Dana live?", { topK: 5 })).context());
-console.log((await dana.profile()).text); // for your system prompt
+console.log((await dana.profile()).text); // for your system prompt: fills in once processed
 ```
 
 Every item field is optional but its text. An `id` makes a retry safe, and `author` says whose words they are:

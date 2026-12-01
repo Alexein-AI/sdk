@@ -13,7 +13,7 @@ export interface Known {
   readonly section: string | null;
   /** The fact it came from, or null for a line made of several. */
   readonly ref: string | null;
-  /** On a search, how likely it is to bear on the question, 0 to 1; null when not scored. */
+  /** On a search, 0 to 1, ranking it against the answer's other memories; null when not scored. */
   readonly score: number | null;
   readonly raw: Json;
 }
@@ -28,7 +28,7 @@ export interface Fact {
   readonly source: string | null;
   /** When it was said. */
   readonly date: string | null;
-  /** On a search, how likely it is to bear on the question, 0 to 1; null when not scored. */
+  /** On a search, 0 to 1, ranking it against the answer's other memories; null when not scored. */
   readonly score: number | null;
   readonly raw: Json;
 }
@@ -49,7 +49,7 @@ export interface Excerpt {
    * read as `["other"]`.
    */
   readonly roles: string[];
-  /** On a search, how likely it is to bear on the question, 0 to 1; null when not scored. */
+  /** On a search, 0 to 1, ranking it against the answer's other memories; null when not scored. */
   readonly score: number | null;
   readonly raw: Json;
 }
