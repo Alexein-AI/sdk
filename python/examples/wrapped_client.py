@@ -2,7 +2,7 @@
 wrapped, so memory is read before each reply and each exchange is saved.
 
 pip install alexein anthropic
-ALEXEIN_API_KEY=tm_... ANTHROPIC_API_KEY=sk-ant-... python examples/wrapped_client.py
+ALEXEIN_API_KEY=ax_... ANTHROPIC_API_KEY=sk-ant-... python examples/wrapped_client.py
 """
 
 from __future__ import annotations

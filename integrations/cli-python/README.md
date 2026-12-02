@@ -39,7 +39,7 @@ with `--force`.
 
 Then it writes `memory.py`, adds `alexein[langgraph]>=0.3` (or `[openai-agents]`, `[crewai]`)
 where the project does not depend on it with that extra yet - with the project's own tool: uv,
-poetry, pdm, or a line in `requirements.txt` - and sets up the key: `--key tm_...`, or asked for
+poetry, pdm, or a line in `requirements.txt` - and sets up the key: `--key ax_...`, or asked for
 at a terminal. Enter skips it, and an empty `ALEXEIN_API_KEY=` waits in `.env`. `--key -` reads it
 from stdin (`op read op://dev/alexein/key | uvx alexein-cli init langgraph --key - --yes`), so it is
 never in your shell's history; an `ALEXEIN_API_KEY` already in the environment is used as it is. A
