@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.7 - 2026-12-02
 
 - `user.profile({ maxTokens })`: what is true about the user now, as `text` to put in a
   system prompt within `maxTokens` tokens (400 by default), and the known lines it holds. Free: never counted
