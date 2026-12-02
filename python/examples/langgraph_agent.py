@@ -1,7 +1,7 @@
 """A LangGraph chat agent that remembers each user across conversations.
 
 pip install "alexein[langgraph]" langchain-openai
-ALEXEIN_API_KEY=tm_... OPENAI_API_KEY=sk-... python examples/langgraph_agent.py
+ALEXEIN_API_KEY=ax_... OPENAI_API_KEY=sk-... python examples/langgraph_agent.py
 """
 
 from __future__ import annotations

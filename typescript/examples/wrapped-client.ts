@@ -3,7 +3,7 @@
  * is wrapped, so memory is read before each reply and each exchange is saved.
  *
  * npm install @alexein/sdk openai
- * ALEXEIN_API_KEY=tm_... OPENAI_API_KEY=sk-... npx tsx examples/wrapped-client.ts
+ * ALEXEIN_API_KEY=ax_... OPENAI_API_KEY=sk-... npx tsx examples/wrapped-client.ts
  */
 
 import { randomUUID } from "node:crypto";

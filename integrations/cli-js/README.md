@@ -182,7 +182,7 @@ can stop it, and then nothing has changed. An existing `memory.ts` is replaced o
 Then it writes `memory.ts` beside the graph (else into `src/`, else the root), adds `@alexein/sdk`,
 `@langchain/langgraph`, `@langchain/core` and `zod` to the project's dependencies where they are
 missing, with the project's own tool (npm, pnpm, yarn or bun, by its lock file or
-`packageManager`), and sets up the key: `--key tm_...`, or asked for at a terminal - Enter skips it,
+`packageManager`), and sets up the key: `--key ax_...`, or asked for at a terminal - Enter skips it,
 and an empty `ALEXEIN_API_KEY=` waits in `.env`. `--key -` reads it from stdin
 (`op read op://dev/alexein/key | npx @alexein/cli init langgraph --key - --yes`), so it is never in
 your shell's history; an `ALEXEIN_API_KEY` already in the environment is used as it is. A key it is
