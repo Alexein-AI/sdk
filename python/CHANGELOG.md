@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.7 - 2026-12-02
 
 - `User.profile(max_tokens=None)` (and `AsyncUser`): what is true about the user now, as `text` to put in a
   system prompt within `max_tokens` tokens (400 by default), and the known lines it holds. Free: never counted

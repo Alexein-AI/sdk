@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 - 2026-12-02
 
 - `connect` adds Alexein to OpenCode (`opencode mcp add --global`, then `opencode mcp auth alexein`)
   and OpenClaw (`openclaw mcp set`, signed in with `openclaw mcp login alexein`), as
