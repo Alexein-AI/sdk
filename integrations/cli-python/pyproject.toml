@@ -1,6 +1,6 @@
 [project]
 name = "alexein-cli"
-version = "0.4.0"
+version = "0.5.0"
 description = "Add memory from Alexein to a LangGraph project, a CrewAI crew or an OpenAI Agents SDK agent, as a short file you own: uvx alexein-cli init langgraph | crewai | openai-agents. And to Claude Code, Cursor, VS Code and other AI tools: uvx alexein-cli connect."
 readme = "README.md"
 license = "MIT"
@@ -19,9 +19,11 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Typing :: Typed",
 ]
-# The client, for the key's check; everything else is the standard library. The CLI never
-# imports a framework: the files it writes do, through the client's extras.
-dependencies = ["alexein>=0.3.3"]
+# The client, for the key's check; everything else is the standard library, and httpx, which the
+# client is built on, to read Mem0 and Supermemory for `import`: 0.28 or newer, which sends JSON as
+# compact UTF-8, as `import` measures a request. The CLI never imports a framework: the files it
+# writes do, through the client's extras.
+dependencies = ["alexein>=0.3.3", "httpx>=0.28"]
 
 [project.scripts]
 alexein-cli = "alexein_cli:main"

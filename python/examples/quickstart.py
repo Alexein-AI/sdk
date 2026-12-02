@@ -1,6 +1,6 @@
 """Add two things one of your app users said, ask about them, then erase the app user.
 
-ALEXEIN_API_KEY=tm_... python examples/quickstart.py
+ALEXEIN_API_KEY=ax_... python examples/quickstart.py
 (ALEXEIN_API_URL=http://localhost:8210 for a local stack.)
 """
 

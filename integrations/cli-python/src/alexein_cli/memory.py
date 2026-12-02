@@ -321,7 +321,7 @@ def _key_given(args: argparse.Namespace, stdin: Stdin) -> str | None:
         raise Usage(str(error)) from error
 
 
-def _find_key(args: argparse.Namespace, shell: credentials.Shell, stdin: Stdin) -> _Found:
+def find_key(args: argparse.Namespace, shell: credentials.Shell, stdin: Stdin) -> _Found:
     given = _key_given(args, stdin)
     if given:
         return _Found(given, "--key")
@@ -334,7 +334,7 @@ def _find_key(args: argparse.Namespace, shell: credentials.Shell, stdin: Stdin) 
     raise ValueError("no key: run alexein login, or set ALEXEIN_API_KEY")
 
 
-def _base_url(args: argparse.Namespace, shell: credentials.Shell, found: _Found) -> str | None:
+def base_url_for(args: argparse.Namespace, shell: credentials.Shell, found: _Found) -> str | None:
     """`--base-url`, else `ALEXEIN_API_URL`, else the login's with its key."""
     saved = (found.saved or {}).get("base_url")
     return (
@@ -376,8 +376,9 @@ def run(
             return _logout(console, shell)
         if args.command == "whoami":
             return _whoami(args, console, shell, stdin)
-        found = _find_key(args, shell, stdin)
-        with Memory(found.key, base_url=_base_url(args, shell, found), integration="cli") as memory:
+        found = find_key(args, shell, stdin)
+        base_url = base_url_for(args, shell, found)
+        with Memory(found.key, base_url=base_url, integration="cli") as memory:
             saved_space = (found.saved or {}).get("space")
             space = saved_space if isinstance(saved_space, str) else None
             user = _user(args, shell, found, space)
@@ -460,8 +461,8 @@ def _logout(console: Console, shell: credentials.Shell) -> int:
 def _whoami(
     args: argparse.Namespace, console: Console, shell: credentials.Shell, stdin: Stdin
 ) -> int:
-    found = _find_key(args, shell, stdin)
-    with Memory(found.key, base_url=_base_url(args, shell, found), integration="cli") as client:
+    found = find_key(args, shell, stdin)
+    with Memory(found.key, base_url=base_url_for(args, shell, found), integration="cli") as client:
         me = client.me()
         address = client.base_url
     user = _user(args, shell, found, me.space)

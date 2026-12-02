@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.6.0 - 2026-12-01
+
+- `connect` adds Alexein to OpenCode (`opencode mcp add --global`, then `opencode mcp auth alexein`)
+  and OpenClaw (`openclaw mcp set`, signed in with `openclaw mcp login alexein`). `--remove` takes
+  the `alexein` server out of OpenCode's global `opencode.json` (OpenCode has no command for it; a
+  `.jsonc` file is left, with a line saying so) and runs `openclaw mcp unset alexein`.
+- Codex gets Alexein's hooks: what memory holds for a session's first message, and the session saved
+  to memory, as the plugins do in Claude Code, Copilot, Cursor and Antigravity. `connect` keeps the
+  plugins' hooks script, shipped in this package, in `~/.alexein/hooks/` and adds its hooks to
+  `~/.codex/hooks.json`, beside any others, with a `.bak` copy. The memory tools are that script's
+  local server (`codex mcp add alexein -- node ...`), so one browser sign-in serves the hooks and
+  the tools; `connect` opens it. `--remove` takes out the hooks and the server. With `--key`, Codex
+  is still skipped. A Codex that 0.5.0 connected (the server alone) shows as found, not as having
+  Alexein, and `connect` gives it the hooks and replaces its server with the script's.
+- OpenCode needs version 2 or newer, whose `mcp add` takes its flags; with OpenCode 1, `connect`
+  says so and goes on with the other tools.
+- A settings file's `.bak` is the copy of it as you had it: a later `connect` keeps that one.
+- The script needs Node.js 20 or newer, which `npx` already has; no Python.
+- The script removes Alexein keys of either prefix, `tm_` and the newer `ax_`, from what it saves.
+- Claude Code's and Copilot CLI's plugins sign themselves in (claude-plugins 0.3.0, copilot-plugin
+  1.2.0): one browser sign-in, when the tool next starts, for the memory tools and the hooks. So
+  `connect` no longer runs `claude mcp login plugin:alexein:alexein` after installing the plugin,
+  and says to start a new session (or run `/alexein:sign-in`, or start copilot) instead of `/mcp`.
+  The server alone (`--no-plugin`, `--key`) signs in as before.
+- `import mem0` and `import supermemory`: everything a Mem0 or Supermemory account holds, read through
+  its own API (Mem0's users and their memories; Supermemory's namespaces and their documents and
+  memories) and added to memory, an app user for each of its users. Each item keeps its original time
+  as `at`, an id made from its own so a second run edits rather than copies, and its source in
+  `metadata`. `--from`, `--user`, `--only`, `--dry-run`. The source's key is read from `MEM0_API_KEY`
+  or `SUPERMEMORY_API_KEY` and never printed; a 429 is waited out as its `Retry-After` asks.
+  Supermemory memories learned from an imported document, or inferred and never confirmed, are left
+  out unless `--only memories`; Mem0 memories with an agent, an app or a run and no user are left
+  out; each is counted. A Supermemory item keeps its own `metadata` and adds `imported_from`. A stop
+  names the user it stopped at.
+
 ## 0.5.0 - 2026-11-27
 
 - Fix: a key typed or pasted at the terminal, when `init`, `create` or `login` asks for it, is no

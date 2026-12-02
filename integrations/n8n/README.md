@@ -22,7 +22,7 @@ Create an **Alexein API** credential:
 
 | Field    | Value                                                                                                                              |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| API Key  | a key from the Alexein console, under **API keys** (`tm_...`). Use one that writes to add, forget, correct, get versions or delete |
+| API Key  | a key from the Alexein console, under **API keys** (`ax_...`). Use one that writes to add, forget, correct, get versions or delete |
 | Base URL | `https://api.alexein.ai`. The node adds `/v2` itself; a trailing `/` or `/v2` is ignored                                           |
 
 **Test** checks the key against `GET /v2/me`.
@@ -122,7 +122,7 @@ OpenAI and Alexein API credentials.
 n8n's own **MCP Client Tool** can reach Alexein's hosted MCP server, `https://api.alexein.ai/v1/mcp`, with
 **HTTP Streamable** transport. Either:
 
-- **Multiple Headers Auth**, with `Authorization: Bearer tm_...` and `X-Alexein-User: <app user>`: one app
+- **Multiple Headers Auth**, with `Authorization: Bearer ax_...` and `X-Alexein-User: <app user>`: one app
   user per credential.
 - **MCP OAuth2**: sign in to Alexein. This reaches your own personal memory, never an app user.
 

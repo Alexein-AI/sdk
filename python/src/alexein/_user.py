@@ -16,6 +16,7 @@ from alexein._results import (
     History,
     ItemsPage,
     OpenItems,
+    Profile,
     Sources,
     StoredItem,
     Summary,
@@ -180,6 +181,11 @@ class User:
     def summary(self) -> Summary:
         """What this memory holds, in brief."""
         return self._send(_calls.summary())
+
+    def profile(self, *, max_tokens: int | None = None) -> Profile:
+        """What is true about this person now, as `text` for a system prompt within about
+        `max_tokens` tokens (400 by default), and the lines it holds. Free."""
+        return self._send(_calls.profile(max_tokens=max_tokens))
 
     def facts(self, *, limit: int | None = None, cursor: str | None = None) -> FactsPage:
         """A page of the facts memory learned, newest first (20 by default)."""

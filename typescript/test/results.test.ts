@@ -76,6 +76,24 @@ describe("reads", () => {
     ]);
   });
 
+  it("profile: the text for a system prompt and the lines it holds", async () => {
+    const profile = await answering(F.PROFILE).profile();
+    expect(profile.text).toBe(F.PROFILE.text);
+    expect(profile.updating).toBe(false);
+    expect(profile.lines).toEqual([
+      {
+        type: "known",
+        text: F.PROFILE.lines[0]!.text,
+        section: "current",
+        ref: null,
+        raw: F.PROFILE.lines[0],
+      },
+    ]);
+    expect(profile.raw).toEqual(F.PROFILE);
+    const empty = await answering({ text: "", lines: [], updating: false }).profile();
+    expect([empty.text, empty.lines]).toEqual(["", []]);
+  });
+
   it("summary and sources", async () => {
     const summary = await answering(F.SUMMARY).summary();
     expect([summary.items, summary.first, summary.last, summary.known]).toEqual([

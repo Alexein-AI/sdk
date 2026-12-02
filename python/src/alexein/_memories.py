@@ -14,16 +14,28 @@ from alexein._types import Json, listed
 
 @dataclass(frozen=True)
 class Known:
-    """A line memory takes to be true now, as a model should read it first."""
+    """A line memory takes to be true now, as a model should read it first. `section` says what
+    kind of line it is (`rules`, `current`, `preferences`, ...); `ref` is the fact it came from,
+    None for a line made of several."""
 
     text: str
+    section: str | None = None
+    ref: str | None = None
     type: Literal["known"] = "known"
+
+    @classmethod
+    def parse(cls, raw: Json) -> Known:
+        return cls(
+            text=raw.get("text", ""),
+            section=raw.get("section"),
+            ref=raw.get("ref"),
+        )
 
 
 @dataclass(frozen=True)
 class Fact:
     """A dated fact learned from what was said. `source` is the ref of the excerpt it came from;
-    `date` is set on `facts()` alone."""
+    `date` when it was said."""
 
     ref: str
     text: str
@@ -73,7 +85,7 @@ AnyMemory: TypeAlias = "Known | Fact | Excerpt"
 def parse_memory(raw: Json) -> AnyMemory:
     kind = raw.get("type")
     if kind == "known":
-        return Known(raw.get("text", ""))
+        return Known.parse(raw)
     if kind == "fact":
         return Fact.parse(raw)
     return Excerpt.parse(raw)

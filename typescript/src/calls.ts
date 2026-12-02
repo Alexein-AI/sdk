@@ -35,6 +35,11 @@ export interface SearchOptions extends Origin {
   fast?: boolean;
 }
 
+export interface ProfileOptions {
+  /** About how many tokens `text` takes at most; 400 by default. */
+  maxTokens?: number;
+}
+
 export interface GrepOptions extends Origin {
   limit?: number;
 }
@@ -161,6 +166,9 @@ export const history = (subject: string, attribute: string | undefined): Call<re
   post("history", reads.parseHistory, { subject, attribute });
 
 export const summary = (): Call<reads.Summary> => post("summary", reads.parseSummary);
+
+export const profile = (o: ProfileOptions): Call<reads.Profile> =>
+  post("profile", reads.parseProfile, { max_tokens: o.maxTokens });
 
 export const facts = (o: PageOptions): Call<pages.FactsPage> =>
   post("facts", pages.parseFactsPage, { limit: o.limit, cursor: o.cursor });

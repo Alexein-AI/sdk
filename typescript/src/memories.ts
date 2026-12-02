@@ -9,6 +9,10 @@ import { type Json, maybe, object, strings, text } from "./json.js";
 export interface Known {
   readonly type: "known";
   readonly text: string;
+  /** What kind of line: `rules`, `current`, `preferences`, ...; null when not said. */
+  readonly section: string | null;
+  /** The fact it came from, or null for a line made of several. */
+  readonly ref: string | null;
   readonly raw: Json;
 }
 
@@ -20,7 +24,7 @@ export interface Fact {
   readonly text: string;
   /** The ref of the excerpt it came from, or null. */
   readonly source: string | null;
-  /** When it was said: on `facts()` only, null elsewhere. */
+  /** When it was said. */
   readonly date: string | null;
   readonly raw: Json;
 }
@@ -46,6 +50,17 @@ export interface Excerpt {
 
 /** One memory, of whichever type. */
 export type MemoryEntry = Known | Fact | Excerpt;
+
+export function parseKnown(value: unknown): Known {
+  const raw = object(value);
+  return {
+    type: "known",
+    text: text(raw.text),
+    section: maybe(raw.section),
+    ref: maybe(raw.ref),
+    raw,
+  };
+}
 
 export function parseFact(value: unknown): Fact {
   const raw = object(value);
@@ -76,7 +91,7 @@ export function parseExcerpt(value: unknown): Excerpt {
 /** One memory by its `type`; undefined for a type this version does not know (see `raw`). */
 export function parseMemory(value: unknown): MemoryEntry | undefined {
   const raw = object(value);
-  if (raw.type === "known") return { type: "known", text: text(raw.text), raw };
+  if (raw.type === "known") return parseKnown(raw);
   if (raw.type === "fact") return parseFact(raw);
   // A line from grep or latest carries no `type`: everything such a list holds is an excerpt.
   if (raw.type === "excerpt" || raw.type === undefined) return parseExcerpt(raw);

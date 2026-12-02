@@ -32,6 +32,7 @@ export type {
   OpenItemsOptions,
   Origin,
   PageOptions,
+  ProfileOptions,
   SearchOptions,
   Verdict,
 } from "./calls.js";
@@ -60,6 +61,7 @@ export type {
   OpenItem,
   OpenItems,
   Opened,
+  Profile,
   Source,
   Sources,
   Summary,

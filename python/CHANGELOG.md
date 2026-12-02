@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.7 - 2026-12-02
+
+- `User.profile(max_tokens=None)` (and `AsyncUser`): what is true about the user now, as `text` to put in a
+  system prompt within `max_tokens` tokens (400 by default), and the known lines it holds. Free: never counted
+  as a search. Empty until what was added is processed, usually minutes.
+- On a search, a known line has its `section` and `ref`, and a fact the `date` it was said, as on `facts()`.
+  `Known` gains `section` and `ref`: code that compares known lines whole, or builds them in tests, sees the
+  new fields.
+
 ## 0.3.6 - 2026-11-30
 
 - `export()` and `iter_export()` read the page under `entries`, as the API answers it from 2026-11-30, and still under `records`,

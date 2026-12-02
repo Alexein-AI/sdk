@@ -4,6 +4,7 @@ out again with `--remove`, and what it leaves alone - the same as `@alexein/cli 
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -37,10 +38,10 @@ class Computer:
         return command in self.commands
 
     def run(self, command: str, args: Sequence[str]) -> Ran:
-        reading = len(args) > 1 and args[1] in ("list", "get")
+        reading = (len(args) > 1 and args[1] in ("list", "get")) or args[:1] == ["--version"]
         if reading:
             out = self.listed.get(f"{command} {args[0]}", "")
-            return Ran(1 if args[1] == "get" and not out else 0, out)
+            return Ran(1 if args[1:2] == ["get"] and not out else 0, out)
         self.ran.append(" ".join([command, *args]))
         if command in self.failing:
             return Ran(1, "something went wrong\nError: not signed in")
@@ -163,11 +164,11 @@ def test_sends_a_key_in_headers_installs_no_plugin_and_skips_codex(tmp_path: Pat
 
 def test_changes_nothing_with_dry_run_or_list_and_masks_the_key(tmp_path: Path) -> None:
     computer = Computer(tmp_path, ["gemini"]).file(".cursor/mcp.json", "{}")
-    _, said = run(computer, dry_run=True, key="tm_secret")
+    _, said = run(computer, dry_run=True, key="ax_8o8FLLeZz8h4gp4qJ0ByijxWsa8RdFAXdrXgUCGGgdM")
     assert computer.ran == []
     assert computer.json(".cursor/mcp.json") == {}
     assert "would    add" in said
-    assert "tm_***" in said and "tm_secret" not in said
+    assert "ax_***" in said and "8o8FLLeZ" not in said
 
     _, listing = run(computer, listing=True)
     assert computer.ran == []
@@ -204,16 +205,90 @@ def test_asks_before_adding_and_offers_a_sign_in_where_the_tool_has_one(tmp_path
     assert "Nothing changed." in said
 
 
-def test_signs_claude_code_in_to_the_plugins_server(tmp_path: Path) -> None:
+def test_leaves_the_plugins_sign_in_to_the_plugin_and_signs_in_a_bare_server(
+    tmp_path: Path,
+) -> None:
     (tmp_path / "a").mkdir()
-    computer = Computer(tmp_path / "a", ["claude"])
-    run(computer, ["y", "y"])
-    assert computer.attached == ["claude mcp login plugin:alexein:alexein"]
+    computer = Computer(tmp_path / "a", ["claude", "copilot"])
+    _, said = run(computer, ["y"])
+    assert computer.attached == []
+    assert re.search(
+        r"Claude Code\s+start a new session: its first start opens the sign-in "
+        r"\(or run /alexein:sign-in\)",
+        said,
+    )
+    assert re.search(r"GitHub Copilot CLI\s+start copilot: the sign-in opens once", said)
+    assert "plugin:alexein:alexein" not in said
 
     (tmp_path / "b").mkdir()
-    bare = Computer(tmp_path / "b", ["claude"])
-    run(bare, ["y", "y"], plugins=False)
+    bare = Computer(tmp_path / "b", ["claude", "copilot"])
+    _, plain = run(bare, ["y", "y"], plugins=False)
     assert bare.attached == [f"claude mcp login {NAME}"]
+    assert re.search(r"GitHub Copilot CLI\s+run /mcp in copilot and authenticate", plain)
+
+
+def test_adds_opencode_and_openclaw_with_their_own_commands(tmp_path: Path) -> None:
+    (tmp_path / "a").mkdir()
+    computer = Computer(tmp_path / "a", ["opencode", "openclaw"])
+    code, _ = run(computer, ["y", "y", "y"])
+    assert code == 0
+    assert computer.ran == [
+        f"opencode mcp add --global --url {URL} {NAME}",
+        f'openclaw mcp set {NAME} {{"url":"{URL}","transport":"streamable-http","auth":"oauth"}}',
+    ]
+    assert computer.attached == [f"opencode mcp auth {NAME}", f"openclaw mcp login {NAME}"]
+
+    (tmp_path / "b").mkdir()
+    keyed = Computer(tmp_path / "b", ["opencode", "openclaw"])
+    _, said = run(keyed, key="tm_secret")
+    assert keyed.ran == [
+        f"opencode mcp add --global --url {URL} --header Authorization=Bearer tm_secret"
+        f" --header X-Alexein-User=me {NAME}",
+        f'openclaw mcp set {NAME} {{"url":"{URL}","transport":"streamable-http",'
+        '"headers":{"Authorization":"Bearer tm_secret","X-Alexein-User":"me"}}',
+    ]
+    assert "tm_secret" not in said
+
+
+def test_takes_alexein_out_of_opencode_and_openclaw(tmp_path: Path) -> None:
+    other = {"type": "remote", "url": "https://x.test/mcp"}
+    (tmp_path / "a").mkdir()
+    computer = Computer(
+        tmp_path / "a",
+        ["opencode", "openclaw"],
+        {"opencode mcp": "alexein  connected", "openclaw mcp": "alexein"},
+    ).file(
+        ".config/opencode/opencode.json",
+        json.dumps(
+            {
+                "mcp": {"servers": {NAME: {"type": "remote", "url": URL}, "other": other}},
+                "theme": "x",
+            }
+        ),
+    )
+    code, said = run(computer, remove=True)
+    assert code == 0
+    assert computer.json(".config/opencode/opencode.json") == {
+        "mcp": {"servers": {"other": other}},
+        "theme": "x",
+    }
+    assert computer.ran == [f"openclaw mcp unset {NAME}"]
+    assert "OpenCode" in said and "opencode.json" in said
+
+    (tmp_path / "b").mkdir()
+    v1 = Computer(tmp_path / "b", ["opencode"], {"opencode mcp": "alexein"}).file(
+        ".config/opencode/opencode.json",
+        json.dumps({"mcp": {NAME: {"type": "remote", "url": URL}, "other": other}}),
+    )
+    run(v1, remove=True)
+    assert v1.json(".config/opencode/opencode.json") == {"mcp": {"other": other}}
+
+    (tmp_path / "c").mkdir()
+    jsonc = Computer(tmp_path / "c", ["opencode"], {"opencode mcp": "alexein"}).file(
+        ".config/opencode/opencode.jsonc", "{ // mine\n}"
+    )
+    _, left = run(jsonc, remove=True)
+    assert "OpenCode: take Alexein out in its own settings" in left
 
 
 def test_takes_out_what_it_added_with_remove(tmp_path: Path) -> None:
@@ -343,10 +418,12 @@ def test_main_parses_connect_and_its_flags(tmp_path: Path, monkeypatch: pytest.M
     monkeypatch.setattr(connecting, "LocalHost", lambda: computer)
     console = quiet()
     argv = ["connect", "--only", "gemini, claude-code", "--key", "-", "--dry-run"]
-    assert main(argv, console, stdin=lambda: "tm_piped\n") == 0
+    assert (
+        main(argv, console, stdin=lambda: "tm_LRMhKv2thx4Ff94-_U2xYS9BqIgcEsYO9shqmavsU98\n") == 0
+    )
     said = "\n".join(console.said)
     assert "would    add Gemini CLI, with gemini mcp add" in said
-    assert "Authorization: Bearer tm_***" in said and "tm_piped" not in said
+    assert "Authorization: Bearer tm_***" in said and "LRMhKv2t" not in said
     assert computer.ran == []
 
 
@@ -373,3 +450,22 @@ def test_json_is_for_doctor_and_connect_list() -> None:
     assert main(["connect", "--json"], quiet()) == 2
     with pytest.raises(SystemExit):
         main(["init", "langgraph", "--json"], quiet())
+
+
+def test_asks_for_opencode_2_and_goes_on_with_the_rest(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, ["opencode", "openclaw"], {"opencode --version": "1.14.2"})
+    code, said = run(computer)
+    assert code == 1
+    assert "OpenCode: needs OpenCode 2 or newer" in said
+    assert computer.ran == [
+        f'openclaw mcp set {NAME} {{"url":"{URL}","transport":"streamable-http","auth":"oauth"}}',
+    ]
+    assert re.search(r"OpenClaw\s+run openclaw mcp login alexein$", said, re.M)
+
+
+def test_keeps_the_first_copy_of_a_settings_file(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, []).file(".cursor/mcp.json", json.dumps({"mcpServers": {}}))
+    run(computer)
+    first = computer.text(".cursor/mcp.json.bak")
+    run(computer, force=True)
+    assert computer.text(".cursor/mcp.json.bak") == first

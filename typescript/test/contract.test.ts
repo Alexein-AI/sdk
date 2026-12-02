@@ -91,6 +91,7 @@ async function everyRequest(): Promise<Sent[]> {
   await dana.lessons("Draft a reply");
   await dana.history("s", { attribute: "a" });
   await dana.summary();
+  await dana.profile({ maxTokens: 800 });
   await dana.facts({ limit: 5, cursor: "c" });
   await dana.openItems({
     kind: ["issue"],
@@ -127,7 +128,13 @@ function operation(request: Sent): Operation {
 // it takes the ingestion service's own event ids, which a customer never holds, and answers in a
 // shape no other route has (`phase`, `queueComplete`, `occurredAt`). The Python client leaves out
 // the same routes (`tests/test_contract.py`).
-const NOT_OFFERED = new Set(["post /memory/events/lookup"]);
+// `search` and `profile` as a GET (2026-12-01) put their arguments in the address, for a quick look
+// with curl; the client sends the POST, which takes every field and keeps a question out of the URL.
+const NOT_OFFERED = new Set([
+  "post /memory/events/lookup",
+  "get /memory/search",
+  "get /memory/profile",
+]);
 
 describe("the API's contract", () => {
   it("is the API version the client speaks: the same major and minor", async () => {

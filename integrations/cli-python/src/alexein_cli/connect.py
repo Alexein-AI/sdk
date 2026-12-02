@@ -1,7 +1,9 @@
 """`alexein-cli connect`: Alexein AI's memory server added to the AI tools on this computer -
-Claude Code, Cursor, VS Code, GitHub Copilot CLI, Codex, Gemini CLI, Antigravity and Devin
-Desktop - so each searches the person's memory and saves what it learns. The same as
-`@alexein/cli connect`, tool for tool, so a Python developer needs no Node for it.
+Claude Code, Cursor, VS Code, GitHub Copilot CLI, Codex, Gemini CLI, Antigravity, Devin
+Desktop, OpenCode and OpenClaw - so each searches the person's memory and saves what it learns.
+The same as `@alexein/cli connect`, tool for tool, so a Python developer needs no Node for it,
+except Codex's hooks: `@alexein/cli` adds those, with its Node script, and here Codex gets the
+memory server alone.
 
 Each tool is told through its own command where it has one (`claude mcp add`, `code --add-mcp`),
 so it writes its own settings; only Cursor and Devin Desktop without its CLI have their file
@@ -35,8 +37,6 @@ from alexein_cli.ui import Console
 URL = "https://api.alexein.ai/v1/mcp"
 # The server's name in every tool. A plugin's server is named by the plugin.
 NAME = "alexein"
-# What Claude Code calls the plugin's server: `plugin:<plugin>:<server>`.
-CLAUDE_PLUGIN_SERVER = f"plugin:alexein:{NAME}"
 DOCS = "https://docs.alexein.ai/mcp"
 
 Step = tuple[str, list[str]]
@@ -138,16 +138,21 @@ class Client:
     present: Callable[[Host], bool]
     # The commands that add it: with the plugin when there is one and plugins are on.
     plan: Callable[[Host, ConnectOptions], Plan | None]
-    # Where the person signs in, when not from the terminal.
-    sign_in: str
+    # Where the person signs in, when not from the terminal: as said, or for these options.
+    sign_in: str | Callable[[ConnectOptions], str]
     # Edits a settings file instead of running a command.
     write: Callable[[Host, ConnectOptions], Path] | None = None
     # The commands that take out what `plan` added, of what is here; None when none is.
     removal: Callable[[Host], Plan | None] | None = None
     # Takes the `alexein` entry out of a settings file; None when it has none by that name.
     unwrite: Callable[[Host], Path | None] | None = None
-    # A sign-in run from the terminal, when the tool has one.
-    login: Callable[[ConnectOptions], Step] | None = None
+    # Why it cannot be added here (a version too old), or None.
+    refused: Callable[[Host], str | None] | None = None
+    # A sign-in run from the terminal, when the tool has one for what `plan` added.
+    login: Callable[[ConnectOptions], Step | None] | None = None
+
+    def signs_in(self, o: ConnectOptions) -> str:
+        return self.sign_in(o) if callable(self.sign_in) else self.sign_in
 
 
 def headers(key: str) -> dict[str, str]:
@@ -192,13 +197,20 @@ def _save(path: Path, settings: dict[str, Any]) -> None:
     path.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n")
 
 
+def keep_copy(path: Path) -> None:
+    """A copy of a settings file kept beside it before it is changed: the first one, which holds
+    the file as the person had it, is never replaced by a later run's."""
+    if not Path(f"{path}.bak").exists():
+        shutil.copyfile(path, f"{path}.bak")
+
+
 def merge_server(path: Path, field: str, entry: dict[str, Any]) -> Path:
     """`entry` set as `NAME` under `field`, the rest of the file as it was, and a copy kept."""
     settings = read_settings(path)
     if settings is None:
         raise ValueError(f"{path} is not valid JSON; fix it, or add Alexein by hand")
     if path.exists():
-        shutil.copyfile(path, f"{path}.bak")
+        keep_copy(path)
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
     settings[field] = {**servers(path, field), NAME: entry}
@@ -215,7 +227,7 @@ def drop_server(path: Path, field: str) -> Path | None:
     kept = servers(path, field)
     if NAME not in kept:
         return None
-    shutil.copyfile(path, f"{path}.bak")
+    keep_copy(path)
     settings[field] = {name: entry for name, entry in kept.items() if name != NAME}
     _save(path, settings)
     return path
@@ -354,6 +366,57 @@ def _devin_plan(host: Host, o: ConnectOptions) -> Plan | None:
     return None
 
 
+def opencode_settings(host: Host) -> Path:
+    """OpenCode's global settings, which `opencode mcp add --global` writes and has no command to
+    undo."""
+    config = host.env.get("XDG_CONFIG_HOME") or str(host.home / ".config")
+    return Path(config) / "opencode" / "opencode.json"
+
+
+def _drop_opencode_server(host: Host) -> Path | None:
+    """The `alexein` server taken out of OpenCode's settings, in its version 2 place
+    (`mcp.servers`) or its version 1 one (`mcp`), with a copy kept; None when it has none by
+    that name."""
+    path = opencode_settings(host)
+    if not path.exists():
+        return None
+    settings = read_settings(path)
+    if settings is None:
+        raise ValueError(f"{path} is not plain JSON; take alexein out by hand")
+    found = settings.get("mcp")
+    mcp: dict[str, Any] = dict(found) if isinstance(found, dict) else {}  # pyright: ignore[reportUnknownArgumentType]
+    within = mcp.get("servers")
+    nested: dict[str, Any] = dict(within) if isinstance(within, dict) else {}  # pyright: ignore[reportUnknownArgumentType]
+    if NAME not in nested and NAME not in mcp:
+        return None
+    keep_copy(path)
+    if NAME in nested:
+        mcp["servers"] = {name: entry for name, entry in nested.items() if name != NAME}
+    settings["mcp"] = {name: entry for name, entry in mcp.items() if name != NAME}
+    _save(path, settings)
+    return path
+
+
+def _opencode_plan(_host: Host, o: ConnectOptions) -> Plan:
+    keyed = (
+        [p for k, v in headers(o.key).items() for p in ("--header", f"{k}={v}")] if o.key else []
+    )
+    return Plan(
+        "opencode mcp add",
+        [("opencode", ["mcp", "add", "--global", "--url", URL, *keyed, NAME])],
+    )
+
+
+def _openclaw_plan(_host: Host, o: ConnectOptions) -> Plan:
+    """`mcp set` saves the definition as given, with no probe that would need the sign-in first."""
+    entry: dict[str, Any] = {"url": URL, "transport": "streamable-http"}
+    entry.update({"headers": headers(o.key)} if o.key else {"auth": "oauth"})
+    return Plan(
+        "openclaw mcp set",
+        [("openclaw", ["mcp", "set", NAME, json.dumps(entry, separators=(",", ":"))])],
+    )
+
+
 def _entry(o: ConnectOptions, **fields: str) -> dict[str, Any]:
     return {"url": URL, **fields, **({"headers": headers(o.key)} if o.key else {})}
 
@@ -365,11 +428,14 @@ CLIENTS: list[Client] = [
         found=lambda host: host.has("claude"),
         present=_claude_present,
         plan=_claude_plan,
-        login=lambda o: (
-            "claude",
-            ["mcp", "login", CLAUDE_PLUGIN_SERVER if _with_plugin(o) else NAME],
+        # The plugin signs itself in, once, for its hooks and the memory tools (claude-plugins
+        # 0.3.0): there is no sign-in to run for it.
+        login=lambda o: None if _with_plugin(o) else ("claude", ["mcp", "login", NAME]),
+        sign_in=lambda o: (
+            "start a new session: its first start opens the sign-in (or run /alexein:sign-in)"
+            if _with_plugin(o)
+            else "run /mcp in Claude Code and sign in"
         ),
-        sign_in="run /mcp in Claude Code and sign in",
         removal=_claude_removal,
     ),
     Client(
@@ -398,7 +464,11 @@ CLIENTS: list[Client] = [
         found=lambda host: host.has("copilot"),
         present=lambda host: mentions(host.run("copilot", ["mcp", "list"]).out),
         plan=_copilot_plan,
-        sign_in="run /mcp in copilot and authenticate",
+        sign_in=lambda o: (
+            "start copilot: the sign-in opens once"
+            if _with_plugin(o)
+            else "run /mcp in copilot and authenticate"
+        ),
         removal=_copilot_removal,
     ),
     Client(
@@ -444,6 +514,33 @@ CLIENTS: list[Client] = [
         sign_in="open Customize › MCPs and select Authenticate on alexein",  # noqa: RUF001
         removal=_devin_removal,
         unwrite=lambda host: drop_server(devin_settings(host), "mcpServers"),
+    ),
+    Client(
+        id="opencode",
+        name="OpenCode",
+        found=lambda host: host.has("opencode"),
+        present=lambda host: mentions(host.run("opencode", ["mcp", "list"]).out),
+        plan=_opencode_plan,
+        # OpenCode 1 asks its `mcp add` questions at the terminal instead of taking the flags.
+        refused=lambda host: (
+            "needs OpenCode 2 or newer: update it, then run connect again"
+            if re.match(r"v?[01]\.", host.run("opencode", ["--version"]).out.strip())
+            else None
+        ),
+        login=lambda _o: ("opencode", ["mcp", "auth", NAME]),
+        sign_in="run opencode mcp auth alexein",
+        # OpenCode has no command that takes a server out: its global settings are edited instead.
+        unwrite=_drop_opencode_server,
+    ),
+    Client(
+        id="openclaw",
+        name="OpenClaw",
+        found=lambda host: host.has("openclaw"),
+        present=lambda host: mentions(host.run("openclaw", ["mcp", "list"]).out),
+        plan=_openclaw_plan,
+        login=lambda _o: ("openclaw", ["mcp", "login", NAME]),
+        sign_in="run openclaw mcp login alexein",
+        removal=lambda _host: Plan("openclaw mcp unset", [("openclaw", ["mcp", "unset", NAME])]),
     ),
 ]
 
@@ -507,6 +604,11 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
     failed = 0
     sign_ins: list[Client] = []
     for c in todo:
+        why = c.refused(host) if c.refused else None
+        if why:
+            failed += 1
+            console.step("skipped", f"{c.name}: {why}")
+            continue
         plan = c.plan(host, o)
         if plan is None and c.write is None:
             console.step("skipped", f"{c.name}: a key goes in its settings by hand - see {DOCS}")
@@ -545,15 +647,16 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
         console.line()
         console.line("  Sign in to Alexein from each, and keep Read and save so it can save:")
         for c in sign_ins:
+            login = c.login(o) if c.login else None
             if (
-                c.login
+                login
                 and console.interactive
                 and console.confirm(f"Sign in to {c.name} now?")
-                and host.attach(*c.login(o)) == 0
+                and host.attach(*login) == 0
             ):
                 console.step("signed in", c.name)
                 continue
-            console.line(f"  {c.name:<{WIDTH}}{c.sign_in}")
+            console.line(f"  {c.name:<{WIDTH}}{c.signs_in(o)}")
     console.line()
     console.line(f"  {ELSEWHERE}: {DOCS}")
     return 1 if failed else 0
@@ -628,7 +731,13 @@ def _last_line(out: str) -> str:
     return lines[-1] if lines else ""
 
 
+# An Alexein key's shape: `ax_` or `tm_`, then exactly 43 characters, one a capital or a digit.
+_KEY = re.compile(r"(?:ax|tm)_(?=[A-Za-z0-9_-]{0,42}[A-Z0-9])[A-Za-z0-9_-]{43}")
+
+
 def shown(command: str, args: Sequence[str], key: str | None = None) -> str:
-    """A command as it would be typed, with the key masked."""
-    masked = [a.replace(key, "tm_***") if key else a for a in args]
+    """A command as it would be typed, with the key masked: to its prefix (`ax_***`, `tm_***`)
+    when it has a key's shape, else to `***`."""
+    mask = key[:3] + "***" if key and _KEY.fullmatch(key) else "***"
+    masked = [a.replace(key, mask) if key else a for a in args]
     return " ".join([command, *(f"'{a}'" if re.search(r'[\s"{}]', a) else a for a in masked)])

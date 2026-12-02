@@ -8,17 +8,17 @@
   "/memory/search": {
    "post": {
     "summary": "Search",
-    "description": "What memory holds for a question: `memories` - known lines, facts, then excerpts of what was\nsaid or delivered, each dated, with a ref (over MCP a fact learned from an excerpt shown is one\nof its `points`), best matches first; when not checked, the known lines that bear on the\nquestion lead and the other known lines come last - and `notes` for the model that reads them.\n`answerable` is false when memory does not seem to hold the answer, null (over MCP, absent)\nwhen not checked. For a summary,\norder, list or count question, `conversations`: what each conversation most like it was about,\noldest first, with refs. With `after`, `filters`, `provider`, `source` or `kind`, the facts and\nexcerpts that match. `mode` says how fully it was searched: `full`; `unchecked` when what came\nback was not checked against the question - asked `fast`, past the day's allowance, or the\ncheck failed - and `keyword` when it was found by its words alone, its meaning not searched\nthis time. Up to one paid model call. One retrieval, found or not.",
+    "description": "What memory holds for a question: `memories` - known lines, facts, then excerpts of what was\nsaid or delivered, each fact and excerpt dated, with a ref (a fact learned from an excerpt\nshown may be one of its `points`), best matches first; when not checked, the known lines that\nbear on the question lead and the other known lines come last - and `notes` for the model that\nreads them. `answerable` is false when memory does not seem to hold the answer, and null or\nleft out when not checked. For a summary,\norder, list or count question, `conversations`: what each conversation most like it was about,\noldest first, with refs. With `after`, `filters`, `provider`, `source` or `kind`, the facts and\nexcerpts that match. `mode` says how fully it was searched: `full`; `unchecked` when what came\nback was not checked against the question - a quick search, past the day's allowance, or the\ncheck failed - and `keyword` when it was found by its words alone, its meaning not searched\nthis time. Up to one paid model call. One retrieval, found or not.",
     "operationId": "memory_search",
     "requestBody": {
+     "required": true,
      "content": {
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/Search"
        }
       }
-     },
-     "required": true
+     }
     },
     "responses": {
      "200": {
@@ -26,8 +26,8 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
          "type": "object",
+         "additionalProperties": true,
          "title": "Response Search Memory Search Post"
         }
        }
@@ -147,6 +147,151 @@
       }
      }
     ]
+   },
+   "get": {
+    "summary": "Search, as a GET",
+    "description": "`POST /memory/search` with the question in the address as `q`: the same answer, counted\nas one search. A question that holds personal data is better sent as a POST.",
+    "operationId": "memory_search_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 2000,
+       "description": "The question, in plain words.",
+       "title": "Q"
+      },
+      "description": "The question, in plain words."
+     },
+     {
+      "name": "X-Alexein-User",
+      "in": "header",
+      "required": true,
+      "description": "The app user whose memory this is: your own id for them. Letters, digits, '.', '_' and '-', beginning with a letter or digit, and at most 35 characters.",
+      "schema": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 64
+      }
+     },
+     {
+      "name": "X-Request-Id",
+      "in": "header",
+      "required": false,
+      "description": "Your id for this request, returned on the response and kept in the log.",
+      "schema": {
+       "type": "string",
+       "maxLength": 128
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Search Get Memory Search Get"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "X-Alexein-User is missing, or is not a usable app user id.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No bearer, or one this service did not issue.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "402": {
+      "description": "The organisation has used what its plan includes this month: `limit` says which, events or retrievals, `used` and `included` the figures, `resets_at` when they reset and `upgrade` where its owner changes the plan - or, for a personal memory seat, where its seats are. Not worth retrying before then.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The organisation has no access to memory.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "No memory for this app user yet, or nothing by this ref.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "The body is over a megabyte.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The body is not what the route takes: `detail` says what was expected and links the route's page; `errors` names each field and what it takes.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests at once or in a minute: retry after the Retry-After header's seconds. X-RateLimit-Scope says whose limit: `org`, the organisation's plan's, or `user`, the app user's.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Briefly unavailable: retry after the Retry-After header's seconds.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/memory/grep": {
@@ -295,8 +440,7 @@
         "$ref": "#/components/schemas/Latest"
        }
       }
-     },
-     "required": true
+     }
     },
     "responses": {
      "200": {
@@ -554,7 +698,7 @@
   "/memory/subject": {
    "post": {
     "summary": "Subject",
-    "description": "One person or thing memory holds, by name: `about`, a few lines on how it went with the\nrefs of the facts they rest on; `values`, each property's newest value and since when;\n`timeline`, its facts in the order they were said, spread over the whole span when there are\nmore than `limit`; `conversations`, what each conversation about it was about, oldest first,\neach with the ref of an excerpt; and `links`, how it relates to other people and things, each\nwith its fact's ref. With nothing by that name, `facts` is 0 and `suggestions` names the\nnearest. `memory_summary` lists the main ones. Free.",
+    "description": "One person or thing memory holds, by name: `about`, a few lines on how it went with the\nrefs of the facts they rest on; `values`, each property's newest value and since when;\n`timeline`, its facts in the order they were said, spread over the whole span when there are\nmore than `limit`; `conversations`, what each conversation about it was about, oldest first,\neach with the ref of an excerpt; and `links`, how it relates to other people and things, each\nwith its fact's ref. With nothing by that name, `facts` is 0 and `suggestions` names the\nnearest; `saved` counts items saved about it whose facts are still to come, which a search\nfinds now. `memory_summary` lists the main ones. Free.",
     "operationId": "memory_subject",
     "requestBody": {
      "content": {
@@ -822,13 +966,13 @@
   "/memory/open": {
    "post": {
     "summary": "Open Ref",
-    "description": "One memory by its ref, whole: an excerpt in full, or a fact with the excerpts it was\nlearned from. Free.",
+    "description": "One memory by its ref, whole: an excerpt in full, or a fact with the excerpts it was\nlearned from, each with who said it by name (`speakers`) and what was added (`kind`). With\n`around`, also `before` and `after`: what was said just before and after it in the same\nconversation, in order. Free.",
     "operationId": "memory_open",
     "requestBody": {
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/Opened"
+        "$ref": "#/components/schemas/Open"
        }
       }
      },
@@ -1090,7 +1234,7 @@
   "/memory/summary": {
    "post": {
     "summary": "Summary",
-    "description": "What this memory holds, in brief: how many items, the span they cover, the connected\nsources, and the known lines - what memory takes to be true now - and `about`: those lines\nby section, the standing instructions, what is current, preferences and what is coming up.\n`lines` are the same lines, each with its section, who said it (`from`: \"user\", \"other\" for\nsomeone else, \"assistant\", or null when not known) and the ref of the fact it came from,\nnull for a line made of several. `person` is what memory has gathered of how the person\nworks and what they prefer, each line with the refs it rests on and whether two sources\nsaid it (`stated`); `fields` and `answers` are what the project asked memory to keep for\neach user, each with its refs; `check` lists facts memory asks the person to confirm;\n`subjects` are the people and things memory holds most about, each with how many facts and\nthe span they cover, to open whole with `memory_subject`; `topics`, for the main ones, a few\nlines on how each went, with the refs they rest on. Free.",
+    "description": "What this memory holds, in brief: how many items, the span they cover, the connected\nsources, and the known lines - what memory takes to be true now - and `about`: those lines\nby section, the standing instructions, what is current, preferences and what is coming up.\n`lines` are the same lines, each with its section, who said it (`from`: \"user\", \"other\" for\nsomeone else, \"assistant\", or null when not known) and the ref of the fact it came from,\nnull for a line made of several. `person` is what memory has gathered of how the person\nworks and what they prefer, each line with the refs it rests on and whether two sources\nsaid it (`stated`); `fields` and `answers` are what the project asked memory to keep for\neach user, each with its refs; `check` lists facts memory asks the person to confirm;\n`subjects` are the people and things memory holds most about, each with how many facts and\nthe span they cover, to open whole with `memory_subject`; `topics`, for the main ones, a few\nlines on how each went, with the refs they rest on. `updating` is true while memory is still\nreading what was lately saved, forgotten or corrected. Free.",
     "operationId": "memory_summary",
     "requestBody": {
      "content": {
@@ -1220,10 +1364,279 @@
     ]
    }
   },
+  "/memory/profile": {
+   "post": {
+    "summary": "Profile",
+    "description": "What is true about the person now, in brief, for a system prompt: `text`, the known lines\nunder their headings - how the person asked to be helped, what they saved, values as they\nstand, their preferences and their plans ahead - within about `max_tokens` tokens, ready to\nput in a prompt as it is; and `lines`, the same lines, each with its section, who said it and\nthe ref of the fact it came from, as `summary` lists them. `updating` is true while memory is\nstill reading what was lately saved, forgotten or corrected. Free.",
+    "operationId": "memory_profile",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Profile"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Profile Memory Profile Post"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "X-Alexein-User is missing, or is not a usable app user id.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No bearer, or one this service did not issue.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The organisation has no access to memory.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "No memory for this app user yet, or nothing by this ref.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "The body is over a megabyte.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The body is not what the route takes: `detail` says what was expected and links the route's page; `errors` names each field and what it takes.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests at once or in a minute: retry after the Retry-After header's seconds. X-RateLimit-Scope says whose limit: `org`, the organisation's plan's, or `user`, the app user's.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Briefly unavailable: retry after the Retry-After header's seconds.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Alexein-User",
+      "in": "header",
+      "required": true,
+      "description": "The app user whose memory this is: your own id for them. Letters, digits, '.', '_' and '-', beginning with a letter or digit, and at most 35 characters.",
+      "schema": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 64
+      }
+     },
+     {
+      "name": "X-Request-Id",
+      "in": "header",
+      "required": false,
+      "description": "Your id for this request, returned on the response and kept in the log.",
+      "schema": {
+       "type": "string",
+       "maxLength": 128
+      }
+     }
+    ]
+   },
+   "get": {
+    "summary": "Profile, as a GET",
+    "description": "`POST /memory/profile`, its `max_tokens` in the address. Free.",
+    "operationId": "memory_profile_get",
+    "parameters": [
+     {
+      "name": "max_tokens",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 4000,
+       "minimum": 50,
+       "description": "About how many tokens `text` takes at most.",
+       "default": 400,
+       "title": "Max Tokens"
+      },
+      "description": "About how many tokens `text` takes at most."
+     },
+     {
+      "name": "X-Alexein-User",
+      "in": "header",
+      "required": true,
+      "description": "The app user whose memory this is: your own id for them. Letters, digits, '.', '_' and '-', beginning with a letter or digit, and at most 35 characters.",
+      "schema": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 64
+      }
+     },
+     {
+      "name": "X-Request-Id",
+      "in": "header",
+      "required": false,
+      "description": "Your id for this request, returned on the response and kept in the log.",
+      "schema": {
+       "type": "string",
+       "maxLength": 128
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Profile Get Memory Profile Get"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "X-Alexein-User is missing, or is not a usable app user id.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No bearer, or one this service did not issue.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The organisation has no access to memory.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "No memory for this app user yet, or nothing by this ref.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "The body is over a megabyte.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The body is not what the route takes: `detail` says what was expected and links the route's page; `errors` names each field and what it takes.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests at once or in a minute: retry after the Retry-After header's seconds. X-RateLimit-Scope says whose limit: `org`, the organisation's plan's, or `user`, the app user's.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Briefly unavailable: retry after the Retry-After header's seconds.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/memory/facts": {
    "post": {
     "summary": "Facts",
-    "description": "The facts memory learned, newest first, a page at a time: each in words, dated, with a ref\nand the ref of the excerpt it came from. `next` is the cursor of the page after. Free.",
+    "description": "The facts memory learned, newest first, a page at a time: each in words, dated, with a ref\nand the ref of the excerpt it came from, and `excerpt`, that excerpt's opening words, when,\nits session and who spoke in it. `ended` says why a fact no longer holds - `stopped`,\n`replaced`, `cancelled`, `retracted` or `ended` - from when (`on`), and `by` the later fact\nthat says so. `later` is a newer fact about the same thing that does not say this one ended,\n`earlier` the facts this one ended or followed; each says if it no longer holds (`over`).\n`next` is the cursor of the page after; `updating`, true while memory still reads what was\nsaved, forgotten or corrected, so more facts are to come. With `refs`, those facts alone, in the\nsame shape, and no `next`. Free.",
     "operationId": "memory_facts",
     "requestBody": {
      "content": {
@@ -1232,8 +1645,7 @@
         "$ref": "#/components/schemas/Facts"
        }
       }
-     },
-     "required": true
+     }
     },
     "responses": {
      "200": {
@@ -1366,8 +1778,7 @@
         "$ref": "#/components/schemas/OpenItems"
        }
       }
-     },
-     "required": true
+     }
     },
     "responses": {
      "200": {
@@ -1758,8 +2169,7 @@
         "$ref": "#/components/schemas/Items"
        }
       }
-     },
-     "required": true
+     }
     },
     "responses": {
      "200": {
@@ -2026,8 +2436,7 @@
         "$ref": "#/components/schemas/Ways"
        }
       }
-     },
-     "required": true
+     }
     },
     "responses": {
      "200": {
@@ -2974,8 +3383,7 @@
         "$ref": "#/components/schemas/Export"
        }
       }
-     },
-     "required": true
+     }
     },
     "responses": {
      "200": {
@@ -3089,7 +3497,7 @@
   "/memory/feedback": {
    "post": {
     "summary": "Feedback",
-    "description": "How one search went, named by the `search_id` it answered with: `wrong` when what came\nback was wrong, `missing` when the answer was not in it, `ok` when it served. A `note` says\nwhat was true instead, and memory reads it like any other note. Kept as an item of this\nmemory - listed, exported and forgotten as one - and sent again for the same search, it\nreplaces the first. Takes a key that writes. One event, counted as an add's items are.",
+    "description": "How one search went, named by the `search_id` it answered with: `wrong` when what came\nback was wrong, `missing` when the answer was not in it, `ok` when it served. A `note` says\nwhat was true instead, and memory reads it like any other note. Kept as an item of this\nmemory - listed, exported and forgotten as one - and sent again for the same search, it\nreplaces the first. `ok` with no note keeps nothing, and answers `noted`. Takes a key that\nwrites. One event, counted as an add's items are.",
     "operationId": "memory_feedback",
     "requestBody": {
      "content": {
@@ -3366,8 +3774,7 @@
         "$ref": "#/components/schemas/Users"
        }
       }
-     },
-     "required": true
+     }
     },
     "responses": {
      "200": {
@@ -3646,7 +4053,7 @@
      "redact": {
       "type": "boolean",
       "title": "Redact",
-      "description": "Replace phone numbers, payment cards, IBANs, US social security numbers (dashed), public IP addresses, API keys and tokens known by their prefix, and passwords, keys and tokens after a name like password= or api_key=, in each item's text, title and metadata (keys and values) with their kind ([PHONE], [CARD], ...) before memory keeps any copy, and in the earlier versions of an item sent again. Email addresses, names, places and street addresses are kept, and so are author (its handle and email too), id, session and about: send opaque ones where those are phone numbers. Each item's answer counts the placeholders its words hold, under `redacted`, absent when none. An item with no id is given a random one, so a retry sends an id or an Idempotency-Key. What memory already holds from an add that did not ask is not redacted: forget it.",
+      "description": "Secrets are always replaced with [SECRET] before memory keeps any copy, whether or not this is sent: API keys and tokens known by their prefix, private keys, and passwords, PINs, keys and tokens after a name like password= or api_key=. With redact, phone numbers, payment cards, IBANs, US social security numbers (dashed) and public IP addresses are replaced too, with their kind ([PHONE], [CARD], ...), in each item's text, title and metadata (keys and values), and in the earlier versions of an item sent again. Email addresses, names, places and street addresses are kept, and so are author (its handle and email too), id, session and about: send opaque ones where those are phone numbers. Each item's answer counts what was replaced, by kind, under `redacted`, absent when nothing was. An item with no id that held a secret, or is sent with redact, is given a random id, so a retry sends an id or an Idempotency-Key. What memory already holds from an add that did not ask is not redacted: forget it.",
       "default": false
      }
     },
@@ -3819,6 +4226,24 @@
        }
       ],
       "title": "Cursor"
+     },
+     "refs": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string",
+         "maxLength": 512,
+         "minLength": 1
+        },
+        "type": "array",
+        "maxItems": 100
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Refs",
+      "description": "These facts alone, by the refs a search or the summary gave, newest first."
      }
     },
     "type": "object",
@@ -3830,7 +4255,8 @@
       "type": "string",
       "maxLength": 512,
       "minLength": 1,
-      "title": "Search Id"
+      "title": "Search Id",
+      "description": "The `search_id` the search answered with."
      },
      "verdict": {
       "type": "string",
@@ -3839,7 +4265,8 @@
        "missing",
        "ok"
       ],
-      "title": "Verdict"
+      "title": "Verdict",
+      "description": "wrong: what came back was wrong; missing: the answer was not in it; ok."
      },
      "note": {
       "anyOf": [
@@ -4010,7 +4437,8 @@
         "type": "null"
        }
       ],
-      "title": "At"
+      "title": "At",
+      "description": "When it was said or written, not a date it talks about, which stays in `text`. Left out, or later than when memory receives the item, it is that moment."
      },
      "author": {
       "anyOf": [
@@ -4237,12 +4665,14 @@
       "maximum": 50.0,
       "minimum": 1.0,
       "title": "K",
+      "description": "How many, newest first.",
       "default": 10
      },
      "place": {
       "type": "string",
       "maxLength": 512,
       "title": "Place",
+      "description": "One connected app, channel or repository.",
       "default": ""
      },
      "after": {
@@ -4256,7 +4686,8 @@
         "type": "null"
        }
       ],
-      "title": "After"
+      "title": "After",
+      "description": "Only what happened on or after this day, YYYY-MM-DD."
      },
      "before": {
       "anyOf": [
@@ -4269,7 +4700,8 @@
         "type": "null"
        }
       ],
-      "title": "Before"
+      "title": "Before",
+      "description": "Only what happened before this day, YYYY-MM-DD."
      },
      "filters": {
       "anyOf": [
@@ -4352,12 +4784,14 @@
       "type": "string",
       "maxLength": 64,
       "title": "Provider",
+      "description": "Only what this connected app delivered, e.g. gmail, slack.",
       "default": ""
      },
      "source": {
       "type": "string",
       "maxLength": 64,
       "title": "Source",
+      "description": "Only this one of the app's sources, as the summary lists them.",
       "default": ""
      },
      "kind": {
@@ -4393,6 +4827,30 @@
     ],
     "title": "Lookup"
    },
+   "Open": {
+    "properties": {
+     "ref": {
+      "type": "string",
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Ref",
+      "description": "A ref a search or another read answered with."
+     },
+     "around": {
+      "type": "integer",
+      "maximum": 5.0,
+      "minimum": 0.0,
+      "title": "Around",
+      "description": "How many excerpts of the same conversation to add before and after it; for a fact, around the first excerpt it was learned from.",
+      "default": 0
+     }
+    },
+    "type": "object",
+    "required": [
+     "ref"
+    ],
+    "title": "Open"
+   },
    "OpenItems": {
     "properties": {
      "kind": {
@@ -4402,23 +4860,27 @@
       },
       "type": "array",
       "maxItems": 8,
-      "title": "Kind"
+      "title": "Kind",
+      "description": "issue or pull_request; both when left out."
      },
      "provider": {
       "type": "string",
       "maxLength": 64,
       "title": "Provider",
+      "description": "Only this connected app's, e.g. github.",
       "default": ""
      },
      "place": {
       "type": "string",
       "maxLength": 512,
       "title": "Place",
+      "description": "Only this repository or project.",
       "default": ""
      },
      "mine": {
       "type": "boolean",
       "title": "Mine",
+      "description": "The person's own - wrote, assigned or reviewing - or false for all.",
       "default": true
      },
      "within_days": {
@@ -4426,6 +4888,7 @@
       "maximum": 3650.0,
       "minimum": 0.0,
       "title": "Within Days",
+      "description": "Only those updated within this many days; 0: any.",
       "default": 0
      },
      "limit": {
@@ -4433,6 +4896,7 @@
       "maximum": 50.0,
       "minimum": 1.0,
       "title": "Limit",
+      "description": "At most this many.",
       "default": 20
      }
     },
@@ -4454,13 +4918,28 @@
     ],
     "title": "Opened"
    },
+   "Profile": {
+    "properties": {
+     "max_tokens": {
+      "type": "integer",
+      "maximum": 4000.0,
+      "minimum": 50.0,
+      "title": "Max Tokens",
+      "description": "About how many tokens `text` takes at most.",
+      "default": 400
+     }
+    },
+    "type": "object",
+    "title": "Profile"
+   },
    "Search": {
     "properties": {
      "query": {
       "type": "string",
       "maxLength": 2000,
       "minLength": 1,
-      "title": "Query"
+      "title": "Query",
+      "description": "The question, in plain words."
      },
      "before": {
       "anyOf": [
@@ -4473,7 +4952,8 @@
         "type": "null"
        }
       ],
-      "title": "Before"
+      "title": "Before",
+      "description": "Only what happened before this day, YYYY-MM-DD."
      },
      "after": {
       "anyOf": [
@@ -4486,7 +4966,8 @@
         "type": "null"
        }
       ],
-      "title": "After"
+      "title": "After",
+      "description": "Only what happened on or after this day, YYYY-MM-DD."
      },
      "filters": {
       "anyOf": [
@@ -4569,12 +5050,14 @@
       "type": "string",
       "maxLength": 64,
       "title": "Provider",
+      "description": "Only what this connected app delivered, e.g. gmail, slack.",
       "default": ""
      },
      "source": {
       "type": "string",
       "maxLength": 64,
       "title": "Source",
+      "description": "Only this one of the app's sources, as the summary lists them.",
       "default": ""
      },
      "kind": {
@@ -4625,13 +5108,15 @@
       "type": "string",
       "maxLength": 512,
       "minLength": 1,
-      "title": "Name"
+      "title": "Name",
+      "description": "A person or thing, by name."
      },
      "limit": {
       "type": "integer",
       "maximum": 60.0,
       "minimum": 1.0,
       "title": "Limit",
+      "description": "Facts at most.",
       "default": 60
      }
     },

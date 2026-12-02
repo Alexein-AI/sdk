@@ -121,6 +121,7 @@ memory.close(); context manager / `using`-free in TS
 | `lessons(task)`                                                                                 | lessons      | `{task}`                                                 |
 | `history(subject, *, attribute)`                                                                | history      |                                                          |
 | `summary()`                                                                                     | summary      | `{}`                                                     |
+| `profile(*, max_tokens)` / `profile({maxTokens})`                                               | profile      | `{max_tokens?}`                                          |
 | `facts(*, limit, cursor)` / `iter_facts(*, limit)`                                              | facts        |                                                          |
 | `open_items(*, kind, provider, place, mine, within_days, limit)`                                | open_items   |                                                          |
 | `sources()`                                                                                     | sources      | `{}`                                                     |
@@ -157,8 +158,8 @@ sent as `raw`, so a field the API adds later is never out of reach. Absent optio
 
 Memories (search, grep, latest, around, open), discriminated by `type`:
 
-- `Known(text)` - a known line; `type: "known"`
-- `Fact(ref, text, source, date)` - `source`: the ref of the excerpt it came from, or null; `date` only on `facts()`
+- `Known(text, section, ref)` - a known line; `type: "known"`; `section` and `ref` (the fact it came from) when the API sends them
+- `Fact(ref, text, source, date)` - `source`: the ref of the excerpt it came from, or null; `date`: when it was said
 - `Excerpt(ref, text, date, added_at, session, roles)`
 
 Results:
@@ -177,6 +178,7 @@ Results:
 - `Opened(memory: Fact|Excerpt, sources: list[Excerpt])`.
 - `History(subject, values: [Value(attribute, value, since, negated)], suggestions: list|None)`.
 - `Summary(items, first, last, sources, known)`.
+- `Profile(text, lines: [Known], updating)`: `text` to put in a system prompt as it is.
 - `FactsPage(facts, next)`, `ItemsPage(items: [StoredItem], next)`, `UsersPage(users: [AppUser(user, items, facts, last_write, raw)], next)`, `ExportPage(user, exported_at, records, next, withheld)`.
 - `OpenItems(items: [OpenItem(ref, text, date, added_at, age_days)], follow_ups: [FollowUp(title, who, date, age_days)])`.
 - `StoredItem` - an item as it was added, plus `status` (`queued`|`stored`); `item(id)` answers it, or `None` when `found` is false.
@@ -307,6 +309,21 @@ writes a short `memory.py` / `memory.ts` the developer owns: the settings (`FAST
 `MAX_CHARS`, `TIMEOUT`) and the wiring, importing everything else from the integration module, and
 adds `alexein[<framework>]` / `@alexein/sdk` to the project's dependencies. `doctor` checks the key
 with `memory.me()` and `ALEXEIN_API_KEY` / `ALEXEIN_API_URL`.
+
+`import mem0 | supermemory` reads a Mem0 or Supermemory account through its own API, with the key in
+`MEM0_API_KEY` / `SUPERMEMORY_API_KEY` (never a flag, never printed), and adds what it holds through
+the client: one app user per source user (kept when it fits the header, else `u_` + 32 hex of its
+SHA-256), items with ids `mem0-<id>`, `supermemory-doc-<id>`, `supermemory-mem-<id>`, the source's time as
+`at`, and in `metadata` `source: "mem0"` and `mem0_id` (Mem0), or the source's own kept with
+`imported_from: "supermemory"` and `supermemory_id` added (Supermemory); at most 500 items and 950,000 bytes a request. A
+429, 408 or 5xx from the source is retried 6 times after its `Retry-After` (`^\d+(\.\d+)?$` seconds,
+or an IMF-fixdate; anything else is ignored), else 1, 2, 4 ... s; more than 120 s ends the run,
+naming the user it stopped at. A request to the source times out after 60 s and follows no redirect. Both CLIs send the same requests and add the same items.
+With documents and memories both, a Supermemory memory is left out when an imported document's
+`GET /ns/{ns}/document/{id}?include=memories` names it (asked only of a document whose
+`system.memoryCount` is not 0), or when `isInference` is true; Mem0's agents', apps' and runs'
+memories with no `user_id` are counted once each, not imported. A 404 on the per-document lookup
+means no memories. Each reason is counted in the last line.
 
 ## Tests
 

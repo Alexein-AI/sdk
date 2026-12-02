@@ -8,6 +8,29 @@ pip install alexein          # Python 3.10+
 npm install @alexein/sdk     # Node 20+, Bun, Deno, edge runtimes
 ```
 
+Three calls: add what a user said, search it, and read what is true about them now. Search answers at once;
+the profile fills in once what was added is processed, usually within minutes.
+
+```python
+from alexein import Memory
+
+dana = Memory().user("dana")  # reads ALEXEIN_API_KEY; "dana" is your own id for the user
+dana.add("I moved to Lisbon for the job at Acme.", wait=True)
+print(dana.search("Where does Dana live?").context())
+print(dana.profile().text)  # for your system prompt: fills in once the message is processed
+```
+
+```ts
+import { Memory } from "@alexein/sdk";
+
+const dana = new Memory().user("dana");
+await dana.add("I moved to Lisbon for the job at Acme.", { wait: true });
+console.log((await dana.search("Where does Dana live?")).context());
+console.log((await dana.profile()).text); // for your system prompt: fills in once processed
+```
+
+Every item field is optional but its text. An `id` makes a retry safe, and `author` says whose words they are:
+
 ```python
 from alexein import Memory
 
@@ -74,8 +97,8 @@ import { alexeinMiddleware } from "@alexein/sdk/ai-sdk"; // wrapLanguageModel({ 
 | --- | --- | --- |
 | [`python`](python) | [`alexein`](https://pypi.org/project/alexein/) | The Python client, sync and async; `alexein.langgraph`, `alexein.openai_agents`, `alexein.crewai`, `alexein.wrap` |
 | [`typescript`](typescript) | [`@alexein/sdk`](https://www.npmjs.com/package/@alexein/sdk) | The TypeScript client; `@alexein/sdk/langgraph`, `@alexein/sdk/openai-agents`, `@alexein/sdk/wrap`, `@alexein/sdk/ai-sdk` |
-| [`integrations/cli-python`](integrations/cli-python) | `alexein-cli` | `uvx alexein-cli init langgraph \| crewai \| openai-agents`, `create`, `doctor` |
-| [`integrations/cli-js`](integrations/cli-js) | `@alexein/cli` | `npx @alexein/cli init langgraph \| openai-agents`, `create`, `doctor` |
+| [`integrations/cli-python`](integrations/cli-python) | `alexein-cli` | `uvx alexein-cli init langgraph \| crewai \| openai-agents`, `create`, `doctor`, `import mem0 \| supermemory` |
+| [`integrations/cli-js`](integrations/cli-js) | `@alexein/cli` | `npx @alexein/cli init langgraph \| openai-agents`, `create`, `doctor`, `import mem0 \| supermemory` |
 | [`integrations/livekit`](integrations/livekit) | `alexein-livekit` | Memory for LiveKit voice agents: recalled before each reply, every turn saved |
 | [`integrations/n8n`](integrations/n8n) | `@alexein/n8n-nodes-alexein` | An n8n community node, usable as an AI agent's tool |
 

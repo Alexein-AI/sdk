@@ -12,7 +12,7 @@ import {
   paged,
 } from "./pages.js";
 import type { Fact } from "./memories.js";
-import type { History, Memories, OpenItems, Opened, Sources, Summary } from "./reads.js";
+import type { History, Memories, OpenItems, Opened, Profile, Sources, Summary } from "./reads.js";
 import { SearchResult } from "./search.js";
 import type { Lessons, Related, Subject, Ways } from "./subjects.js";
 import type { Call, Transport } from "./transport.js";
@@ -126,6 +126,14 @@ export class User {
   /** This memory in brief: its items, their span, the connected sources and the known lines. */
   summary(): Promise<Summary> {
     return this.send(calls.summary());
+  }
+
+  /**
+   * What is true about this person now, as `text` for a system prompt within about `maxTokens`
+   * tokens (400 by default), and the lines it holds. Free.
+   */
+  profile(options: calls.ProfileOptions = {}): Promise<Profile> {
+    return this.send(calls.profile(options));
   }
 
   /** The facts memory learned, newest first, a page at a time. */

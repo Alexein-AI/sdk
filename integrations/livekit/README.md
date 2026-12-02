@@ -7,7 +7,7 @@ more than a second and a half, and never stops one.
 
 ```bash
 pip install alexein-livekit
-export ALEXEIN_API_KEY=tm_...           # a key that writes, from the console's API keys
+export ALEXEIN_API_KEY=ax_...           # a key that writes, from the console's API keys
 ```
 
 Python 3.10 or newer, `livekit-agents` 1.5.1 or newer and below 2. It is built on the `alexein`

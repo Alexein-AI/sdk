@@ -10,9 +10,10 @@ npx @alexein/cli init langgraph                 # a LangGraph.js project you hav
 npx @alexein/cli init openai-agents             # ... or an OpenAI Agents SDK one
 npx @alexein/cli create langgraph my-agent      # a new one, with memory wired in
 npx @alexein/cli doctor                         # is it all set up?
-npx @alexein/cli connect                        # Alexein AI in Claude Code, Cursor, VS Code, ...
+npx @alexein/cli connect                        # Alexein AI in Claude Code, Cursor, Codex, ...
 npx @alexein/cli connect --remove               # ... and out of them again
 npx @alexein/cli search "where does dana live"  # memory itself, once you have logged in
+npx @alexein/cli import mem0                    # a Mem0 or Supermemory account, moved in
 npx @alexein/cli install                        # alexein on your PATH: type alexein ... from then on
 ```
 
@@ -31,38 +32,52 @@ Alexein AI in the AI tools you already use, in one command:
 npx @alexein/cli connect
 ```
 
-It finds Claude Code, Cursor, VS Code, GitHub Copilot CLI, Codex, Gemini CLI, Antigravity and Devin
-Desktop on this computer, says which have Alexein already, and asks before adding it to the rest.
-Each tool is told through its own command where it has one (`claude mcp add`, `code --add-mcp`,
-`codex mcp add`, ...), so it writes its own settings. Cursor's `~/.cursor/mcp.json`, and Devin
-Desktop's file when its CLI is not installed, get the `alexein` entry alone, everything else kept,
-and a copy of the file beside it (`.bak`). Claude Code, Copilot CLI and Antigravity get Alexein AI's
-plugin, which adds the same server and tells the agent when to search and save.
+It finds Claude Code, Cursor, VS Code, GitHub Copilot CLI, Codex, Gemini CLI, Antigravity, Devin
+Desktop, OpenCode and OpenClaw on this computer, says which have Alexein already, and asks before
+adding it to the rest. Each tool is told through its own command where it has one (`claude mcp
+add`, `code --add-mcp`, `opencode mcp add` (OpenCode 2 or newer), `openclaw mcp set`, ...), so it
+writes its own settings. Cursor's `~/.cursor/mcp.json`, and Devin Desktop's file when its CLI is not installed, get
+the `alexein` entry alone, everything else kept, and a copy of the file beside it (`.bak`, the
+first run's, which a later run keeps). Claude
+Code, Copilot CLI and Antigravity get Alexein AI's plugin, which adds the same server and tells the
+agent when to search and save.
+
+Codex gets what a plugin would bring: Alexein's hooks, in `~/.codex/hooks.json` beside any of yours
+(with a `.bak` copy), and the memory tools as `alexein` (`codex mcp add`). The hooks look up what
+memory holds for a session's first message and save your sessions, as the plugins do in the other
+tools. They run a script that `connect` keeps in `~/.alexein/hooks/`, on the Node.js that runs
+`npx`, and it signs in once, in your browser, for the hooks and the memory tools together. Codex asks
+you to trust new hooks before they run: run `/hooks` in Codex and trust Alexein's. To let the
+memory tools read but never save, set `"tools_save": false` in `~/.config/alexein/hooks.json` (or
+`ALEXEIN_TOOLS_SAVE=false` in Codex's environment).
 
 Then you sign in to Alexein from each tool, and keep **Read and save** so it can save: `connect`
-says where, and starts the sign-in itself where a tool can from the terminal (Codex, Claude Code).
-No key is written anywhere. claude.ai, Claude Desktop and ChatGPT are added from the app: see the
-[docs](https://docs.alexein.ai/mcp).
+says where, and starts the sign-in itself where a tool can from the terminal (Codex, OpenCode,
+OpenClaw, and Claude Code's server added with `--no-plugin`). Alexein AI's plugins for Claude Code
+and Copilot CLI sign themselves in: the browser sign-in opens once, when the tool next starts, and
+serves the plugin's memory tools and its hooks alike. No key is written anywhere. claude.ai, Claude Desktop and ChatGPT are added
+from the app: see the [docs](https://docs.alexein.ai/mcp).
 
 `connect --remove` takes out what `connect` added, through each tool's own command and at the scope
 it was added at (`claude plugin uninstall`, `claude mcp remove --scope user`, `copilot plugin
 uninstall`, `codex mcp remove`, `gemini mcp remove --scope user`, `agy plugin uninstall`, `devin mcp
-remove -s user`), and by taking the `alexein` entry out of Cursor's and VS Code's files, with a `.bak`
-copy kept. It leaves a server named anything but `alexein`, and a server added to Antigravity without
-its plugin, and says to take those out in the tool's own settings. Your memory is untouched, and so
-is each tool's sign-in: disconnect a tool in My memory to end that too.
+remove -s user`, `openclaw mcp unset`), and by taking the `alexein` entry out of Cursor's, VS Code's
+and OpenCode's files and Alexein's hooks out of Codex's, with a `.bak` copy kept. It leaves a server
+named anything but `alexein`, and a server added to Antigravity without its plugin, and says to take
+those out in the tool's own settings. Your memory is untouched, and so is each tool's sign-in:
+disconnect a tool in My memory to end that too.
 
-| Flag             | What it does                                                                                        |
-| ---------------- | --------------------------------------------------------------------------------------------------- |
-| `--only <tools>` | just these: `claude-code`, `cursor`, `vscode`, `copilot`, `codex`, `gemini`, `antigravity`, `devin` |
-| `--no-plugin`    | the server alone, not the plugin                                                                    |
-| `--list`         | which tools are here and which have Alexein; change nothing                                         |
-| `--json`         | with `--list`: the same as JSON, `{ tools: [{ id, name, found, added }] }`                          |
-| `--remove`       | take out what `connect` added; goes with `--only`, `--dry-run` and `--yes`                          |
-| `--key <key>`    | send this key in a header instead of signing in, for CI; no plugins. `--key -` reads it from stdin  |
-| `--force`        | add it again where Alexein is already                                                               |
-| `--dry-run`      | say what it would run or write, change nothing                                                      |
-| `--yes`          | ask nothing                                                                                         |
+| Flag             | What it does                                                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `--only <tools>` | just these: `claude-code`, `cursor`, `vscode`, `copilot`, `codex`, `gemini`, `antigravity`, `devin`, `opencode`, `openclaw` |
+| `--no-plugin`    | the server alone, not the plugin                                                                                            |
+| `--list`         | which tools are here and which have Alexein; change nothing                                                                 |
+| `--json`         | with `--list`: the same as JSON, `{ tools: [{ id, name, found, added }] }`                                                  |
+| `--remove`       | take out what `connect` added; goes with `--only`, `--dry-run` and `--yes`                                                  |
+| `--key <key>`    | send this key in a header instead of signing in, for CI; no plugins. `--key -` reads it from stdin                          |
+| `--force`        | add it again where Alexein is already                                                                                       |
+| `--dry-run`      | say what it would run or write, change nothing                                                                              |
+| `--yes`          | ask nothing                                                                                                                 |
 
 ## Memory from the shell
 
@@ -112,6 +127,50 @@ wrongly.
 leave to you - to keep as its skill:
 `mkdir -p ~/.claude/skills/alexein && alexein skill > ~/.claude/skills/alexein/SKILL.md`.
 
+## `import`
+
+A Mem0 or Supermemory account, moved into Alexein in one command: every user it holds becomes an app
+user, with what it holds for them.
+
+```bash
+export MEM0_API_KEY=...                  # or SUPERMEMORY_API_KEY
+npx @alexein/cli import mem0 --dry-run   # read it all, show the first item, add nothing
+npx @alexein/cli import mem0             # then add it
+npx @alexein/cli import supermemory --from user_123
+```
+
+It reads Mem0's users and each one's memories, or Supermemory's namespaces and each one's documents
+(with their text) and memories, page by page, and adds them 500 at a time. A Mem0 memory becomes a
+`note`; a Supermemory document a `document`, with its title; a Supermemory memory a `note`. Each keeps
+its time as `at`, an id made from its own (`mem0-<id>`, `supermemory-doc-<id>`,
+`supermemory-mem-<id>`), and where it came from in `metadata`: `source: "mem0"` and `mem0_id` for
+Mem0, the source's own `metadata` kept and `imported_from: "supermemory"` and `supermemory_id` added
+for Supermemory. Mem0's categories and agent become `about` tags, its run or session the `session`,
+its expiry `expires`. Running it again edits the same items, never copies them. When a run stops, it
+names the user it stopped at: run it again, with `--from` that user to carry on from there.
+
+Some of what an account holds is left out, and the last line counts each kind: a Supermemory memory
+learned from a document the import brought (memory learns its own from that document) or inferred
+and never confirmed, and a Mem0 memory with an agent, an app or a run and no user. With
+`--only memories`, every Supermemory memory comes across.
+
+A user's id is kept as its app user id when it fits `X-Alexein-User` (1 to 128 ASCII characters,
+no space at either end), and replaced with a stable `u_<digest>` when it does not; each line it
+prints says which. A personal key imports one user into your own memory, `me`.
+
+| Flag            | What it does                                                         |
+| --------------- | -------------------------------------------------------------------- |
+| `--from <id>`   | only this Mem0 `user_id` or Supermemory namespace; again for more    |
+| `--user <id>`   | the app user to put one source user in                               |
+| `--only <type>` | Supermemory: `documents` or `memories` alone (then every memory)     |
+| `--dry-run`     | read everything, print the first item as it would be added, add none |
+
+The source's key is read from `MEM0_API_KEY` or `SUPERMEMORY_API_KEY` only, never a flag, and is never
+printed; the Alexein key is found as for the memory commands, and must write. A rate limit is waited
+out as long as the answer's `Retry-After` asks, up to two minutes. Guides:
+[Move from Mem0](https://docs.alexein.ai/guides/migrate-from-mem0),
+[Move from Supermemory](https://docs.alexein.ai/guides/migrate-from-supermemory).
+
 ## `init`
 
 Before it writes anything, `init` checks that it is in a JavaScript project, that the project uses
@@ -123,7 +182,7 @@ can stop it, and then nothing has changed. An existing `memory.ts` is replaced o
 Then it writes `memory.ts` beside the graph (else into `src/`, else the root), adds `@alexein/sdk`,
 `@langchain/langgraph`, `@langchain/core` and `zod` to the project's dependencies where they are
 missing, with the project's own tool (npm, pnpm, yarn or bun, by its lock file or
-`packageManager`), and sets up the key: `--key tm_...`, or asked for at a terminal - Enter skips it,
+`packageManager`), and sets up the key: `--key ax_...`, or asked for at a terminal - Enter skips it,
 and an empty `ALEXEIN_API_KEY=` waits in `.env`. `--key -` reads it from stdin
 (`op read op://dev/alexein/key | npx @alexein/cli init langgraph --key - --yes`), so it is never in
 your shell's history; an `ALEXEIN_API_KEY` already in the environment is used as it is. A key it is

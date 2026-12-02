@@ -42,6 +42,19 @@ describe("SearchResult", () => {
     expect(found.raw).toEqual(SEARCH);
   });
 
+  it("reads a known line's section and a fact's date", () => {
+    const found = SearchResult.parse({
+      query: "q",
+      memories: [
+        { type: "known", text: "k", section: "current", ref: null },
+        { ...FACT, date: "2026-10-01T09:30:00+00:00" },
+      ],
+    });
+    const [known, fact] = found.memories;
+    expect(known).toMatchObject({ section: "current", ref: null });
+    expect(fact).toMatchObject({ date: "2026-10-01T09:30:00+00:00" });
+  });
+
   it("keeps answerable null when it was not checked, and sources when sent", () => {
     const found = SearchResult.parse({ query: "q", answerable: null, sources: [{ a: 1 }] });
     expect(found.answerable).toBeNull();

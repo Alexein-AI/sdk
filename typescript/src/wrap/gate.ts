@@ -105,7 +105,9 @@ const SECRETS: [RegExp, string][] = [
   [
     new RegExp(
       "\\b(?:sk-(?:ant-|proj-)?[A-Za-z0-9_\\-]{16,}" +
-        "|tm_[A-Za-z0-9_\\-]{12,}" +
+        // An Alexein key: the prefix, then exactly 43 characters, one a capital or a digit.
+        "|(?<![A-Za-z0-9_\\-])(?:tm|ax)_(?=[A-Za-z0-9_\\-]{0,42}[A-Z0-9])" +
+        "[A-Za-z0-9_\\-]{43}(?![A-Za-z0-9_\\-])" +
         "|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}" +
         "|glpat-[A-Za-z0-9_\\-]{16,}" +
         "|xox[abposr]-[A-Za-z0-9\\-]{10,}" +
