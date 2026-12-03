@@ -2,6 +2,7 @@
 registries and a running memory API - in Python and in TypeScript - and record what each step did.
 
     python3 scripts/release-rehearsal/rehearse.py [--key tm_...] [--read-key tm_...] [--base-url URL]
+        [--control-secret S --control-url URL]
 
 Every command a step runs is one the docs print (`uvx alexein-cli ...`, `npx @alexein/cli ...`),
 with only the key and the address filled in. Where a step needs a model it uses a stand-in, so
@@ -1149,14 +1150,18 @@ def key_state(args: argparse.Namespace) -> str:
 
 
 def landed(run: Run) -> dict:
-    """What the memory API's own request log says this run's key did (the console reads the same)."""
+    """What the memory API's own request log says this run's key did (the console reads the same).
+    Its control routes are not on the public API: they answer at --control-url, the gateway's
+    control listener or a local memory API, and without it this part of the report is skipped."""
     secret = run.args.control_secret
     if not secret or run.key != "valid":
         return {}
+    if not run.args.control_url:
+        return {"skipped": "no --control-url, where the control routes answer: the request log was not read"}
     _, body = _get(f"{run.args.base_url}/v2/me", run.args.key)
     me = json.loads(body)
     query = f"org={me['org']}&project={me.get('project', '')}&limit=500"
-    _, body = _get(f"{run.args.base_url}/v1/control/logs?{query}", secret)
+    _, body = _get(f"{run.args.control_url.rstrip('/')}/v1/control/logs?{query}", secret)
     ours = [e for e in json.loads(body).get("entries", []) if e.get("key_id") == me.get("key_id")]
     users = sorted({e.get("user") for e in ours if str(e.get("user", "")).startswith("rehearsal-")})
     routes: dict[str, int] = {}
@@ -1217,6 +1222,7 @@ def main() -> int:
     parser.add_argument("--read-key", default=os.environ.get("REHEARSAL_READ_KEY", ""), help="a key that only reads")
     parser.add_argument("--base-url", default="http://localhost:8210")
     parser.add_argument("--control-secret", default=os.environ.get("MEMORY_CONTROL_SECRET", ""), help="to read the request log back")
+    parser.add_argument("--control-url", default=os.environ.get("MEMORY_CONTROL_URL", ""), help="where the control routes answer (never the public API); without it the request log is not read")
     parser.add_argument("--only", choices=["python", "typescript", "crewai"])
     parser.add_argument("--keep", action="store_true", help="keep the projects it made")
     args = parser.parse_args()
