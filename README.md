@@ -1,7 +1,8 @@
 # Alexein SDK
 
-Long-term memory for your app's users and agents, from [Alexein](https://alexein.ai): the Python and
-TypeScript clients, and memory for LangGraph, the OpenAI Agents SDK, CrewAI, LiveKit and n8n.
+[Alexein](https://alexein.ai) is the self-evolving memory layer for your AI assistants and the agents you build.
+This repository gives each of your app's users a memory: the Python and TypeScript clients, and memory for
+LangGraph, the OpenAI Agents SDK, CrewAI, LiveKit and n8n.
 
 ```bash
 pip install alexein          # Python 3.10+
@@ -59,7 +60,7 @@ await dana.add("I moved to Lisbon for the job at Acme.", {
 console.log((await dana.search("Where does Dana live?")).context());
 ```
 
-Make a key in the console, under **API keys**. Docs: [docs.alexein.ai](https://docs.alexein.ai).
+Make a key in the Console, under **API keys**. Docs: [docs.alexein.ai](https://docs.alexein.ai).
 
 ## Memory for agent frameworks
 
