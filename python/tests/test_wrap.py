@@ -927,7 +927,8 @@ def test_a_backlog_of_saves_drops_the_oldest(monkeypatch: pytest.MonkeyPatch) ->
 
     saved = [i["text"] for i in adds(recorded) if i["role"] == "user"]
     assert len(saved) <= 2 + 3  # two being saved when the backlog filled, and the queue's three
-    assert saved[-1] == "Turn 9 about Lisbon"
+    # Kept, not last: two threads drain the queue, so the last saves can land in either order.
+    assert "Turn 9 about Lisbon" in saved
 
 
 @pytest.mark.anyio
