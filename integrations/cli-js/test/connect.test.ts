@@ -7,10 +7,12 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  codexSkill,
   connect,
   hooksScript,
   NAME,
   SHIPPED_SCRIPT,
+  SHIPPED_SKILL,
   URL,
   type ConnectOptions,
   type Host,
@@ -404,6 +406,33 @@ describe("connect", () => {
     expect(readFileSync(script, "utf8")).toBe(readFileSync(SHIPPED_SCRIPT, "utf8"));
   });
 
+  it("gives Codex the memory skill, named as Codex needs, and keeps a skill of the person's own", async () => {
+    const computer = new Computer(["codex"]);
+    await run(computer);
+    const skill = readFileSync(codexSkill(computer), "utf8");
+    expect(codexSkill(computer)).toBe(
+      join(computer.home, ".agents", "skills", "alexein-memory", "SKILL.md"),
+    );
+    expect(skill).toBe(
+      readFileSync(SHIPPED_SKILL, "utf8").replace(/^---\n/, "---\nname: alexein-memory\n"),
+    );
+    expect(skill).toMatch(/^---\nname: alexein-memory\ndescription: /);
+
+    // An older copy is replaced; a skill of their own under that name is left as it is.
+    writeFileSync(codexSkill(computer), skill.replace("Save as you go", "Save"));
+    await run(computer, { force: true });
+    expect(readFileSync(codexSkill(computer), "utf8")).toBe(skill);
+    writeFileSync(codexSkill(computer), "---\nname: alexein-memory\n---\nmine\n");
+    await run(computer, { force: true });
+    expect(readFileSync(codexSkill(computer), "utf8")).toBe(
+      "---\nname: alexein-memory\n---\nmine\n",
+    );
+    const listed = new Computer(["codex"], { "codex mcp": "alexein  node ..." });
+    Object.assign(listed, { home: computer.home });
+    await run(listed, { remove: true });
+    expect(existsSync(codexSkill(computer))).toBe(true);
+  });
+
   it("finishes a Codex that has the server without the hooks, as connect 0.5.0 left it", async () => {
     const computer = new Computer(["codex"], {
       "codex mcp": "alexein  https://api.alexein.ai/v1/mcp",
@@ -429,7 +458,10 @@ describe("connect", () => {
     expect(code).toBe(0);
     expect(listed.ran).toEqual([`codex mcp remove ${NAME}`]);
     expect(listed.json(".codex/hooks.json")).toEqual({ hooks: { Stop: [{ hooks: [theirs] }] } });
-    expect(said).toContain("removed  Codex (codex mcp remove, ~/.codex/hooks.json)");
+    expect(said).toContain(
+      "removed  Codex (codex mcp remove, ~/.codex/hooks.json, ~/.agents/skills/alexein-memory)",
+    );
+    expect(existsSync(codexSkill(listed))).toBe(false);
 
     // Hooks alone, the server already gone: found by its hooks, and they go.
     const hooksOnly = new Computer(["codex"]);
@@ -438,7 +470,9 @@ describe("connect", () => {
     expect(hooksOnly.ran.at(-1)).toBe(
       `codex mcp add ${NAME} -- node ${hooksScript(hooksOnly)} run codex mcp`,
     );
-    expect(left.said).toContain("removed  Codex (~/.codex/hooks.json)");
+    expect(left.said).toContain(
+      "removed  Codex (~/.codex/hooks.json, ~/.agents/skills/alexein-memory)",
+    );
     expect(hooksOnly.json(".codex/hooks.json")).toEqual({ hooks: {} });
   });
 

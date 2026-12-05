@@ -14,7 +14,8 @@
  *
  * Codex has no Alexein plugin to install, so it gets what a plugin carries: Alexein's hooks script
  * (`hooks/alexein_hooks.mjs`, a copy of the plugins' own) put in `~/.alexein/hooks/`, its hooks in
- * `~/.codex/hooks.json`, and the memory tools as that script's local server. The script signs in
+ * `~/.codex/hooks.json`, the memory tools as that script's local server, and the plugin's memory
+ * skill (`hooks/memory-skill.md`) in `~/.agents/skills/alexein-memory/`. The script signs in
  * once, through the browser, for the hooks and the tools alike.
  *
  * The tools sign in to Alexein themselves, so no key is written anywhere. `--key` is for where
@@ -22,7 +23,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -216,6 +217,43 @@ export const hooksScript = (host: Host) =>
   join(host.home, ".alexein", "hooks", "alexein_hooks.mjs");
 const codexHooks = (host: Host) =>
   join(host.env.CODEX_HOME || join(host.home, ".codex"), "hooks.json");
+
+/** The memory skill as this package ships it: a copy of the Claude Code plugin's own. */
+export const SHIPPED_SKILL = fileURLToPath(
+  new globalThis.URL("../hooks/memory-skill.md", import.meta.url),
+);
+const SKILL_NAME = "alexein-memory";
+/** Where Codex finds a skill of the person's own: their skills folder, one folder a skill. */
+export const codexSkill = (host: Host) =>
+  join(host.home, ".agents", "skills", SKILL_NAME, "SKILL.md");
+/** The shipped skill with the `name` Codex needs (the plugin names it by its folder). */
+const skillText = () =>
+  readFileSync(SHIPPED_SKILL, "utf8").replace(/^---\n/, `---\nname: ${SKILL_NAME}\n`);
+/** A skill file `connect` wrote, and none of the person's own under that name. */
+const oursSkill = (text: string) =>
+  text.startsWith(`---\nname: ${SKILL_NAME}\n`) &&
+  text.includes("Alexein is this person's own memory");
+
+/** The memory skill put where Codex finds it, replaced when the shipped copy differs; a skill of
+ *  the person's own under that name is left as it is. */
+function placeSkill(host: Host): void {
+  const target = codexSkill(host);
+  const shipped = skillText();
+  if (existsSync(target)) {
+    const kept = readFileSync(target, "utf8");
+    if (kept === shipped || !oursSkill(kept)) return;
+  }
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, shipped, { mode: 0o644 });
+}
+
+/** The memory skill taken out of Codex's skills, when `connect` put it there. */
+function dropSkill(host: Host): string | undefined {
+  const target = codexSkill(host);
+  if (!existsSync(target) || !oursSkill(readFileSync(target, "utf8"))) return undefined;
+  rmSync(dirname(target), { recursive: true, force: true });
+  return dirname(target);
+}
 
 /** Codex's events, and the script's action for each: Claude Code's hooks, which Codex's match. */
 /** Event, action, matcher, and the seconds Codex gives the hook: SessionEnd allows at most 3, so
@@ -477,7 +515,10 @@ export const CLIENTS: Client[] = [
               ],
             ],
           },
-    install: (host) => writeCodexHooks(host),
+    install: (host) => {
+      placeSkill(host);
+      return writeCodexHooks(host);
+    },
     login: (_o, host) => ["node", [hooksScript(host), "run", "codex", "sign-in"]],
     opens: true,
     signIn: "run /hooks in Codex and trust Alexein's hooks; its sign-in opens in your browser",
@@ -485,7 +526,8 @@ export const CLIENTS: Client[] = [
       mentions(host.run("codex", ["mcp", "list"]).out)
         ? { how: "codex mcp remove", steps: [["codex", ["mcp", "remove", NAME]]] }
         : undefined,
-    uninstall: (host) => dropCodexHooks(host),
+    uninstall: (host) =>
+      [dropCodexHooks(host), dropSkill(host)].filter(Boolean).join(", ") || undefined,
   },
   {
     id: "gemini",
@@ -830,7 +872,7 @@ async function remove(
         }
         how = plan.how;
       } else if (c.unwrite) how = c.unwrite(host)?.replace(host.home, "~");
-      const hooks = c.uninstall?.(host)?.replace(host.home, "~");
+      const hooks = c.uninstall?.(host)?.split(host.home).join("~");
       if (hooks) how = how ? `${how}, ${hooks}` : hooks;
       if (how === undefined) byHand(c);
       else console.step("removed", `${c.name} (${how})`);
