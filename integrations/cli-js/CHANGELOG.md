@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.1 - 2026-12-05
+
+- Codex's hooks look up a later message on a new topic too, and send a reply that ends by asking
+  something memory may hold back once to look first: the hooks script is claude-plugins 0.3.1's,
+  where both are on by default (`ALEXEIN_RECALL_EVERY_PROMPT=0` and `ALEXEIN_ASK_CATCH=0` turn them
+  off). The search before a file's first edit stays off unless `ALEXEIN_RECALL_BEFORE_EDIT=1`.
+- `connect` gives Codex the Claude Code plugin's memory skill, in
+  `~/.agents/skills/alexein-memory/SKILL.md`: when to search, which memory tool reads what, and what
+  to save. A skill of your own under that name is left as it is; `connect --remove` takes out the
+  one `connect` put there.
+
 ## 0.6.0 - 2026-12-01
 
 - `connect` adds Alexein to OpenCode (`opencode mcp add --global`, then `opencode mcp auth alexein`)
