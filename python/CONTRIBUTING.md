@@ -18,7 +18,7 @@ and `PKG-INFO`; see `[tool.hatch.build.targets.sdist]` in `pyproject.toml`).
 
 ## Checks
 
-What CI runs (`../.github/workflows/python-ci.yml`), on Python 3.10 and 3.13, once per framework group. CrewAI
+What CI runs (`../.github/workflows/python-ci.yml`), on Python 3.11, 3.12 and 3.13, once per framework group. CrewAI
 needs `openai<3` and the OpenAI Agents SDK `openai>=3`, so they never share an environment: `crewai` is a
 default group, and `openai-agents` replaces it.
 

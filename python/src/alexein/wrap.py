@@ -701,7 +701,7 @@ class AutoMemory:
             else:
                 found = await asyncio.wait_for(self._asearch(memory, query), self.budget)
             return self._found(query, found, started)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return self._missed(query, started, failed=False)
         except Exception as error:
             _warn("recall", error)

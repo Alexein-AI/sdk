@@ -30,7 +30,7 @@ uv run --with "livekit-plugins-openai~=1.8" --with "livekit-plugins-silero~=1.8"
 ```
 
 CI (`.github/workflows/livekit-ci.yml`, at the repository's root) runs the second line on Python
-3.10 and 3.13, whenever this package, the client in `python/` or the API's contract changes, then
+3.11 and 3.13, whenever this package, the client in `python/` or the API's contract changes, then
 the tests again on the oldest LiveKit Agents the package supports:
 `uv run --with "livekit-agents==1.5.1" pytest -q`.
 

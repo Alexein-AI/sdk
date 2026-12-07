@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable, Sequence
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
@@ -578,7 +578,7 @@ def test_mem0_user_ids_are_read_as_written(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 def test_supermemory_adds_documents_and_memories(monkeypatch: pytest.MonkeyPatch) -> None:
-    soon = format_datetime(datetime.now(timezone.utc) + timedelta(seconds=5), usegmt=True)
+    soon = format_datetime(datetime.now(UTC) + timedelta(seconds=5), usegmt=True)
     world = World(
         [alexein(), supermemory()], [slow("api.supermemory.ai", 429, **{"Retry-After": soon})]
     )
@@ -715,7 +715,7 @@ def test_the_command() -> None:
     console = Console(out=lambda _: None)
     assert main(["import", "zep"], console, lambda: None) == 2
     assert "import mem0, or import supermemory" in "\n".join(console.said)
-    now = datetime(2026, 12, 1, 10, tzinfo=timezone.utc).timestamp()
+    now = datetime(2026, 12, 1, 10, tzinfo=UTC).timestamp()
     assert importing.retry_after("12", now) == 12
     assert importing.retry_after("Tue, 01 Dec 2026 10:00:30 GMT", now) == 30
     assert importing.retry_after("Tue, 01 Dec 2026 09:00:00 GMT", now) == 0

@@ -6,7 +6,7 @@ Long-term memory for your app users and agents. Add what they say; search it lat
 pip install alexein
 ```
 
-Python 3.10 or newer. One dependency: `httpx`. The framework integrations are extras:
+Python 3.11 or newer. One dependency: `httpx`. The framework integrations are extras:
 `alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`.
 
 ## Quickstart
