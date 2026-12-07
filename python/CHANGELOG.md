@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.8 - 2026-12-07
+
+- Python 3.11 or newer. Python 3.10 reached its end of life in October 2026, and the fixed releases of
+  libraries the integrations bring in (pillow through CrewAI, filelock) no longer install on it. On
+  3.10, pip keeps installing 0.3.7, which works as before.
+
 ## 0.3.7 - 2026-12-02
 
 - `User.profile(max_tokens=None)` (and `AsyncUser`): what is true about the user now, as `text` to put in a

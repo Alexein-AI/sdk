@@ -1,18 +1,17 @@
 [project]
 name = "alexein"
-version = "0.3.7"
+version = "0.3.8"
 description = "Python client for Alexein: long-term memory for your app users and agents, with LangGraph, OpenAI Agents SDK and CrewAI integrations."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "Alexein AI" }]
 keywords = ["memory", "llm", "agents", "ai", "rag", "langgraph", "crewai", "openai-agents"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -56,9 +55,6 @@ conflicts = [
     [{ extra = "crewai" }, { group = "openai-agents" }],
     [{ group = "crewai" }, { extra = "openai-agents" }],
 ]
-# CrewAI pulls in onnxruntime, whose releases after 1.23 have no wheel for Python 3.10 on Linux,
-# so CI's 3.10 job could not install.
-constraint-dependencies = ["onnxruntime<1.24; python_version < '3.11'"]
 
 [build-system]
 requires = ["hatchling>=1.26"]
@@ -74,7 +70,7 @@ only-include = ["src/alexein", "README.md", "CHANGELOG.md", "LICENSE"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
@@ -84,7 +80,7 @@ known-first-party = ["alexein"]
 
 [tool.pyright]
 include = ["src", "tests", "examples"]
-pythonVersion = "3.10"
+pythonVersion = "3.11"
 strict = ["src"]
 
 [tool.pytest.ini_options]

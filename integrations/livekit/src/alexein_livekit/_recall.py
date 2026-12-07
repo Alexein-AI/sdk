@@ -173,7 +173,7 @@ class Recall:
         try:
             left = max(0.0, started + self.settings.recall_timeout - now)
             found = await asyncio.wait_for(asyncio.shield(lookup), left)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             # The lookup goes on: a preemptive retry or a tool's follow-up may still use it.
             self._done(now, 0, timed_out=True, reused=reused)
             return ""

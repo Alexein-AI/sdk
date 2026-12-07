@@ -5,7 +5,7 @@ This repository gives each of your app's users a memory: the Python and TypeScri
 LangGraph, the OpenAI Agents SDK, CrewAI, LiveKit and n8n.
 
 ```bash
-pip install alexein          # Python 3.10+
+pip install alexein          # Python 3.11+
 npm install @alexein/sdk     # Node 20+, Bun, Deno, edge runtimes
 ```
 

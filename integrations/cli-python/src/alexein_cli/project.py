@@ -53,7 +53,7 @@ class Pyproject:
     crewai: dict[str, str] = field(default_factory=dict[str, str])
 
 
-# Line by line rather than tomllib, which Python 3.10 does not have; these two shapes are all
+# Line by line, from when Python 3.10, which has no tomllib, was supported; these two shapes are all
 # that is read, and both are one line in any pyproject a tool writes.
 _TABLE = re.compile(r"^\[([A-Za-z0-9_.-]+)\]\s*$")
 _NAME = re.compile(r"""^name\s*=\s*["']([^"']+)["']""")
