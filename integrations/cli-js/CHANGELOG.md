@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.2 - 2026-12-08
 
 - Codex's hooks start each session with what memory always holds about the person, its profile at
   about 2,000 tokens, after the lines on how memory is used: the hooks script is claude-plugins'
