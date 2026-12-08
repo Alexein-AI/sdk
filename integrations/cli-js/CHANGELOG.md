@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.2 - 2026-12-08
+
+- Codex's hooks start each session with what memory always holds about the person, its profile at
+  about 2,000 tokens, after the lines on how memory is used: the hooks script is claude-plugins'
+  with the session profile (`ALEXEIN_SESSION_PROFILE=0` turns it off). It waits at most 2 seconds
+  and is free on every plan.
+
 ## 0.6.1 - 2026-12-05
 
 - Codex's hooks look up a later message on a new topic too, and send a reply that ends by asking

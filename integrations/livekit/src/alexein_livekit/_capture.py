@@ -15,7 +15,7 @@ import asyncio
 import contextlib
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from alexein import AlexeinError, AsyncUser, Author, InvalidRequestError, Item
 from livekit.agents import llm
@@ -113,7 +113,7 @@ def item(
         metadata["interrupted"] = True
     if room:
         metadata["room"] = room
-    at = datetime.fromtimestamp(message.created_at, tz=timezone.utc)
+    at = datetime.fromtimestamp(message.created_at, tz=UTC)
     turn = Item(
         id=f"lk:{session}:{message.id}",
         kind="message",
@@ -219,7 +219,7 @@ class Writer:
         """True once `batch` is saved or can never be; False to try it again later."""
         try:
             result = await asyncio.wait_for(user.add(batch), _WRITE_SECONDS)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return False
         except InvalidRequestError as error:
             if len(batch) > 1:  # one bad turn: save them one by one, in order, until one must wait

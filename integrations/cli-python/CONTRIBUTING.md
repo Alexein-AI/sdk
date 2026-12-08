@@ -21,7 +21,7 @@ uv run ruff check . && uv run ruff format --check . && uv run pyright
 `--exact` makes `uv run` sync the environment to the groups named, removing the other's
 packages: CrewAI and the OpenAI Agents SDK need different majors of `openai`, so they never
 share an environment. CI (`.github/workflows/cli-python-ci.yml`) runs `ruff format --check`,
-`ruff check`, `pyright` and `pytest` on Python 3.10 and 3.13, once with each group.
+`ruff check`, `pyright` and `pytest` on Python 3.11 and 3.13, once with each group.
 
 Running the CLI from a checkout, with the client installed into the project from this repository
 (it is not on PyPI yet):

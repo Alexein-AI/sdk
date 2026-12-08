@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 - 2026-12-07
+
+- Python 3.11 or newer, as `alexein` 0.3.8 needs. Python 3.10 reached its end of life in October
+  2026. On 3.10, pip keeps installing 0.3.0, which works as before.
+
 ## 0.3.0 - 2026-11-04
 
 - A reply waits for memory up to 1.5 seconds by default (`recall_timeout`), up from 0.5: against

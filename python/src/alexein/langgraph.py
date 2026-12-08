@@ -31,7 +31,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 from collections.abc import Callable
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from langchain.tools import ToolRuntime
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
@@ -39,7 +39,6 @@ from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool, StructuredTool
 from langgraph.graph import MessagesState  # pyright: ignore[reportMissingTypeStubs]
 from langgraph.runtime import Runtime
-from typing_extensions import NotRequired
 
 from alexein import _integration as shared
 from alexein._async_user import AsyncUser

@@ -10,7 +10,7 @@ pip install alexein-livekit
 export ALEXEIN_API_KEY=ax_...           # a key that writes, from the console's API keys
 ```
 
-Python 3.10 or newer, `livekit-agents` 1.5.1 or newer and below 2. It is built on the `alexein`
+Python 3.11 or newer, `livekit-agents` 1.5.1 or newer and below 2. It is built on the `alexein`
 client (0.3 or newer), which it installs.
 
 ## Quickstart

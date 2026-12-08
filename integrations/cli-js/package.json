@@ -1,6 +1,6 @@
 {
   "name": "@alexein/cli",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Alexein memory from the command line: npx @alexein/cli connect adds Alexein AI to Claude Code, Cursor, VS Code, Copilot, Codex, Gemini CLI, OpenCode and OpenClaw; npx @alexein/cli init langgraph writes a short memory.ts you own, on @alexein/sdk.",
   "license": "MIT",
   "author": "Alexein AI",
@@ -69,7 +69,12 @@
     "prettier": "^3.4.0",
     "tsup": "^8.3.0",
     "typescript": "^5.7.0",
-    "vitest": "^3.0.0",
+    "vitest": "^4.1.12",
     "zod": "^4.0.0"
+  },
+  "overrides": {
+    "tsup": {
+      "esbuild": "^0.28.2"
+    }
   }
 }

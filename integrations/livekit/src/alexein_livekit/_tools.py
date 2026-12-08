@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from alexein import AlexeinError, Excerpt, InvalidRequestError, Item, NotFoundError, Opened
@@ -168,6 +168,6 @@ def _note(text: str, session: str, nth: int) -> Item:
         role="assistant",
         text=f"Noted: {text}",
         session=session,
-        at=datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+        at=datetime.now(UTC).isoformat(timespec="milliseconds"),
         metadata={"livekit": "memory_add", "fact": nth},
     )

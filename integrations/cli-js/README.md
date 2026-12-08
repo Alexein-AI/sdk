@@ -44,8 +44,10 @@ agent when to search and save.
 
 Codex gets what a plugin would bring: Alexein's hooks, in `~/.codex/hooks.json` beside any of yours
 (with a `.bak` copy), the memory tools as `alexein` (`codex mcp add`), and a skill that tells Codex
-how to use them, in `~/.agents/skills/alexein-memory/`. The hooks look up what memory holds for a
-session's first message and for a later message on a new topic, send a reply that ends by asking
+how to use them, in `~/.agents/skills/alexein-memory/`. The hooks start each session with what
+memory always holds about you (how you asked to be helped, how you write, what you taught an
+assistant, what is true now, up to about 2,000 tokens; `ALEXEIN_SESSION_PROFILE=0` turns it off),
+look up what memory holds for a session's first message and for a later message on a new topic, send a reply that ends by asking
 you something memory may hold back once to look first, and save your sessions, as the plugins do in
 the other tools. `ALEXEIN_RECALL_EVERY_PROMPT=0` or `ALEXEIN_ASK_CATCH=0` in Codex's environment
 turns one of those lookups off. They run a script that `connect` keeps in `~/.alexein/hooks/`, on the Node.js that runs

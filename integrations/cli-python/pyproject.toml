@@ -1,11 +1,11 @@
 [project]
 name = "alexein-cli"
-version = "0.5.0"
+version = "0.6.0"
 description = "Add memory from Alexein to a LangGraph project, a CrewAI crew or an OpenAI Agents SDK agent, as a short file you own: uvx alexein-cli init langgraph | crewai | openai-agents. And to Claude Code, Cursor, VS Code and other AI tools: uvx alexein-cli connect."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "Alexein AI" }]
 keywords = ["memory", "llm", "agents", "langgraph", "crewai", "openai-agents", "cli", "mcp", "claude-code", "cursor"]
 classifiers = [
@@ -13,7 +13,6 @@ classifiers = [
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -47,9 +46,6 @@ openai-agents = ["openai-agents>=0.24"]
 [tool.uv]
 default-groups = ["dev", "crewai"]
 conflicts = [[{ group = "crewai" }, { group = "openai-agents" }]]
-# CrewAI (a dev dependency, for the tests) pulls in onnxruntime, whose releases after
-# 1.23 have no wheel for Python 3.10 on Linux, so CI's 3.10 job could not install.
-constraint-dependencies = ["onnxruntime<1.24; python_version < '3.11'"]
 
 # The client from this repository while developing, so the CLI is tested against the alexein
 # it ships beside. A published build depends on alexein from PyPI, as `dependencies` says.
@@ -70,7 +66,7 @@ include = ["/src/alexein_cli", "/README.md", "/CHANGELOG.md", "/LICENSE"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
@@ -80,7 +76,7 @@ known-first-party = ["alexein_cli"]
 
 [tool.pyright]
 include = ["src", "tests"]
-pythonVersion = "3.10"
+pythonVersion = "3.11"
 strict = ["src"]
 
 [tool.pytest.ini_options]
