@@ -20,6 +20,7 @@ own behaviour wins, then the docs, then this file - and this file is fixed.
 | LangGraph         | `alexein.langgraph`, extra `[langgraph]`         | `@alexein/sdk/langgraph` (peer deps)                                  |
 | OpenAI Agents SDK | `alexein.openai_agents`, extra `[openai-agents]` | `@alexein/sdk/openai-agents` (peer deps)                              |
 | CrewAI            | `alexein.crewai`, extra `[crewai]`               | -                                                                     |
+| Google ADK        | `alexein.google_adk`, extra `[google-adk]`       | -                                                                     |
 | Model clients     | `alexein.wrap` (no extra: duck-typed)            | `@alexein/sdk/wrap` (no dependency)                                   |
 | AI SDK            | -                                                | `@alexein/sdk/ai-sdk` (`@ai-sdk/provider` 4 types, optional peer)     |
 | Scaffolding CLI   | `alexein-cli` (`uvx alexein-cli init langgraph`) | `@alexein/cli` (`npx @alexein/cli init langgraph`)                    |
@@ -244,6 +245,19 @@ as optional peer dependencies): `new AlexeinMemory()`, `MemoryAnnotation` for st
 Ported from the CLI's templates (`integrations/cli-*/templates/*/memory.*.tmpl` at the commit that
 brought them in), keeping their behaviour, onto the v2 surface, as importable modules with the same
 `AlexeinMemory`-style entry point and module-level defaults.
+
+### `alexein.google_adk`
+
+ADK's own extension point: `AlexeinMemoryService(BaseMemoryService)`, given to the `Runner` as
+`memory_service`, so ADK's `load_memory` / `preload_memory` tools and a callback's
+`search_memory` / `add_session_to_memory` / `add_memory` / `delete_memory` reach the app user's
+memory. The user is the session's `user_id`, set by the developer's `run_async`; `app_name` is
+not used. `search_memory` answers `MemoryEntry`s (notes first, then each memory that fits
+`max_chars`, its ref as `id`, its date as `timestamp`); saving a session sends each user message
+and each final agent reply (author: the agent's name) under a stable hash of session|event id,
+with the event's time as `at`, and only what that service has not sent before. The same object
+gives `recall` (`before_model_callback`: once a turn, per invocation, into the instructions),
+`remember` (`after_agent_callback`) and `tools(write)` as ADK `FunctionTool`s.
 
 ### `alexein.wrap` / `@alexein/sdk/wrap`, `@alexein/sdk/ai-sdk`: automatic memory
 

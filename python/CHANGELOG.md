@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `alexein.google_adk` (`pip install "alexein[google-adk]"`, `google-adk` 1.26 or newer): `AlexeinMemoryService`, ADK's
+  own memory service, kept in Alexein. Given to a `Runner` as `memory_service`, ADK's `load_memory` and
+  `preload_memory` tools and a callback's `search_memory`, `add_session_to_memory`, `add_memory` and
+  `delete_memory` reach the app user the session runs for. `recall` as a `before_model_callback` searches once a
+  turn and adds what it finds to the instructions, `remember` as an `after_agent_callback` saves what is new in
+  the session, and `tools(write=False)` gives `memory_search`, `memory_open` and `memory_add`.
+
 ## 0.3.8 - 2026-12-07
 
 - Python 3.11 or newer. Python 3.10 reached its end of life in October 2026, and the fixed releases of
