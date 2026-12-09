@@ -88,6 +88,9 @@ const SKIPPED = new Set([
 const PACKAGES: Record<string, string> = {
   langgraph: "@langchain/langgraph",
   "openai-agents": "@openai/agents",
+  langchain: "langchain",
+  mastra: "@mastra/core",
+  "ai-sdk": "ai",
 };
 const SOURCE = /\.(?:[cm]?[jt]sx?)$/;
 
@@ -140,18 +143,32 @@ export function uses(root: string, framework: string): boolean {
   return false;
 }
 
-const FROM_AGENTS = importOf(PACKAGES["openai-agents"]!);
-const BUILDS_AGENT = /\bnew\s+Agent\s*[<(]|\bAgent\.create\s*[<(]/;
+/** What builds each framework's agent - the code memory is wired in beside - and its name. */
+const BUILDS: Record<string, RegExp> = {
+  "openai-agents": /\bnew\s+Agent\s*[<(]|\bAgent\.create\s*[<(]/,
+  langchain: /\bcreateAgent\s*[<(]/,
+  mastra: /\bnew\s+Agent\s*[<(]/,
+  "ai-sdk":
+    /\b(?:generateText|streamText|generateObject|streamObject)\s*[<(]|\bnew\s+ToolLoopAgent\s*[<(]/,
+};
+export const BUILT: Record<string, string> = {
+  "openai-agents": "an Agent",
+  langchain: "an agent with createAgent",
+  mastra: "an Agent",
+  "ai-sdk": "a call to generateText or streamText",
+};
 
 /**
- * The directories of the project's files that import the OpenAI Agents SDK and build an `Agent`,
- * in order. A memory file this CLI wrote is not one, though its comment shows a `new Agent(...)`.
+ * The directories of the project's files that import the framework and build its agent, in order.
+ * A memory file this CLI wrote is not one, though its comment shows a `new Agent(...)`.
  */
-export function agentDirs(root: string): string[] {
+export function agentDirs(root: string, framework = "openai-agents"): string[] {
+  const imports = importOf(PACKAGES[framework]!);
+  const builds = BUILDS[framework]!;
   const found = new Set<string>();
   for (const [path, text] of texts(root)) {
     if (GENERATED.test(text.slice(0, 2000))) continue;
-    if (FROM_AGENTS.test(text) && BUILDS_AGENT.test(text)) found.add(dirname(path));
+    if (imports.test(text) && builds.test(text)) found.add(dirname(path));
   }
   return [...found].sort();
 }

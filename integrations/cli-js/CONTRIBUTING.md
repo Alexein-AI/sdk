@@ -8,9 +8,10 @@ The CLI depends on `@alexein/sdk` from this repository, `file:../../typescript`,
 (cd ../../typescript && npm ci && npm run build)
 npm ci               # .npmrc's install-links copies ../../typescript in, as npm would install it
 npm run check        # types, formatting, and the tests: the CLI, and every file it writes run as
-                     # written - through @alexein/sdk - inside real LangGraph.js graphs and the
-                     # OpenAI Agents SDK's runner (with a scripted model), type-checked and
-                     # formatted as written
+                     # written - through @alexein/sdk - inside real LangGraph.js graphs, LangChain's
+                     # createAgent, Mastra agents, the AI SDK and the OpenAI Agents SDK's runner
+                     # (with scripted models), type-checked and formatted as written. Mastra and
+                     # the AI SDK need Node 22: on Node 20 their runs are skipped
 npm run build        # dist/bin.js
 node dist/bin.js init langgraph --sdk /path/to/alexein-sdk-0.3.0.tgz
 ```
