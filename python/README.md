@@ -7,7 +7,8 @@ pip install alexein
 ```
 
 Python 3.11 or newer. One dependency: `httpx`. The framework integrations are extras:
-`alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`, `alexein[agno]`.
+`alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`, `alexein[agno]`,
+`alexein[strands]`.
 
 ## Quickstart
 
@@ -341,6 +342,27 @@ is read comes from the run's `user_id` (or `Agent(user_id=...)`), or `AlexeinMem
 the model; a run with neither ends with an error saying how to pass it. For `arun`, use `memory.arecall` and
 `memory.aremember`; the toolkit runs under both. `AlexeinTools(memory)` is the toolkit on its own, and takes
 Agno's toolkit options, such as `requires_confirmation_tools=["memory_add"]`.
+
+## Strands Agents
+
+```bash
+pip install "alexein[strands]"
+```
+
+```python
+from alexein.strands import AlexeinHooks
+
+memory = AlexeinHooks(user_id="dana")  # or AlexeinHooks(client, session_id=..., strict=False)
+agent = Agent(model=..., hooks=[memory], tools=memory.tools())  # tools(write=True): memory_add
+agent("Where do I live?")
+```
+
+Before each invocation, what memory holds for the user's message is added to the system prompt of every model
+call in it, so it never lands in the conversation; after it, the user's message and the answer are saved under
+the agent's name, in the agent's session (or `session_id`). Whose memory is read is `AlexeinHooks(user_id=...)`,
+else `user_id` in the invocation's state (`agent("...", invocation_state={"user_id": ...})`) or the agent's
+(`Agent(state={"user_id": ...})`), never the model's; an invocation with none raises a `ValueError` saying how to
+pass it. It works under `agent(...)`, `invoke_async` and `stream_async`.
 
 ## CrewAI
 

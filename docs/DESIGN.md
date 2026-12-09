@@ -21,6 +21,7 @@ own behaviour wins, then the docs, then this file - and this file is fixed.
 | OpenAI Agents SDK | `alexein.openai_agents`, extra `[openai-agents]` | `@alexein/sdk/openai-agents` (peer deps)                              |
 | CrewAI            | `alexein.crewai`, extra `[crewai]`               | -                                                                     |
 | Agno              | `alexein.agno`, extra `[agno]`                   | -                                                                     |
+| Strands Agents    | `alexein.strands`, extra `[strands]`             | -                                                                     |
 | Model clients     | `alexein.wrap` (no extra: duck-typed)            | `@alexein/sdk/wrap` (no dependency)                                   |
 | AI SDK            | -                                                | `@alexein/sdk/ai-sdk` (`@ai-sdk/provider` 4 types, optional peer)     |
 | Scaffolding CLI   | `alexein-cli` (`uvx alexein-cli init langgraph`) | `@alexein/cli` (`npx @alexein/cli init langgraph`)                    |

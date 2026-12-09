@@ -27,6 +27,7 @@ langgraph = ["langgraph>=1.2", "langchain>=1"]
 openai-agents = ["openai-agents>=0.24"]
 crewai = ["crewai>=1.15,<1.16"]
 agno = ["agno>=3"]
+strands = ["strands-agents>=1.62"]
 
 [project.urls]
 Homepage = "https://alexein.ai"
@@ -48,6 +49,7 @@ dev = [
 crewai = ["crewai>=1.15,<1.16"]
 openai-agents = ["openai-agents>=0.24"]
 agno = ["agno>=3"]
+strands = ["strands-agents>=1.62"]
 
 [tool.uv]
 default-groups = ["dev", "crewai"]
