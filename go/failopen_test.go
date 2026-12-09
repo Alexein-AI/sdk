@@ -1,6 +1,7 @@
 package alexein
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -26,6 +27,18 @@ func TestFailingOpenRidesOutAnOutageOfSearchAndAdd(t *testing.T) {
 			!strings.Contains(said, "so add for dana was skipped") {
 			t.Fatalf("logged %s", said)
 		}
+	}
+}
+
+func TestFailingOpenReturnsTheCallersOwnCancel(t *testing.T) {
+	user, _ := dana(t, func(sent) reply { return refuse(503, nil) }, WithFailOpen(true))
+	ctx, cancel := context.WithCancel(bg)
+	cancel()
+	if _, err := user.Search(ctx, "q", nil); !errors.Is(err, context.Canceled) {
+		t.Fatalf("search: %v", err)
+	}
+	if _, err := user.Add(ctx, "x", nil); !errors.Is(err, context.Canceled) {
+		t.Fatalf("add: %v", err)
 	}
 }
 

@@ -240,7 +240,7 @@ Memory being down should cost a reply its memory, not the reply. With `alexein.W
 memory unreachable, timing out, or answering 429 or 5xx after its retries - does not fail `Search` or `Add`:
 `Search` answers an empty result with `Failed` set, `Add` saves nothing and answers `Failed`, and each logs one
 warning on the logger. Every other method still returns its error, and so does every other error: a wrong key or
-request, or a `*QuotaExceededError`. Pair it with a short `WithTimeout` where a reply cannot wait.
+request, a `*QuotaExceededError`, or a call whose context you cancelled (`errors.Is(err, context.Canceled)`). Pair it with a short `WithTimeout` where a reply cannot wait.
 
 ## License
 

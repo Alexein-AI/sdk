@@ -30,10 +30,12 @@ func call[T any](ctx context.Context, u *User, r request, parse func(json.RawMes
 }
 
 // rideOut is nil when this client fails open and err is an outage: then it logs it, and the
-// caller answers empty. Memory being down costs a reply its memory, not the reply.
+// caller answers empty. Memory being down costs a reply its memory, not the reply. A call the
+// caller cancelled is not an outage: its error comes back, so the caller sees its own cancel.
 func (u *User) rideOut(err error, what string) error {
 	var failure *AlexeinError
-	if !u.client.FailOpen || !errors.As(err, &failure) || !failure.Outage() {
+	if !u.client.FailOpen || errors.Is(err, context.Canceled) || !errors.As(err, &failure) ||
+		!failure.Outage() {
 		return err
 	}
 	u.client.logger.Warn("Alexein is unavailable, so "+what+" for "+u.ID+" was skipped: "+err.Error(),
