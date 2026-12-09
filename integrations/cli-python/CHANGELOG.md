@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 - 2026-12-10
 
 - `connect` adds Alexein to ten more agents, as `@alexein/cli connect` does, each signed in
   through its own browser sign-in, or with `--key` sent as a header:
