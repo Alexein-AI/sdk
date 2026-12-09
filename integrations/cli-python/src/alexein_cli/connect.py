@@ -95,21 +95,50 @@ class LocalHost:
     def run(self, command: str, args: Sequence[str]) -> Ran:
         try:
             done = subprocess.run(
-                [shutil.which(command) or command, *args],
+                _spawned(command, args),
                 capture_output=True,
                 text=True,
                 timeout=120,
                 check=False,
             )
-        except (OSError, subprocess.TimeoutExpired) as error:
+        except (OSError, ValueError, subprocess.TimeoutExpired) as error:
             return Ran(1, str(error))
         return Ran(done.returncode, f"{done.stdout or ''}{done.stderr or ''}")
 
     def attach(self, command: str, args: Sequence[str]) -> int:
         try:
-            return subprocess.run([shutil.which(command) or command, *args], check=False).returncode
-        except OSError:
+            return subprocess.run(_spawned(command, args), check=False).returncode
+        except (OSError, ValueError):
             return 1
+
+
+def _spawned(command: str, args: Sequence[str]) -> str | list[str]:
+    """A command as it is spawned here, by its path on PATH."""
+    file = shutil.which(command) or command
+    if sys.platform != "win32":
+        return [file, *args]
+    return windows_command(file, args, os.environ.get("COMSPEC", "cmd.exe"))
+
+
+def windows_command(file: str, args: Sequence[str], comspec: str = "cmd.exe") -> str | list[str]:
+    """How Windows runs `file` with `args`: an `.exe` as it is, each argument quoted as
+    `subprocess` quotes it; a `.cmd` or `.bat` (npm's shims) through cmd.exe, as one line, each
+    argument in double quotes, a quote in it doubled and `%` kept from expanding, so a header or
+    a JSON argument arrives whole - as `@alexein/cli` does, after cross-spawn and Rust."""
+    if not re.search(r"\.(cmd|bat)$", file, re.IGNORECASE):
+        return [file, *args]
+
+    def plain(text: str) -> str:
+        if re.search(r"[\r\n]", text):
+            raise ValueError("a command for cmd.exe cannot hold a line break")
+        return text.replace("%", "%%cd:~,%")
+
+    def quoted(arg: str) -> str:
+        doubled = re.sub(r'(\\*)"', r'\1\1""', arg)
+        return plain('"' + re.sub(r"(\\+)$", r"\1\1", doubled) + '"')
+
+    line = " ".join([f'"{plain(file)}"', *(quoted(a) for a in args)])
+    return f'{comspec} /d /e:on /v:off /s /c "{line}"'
 
 
 @dataclass(frozen=True)
@@ -164,7 +193,8 @@ class Client:
     file: Callable[[Host], Path] | None = None
     # Other ids `--only` takes for it: an older one, kept working.
     aliases: tuple[str, ...] = ()
-    # Files put in place, or taken out, before `plan` or `write` runs; what it changed.
+    # Files put in place, or taken out, before `plan` runs, or after `write` has edited the
+    # settings (Muse Code's skill); what it changed.
     install: Callable[[Host, ConnectOptions], Path | None] | None = None
     # What `install` would change, for `--dry-run` to say; None for nothing.
     installs: Callable[[Host, ConnectOptions], str | None] | None = None
@@ -199,7 +229,7 @@ def read_settings(path: Path) -> dict[str, Any] | None:
     if not path.exists():
         return {}
     try:
-        parsed: object = json.loads(path.read_text())
+        parsed: object = json.loads(_read(path))
     except (OSError, ValueError):
         return None
     return parsed if isinstance(parsed, dict) else None  # pyright: ignore[reportUnknownVariableType]
@@ -215,18 +245,38 @@ def has_server(path: Path, field: str) -> bool:
     return any(mentions(name) for name in servers(path, field))
 
 
-def _save(path: Path, settings: dict[str, Any]) -> None:
-    path.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n")
+def _read(path: Path) -> str:
+    """A settings file's text, as UTF-8, its line endings as they are."""
+    with path.open(encoding="utf-8", newline="") as file:
+        return file.read()
+
+
+def _write(path: Path, text: str, mode: int = 0o644) -> None:
+    """`text` written to `path`, as UTF-8 with the line endings it holds; a file it makes gets
+    `mode`, and one that is there keeps its own."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0)
+    descriptor = os.open(path, flags, mode)
+    with open(descriptor, "w", encoding="utf-8", newline="") as file:
+        file.write(text)
+
+
+def _mode(o: ConnectOptions) -> int:
+    """A file `connect` makes that holds a key is readable by its owner alone."""
+    return 0o600 if o.key else 0o644
+
+
+def _save(path: Path, settings: dict[str, Any], mode: int = 0o644) -> None:
+    _write(path, json.dumps(settings, indent=2, ensure_ascii=False) + "\n", mode)
 
 
 def keep_copy(path: Path) -> None:
-    """A copy of a settings file kept beside it before it is changed: the first one, which holds
-    the file as the person had it, is never replaced by a later run's."""
+    """A copy of a settings file kept beside it before it is changed, with its mode: the first
+    one, which holds the file as the person had it, is never replaced by a later run's."""
     if not Path(f"{path}.bak").exists():
-        shutil.copyfile(path, f"{path}.bak")
+        shutil.copy(path, f"{path}.bak")
 
 
-def merge_server(path: Path, field: str, entry: dict[str, Any]) -> Path:
+def merge_server(path: Path, field: str, entry: dict[str, Any], o: ConnectOptions) -> Path:
     """`entry` set as `NAME` under `field`, the rest of the file as it was, and a copy kept."""
     settings = read_settings(path)
     if settings is None:
@@ -236,7 +286,7 @@ def merge_server(path: Path, field: str, entry: dict[str, Any]) -> Path:
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
     settings[field] = {**servers(path, field), NAME: entry}
-    _save(path, settings)
+    _save(path, settings, _mode(o))
     return path
 
 
@@ -396,27 +446,11 @@ def opencode_settings(host: Host) -> Path:
 
 
 def _drop_opencode_server(host: Host) -> Path | None:
-    """The `alexein` server taken out of OpenCode's settings, in its version 2 place
-    (`mcp.servers`) or its version 1 one (`mcp`), with a copy kept; None when it has none by
-    that name."""
+    """The `alexein` server taken out of OpenCode's settings, which may hold comments, in its
+    version 2 place (`mcp.servers`) or its version 1 one (`mcp`), with a copy kept; None when it
+    has none by that name."""
     path = opencode_settings(host)
-    if not path.exists():
-        return None
-    settings = read_settings(path)
-    if settings is None:
-        raise ValueError(f"{path} is not plain JSON; take alexein out by hand")
-    found = settings.get("mcp")
-    mcp: dict[str, Any] = dict(found) if isinstance(found, dict) else {}  # pyright: ignore[reportUnknownArgumentType]
-    within = mcp.get("servers")
-    nested: dict[str, Any] = dict(within) if isinstance(within, dict) else {}  # pyright: ignore[reportUnknownArgumentType]
-    if NAME not in nested and NAME not in mcp:
-        return None
-    keep_copy(path)
-    if NAME in nested:
-        mcp["servers"] = {name: entry for name, entry in nested.items() if name != NAME}
-    settings["mcp"] = {name: entry for name, entry in mcp.items() if name != NAME}
-    _save(path, settings)
-    return path
+    return drop_commented(path, ["mcp", "servers"]) or drop_commented(path, ["mcp"])
 
 
 def _opencode_server(o: ConnectOptions) -> Plan:
@@ -439,7 +473,9 @@ def _opencode_plan(_host: Host, o: ConnectOptions) -> Plan:
 def _opencode_install(host: Host, o: ConnectOptions) -> Path | None:
     """The server an earlier `connect` added goes first: the plugin brings its own, which signs
     in with its hooks. If the plugin does not install, the fallback adds the server again."""
-    return _drop_opencode_server(host) if _with_plugin(o) else None
+    if _with_plugin(o) and _opencode_has_server(host):
+        return _drop_opencode_server(host)
+    return None
 
 
 def _opencode_installs(host: Host, o: ConnectOptions) -> str | None:
@@ -513,11 +549,11 @@ def place_skill(host: Host, _o: ConnectOptions | None = None) -> Path:
     target = skill_path(host)
     shipped = skill_text()
     if target.exists():
-        kept = target.read_text()
+        kept = target.read_text("utf-8")
         if kept == shipped or not _ours_skill(kept):
             return target
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(shipped)
+    target.write_text(shipped, "utf-8")
     return target
 
 
@@ -529,7 +565,7 @@ def drop_skill(host: Host, but: str) -> Path | None:
         others = NAME in commented_servers(muse_settings(host), ["mcp_servers"])
     else:
         others = mentions(host.run("codex", ["mcp", "list"]).out) if host.has("codex") else False
-    if others or not target.exists() or not _ours_skill(target.read_text()):
+    if others or not target.exists() or not _ours_skill(target.read_text("utf-8")):
         return None
     shutil.rmtree(target.parent, ignore_errors=True)
     return target.parent
@@ -544,11 +580,10 @@ OPENCLAW_PLUGIN = "npm:@alexein/openclaw"
 
 def _opencode_has_server(host: Host) -> bool:
     """Whether OpenCode's settings hold the `alexein` server, in its version 2 or 1 place."""
-    mcp = (read_settings(opencode_settings(host)) or {}).get("mcp")
-    if not isinstance(mcp, dict):
-        return False
-    nested = mcp.get("servers")  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
-    return NAME in mcp or (isinstance(nested, dict) and NAME in nested)
+    path = opencode_settings(host)
+    return NAME in commented_servers(path, ["mcp", "servers"]) or NAME in commented_servers(
+        path, ["mcp"]
+    )
 
 
 def _opencode_plugged(host: Host) -> bool:
@@ -573,7 +608,7 @@ def read_commented(path: Path) -> dict[str, Any] | None:
     if not path.exists():
         return {}
     try:
-        parsed = read_jsonc(path.read_text())
+        parsed = read_jsonc(_read(path))
     except (OSError, ValueError):
         return None
     return parsed if isinstance(parsed, dict) else None  # pyright: ignore[reportUnknownVariableType]
@@ -591,10 +626,10 @@ def has_commented(path: Path, field: Sequence[str]) -> bool:
     return any(mentions(name) for name in commented_servers(path, field))
 
 
-def edit_commented(path: Path, edit: Callable[[str], str | None]) -> Path | None:
+def edit_commented(path: Path, edit: Callable[[str], str | None], mode: int = 0o644) -> Path | None:
     """A settings file changed by `edit`, in its text, so its comments and layout stay; a copy
     kept. None when `edit` had nothing to change."""
-    text = path.read_text() if path.exists() else ""
+    text = _read(path) if path.exists() else ""
     try:
         changed = edit(text)
     except ValueError as error:
@@ -606,13 +641,15 @@ def edit_commented(path: Path, edit: Callable[[str], str | None]) -> Path | None
             keep_copy(path)
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(changed)
+        _write(path, changed, mode)
     return path
 
 
-def set_commented(path: Path, field: Sequence[str], entry: dict[str, Any]) -> Path:
+def set_commented(
+    path: Path, field: Sequence[str], entry: dict[str, Any], o: ConnectOptions
+) -> Path:
     """`entry` set as `NAME` under `field`, everything else in the file as it was, and a copy."""
-    done = edit_commented(path, lambda text: set_in(text, [*field, NAME], entry))
+    done = edit_commented(path, lambda text: set_in(text, [*field, NAME], entry), _mode(o))
     assert done is not None
     return done
 
@@ -688,20 +725,19 @@ def _grok_server(o: ConnectOptions) -> Plan:
 
 def _grok_plan(host: Host, o: ConnectOptions) -> Plan:
     """A server `connect` added before goes first: the plugin brings its own, by the same name. An
-    installed plugin is updated: Grok refuses to install it twice."""
+    installed plugin is updated, with no fallback: Grok refuses to install it twice, and a failed
+    update leaves it in place. The install asks to trust the plugin's hooks, which `--trust`
+    answers, so it runs where nobody is there to answer; the line it adds says so."""
     if not _with_plugin(o):
         return _grok_server(o)
     if mentions(host.run("grok", ["plugin", "list"]).out):
-        return Plan(
-            "the Alexein AI plugin",
-            [("grok", ["plugin", "update", NAME])],
-            fallback=_grok_server(o),
-        )
+        return Plan("the Alexein AI plugin, updated", [("grok", ["plugin", "update", NAME])])
     steps: list[Step] = []
     if mentions(host.run("grok", ["mcp", "list"]).out):
         steps.append(("grok", ["mcp", "remove", NAME]))
     steps.append(("grok", ["plugin", "install", "--trust", GROK_PLUGIN]))
-    return Plan("the Alexein AI plugin", steps, fallback=_grok_server(o))
+    how = "the Alexein AI plugin, its hooks trusted with --trust"
+    return Plan(how, steps, fallback=_grok_server(o))
 
 
 def _grok_removal(host: Host) -> Plan:
@@ -749,9 +785,15 @@ def _muse_write(host: Host, o: ConnectOptions) -> Path:
             return added
         return set_in(added, ["schema_version"], 1)
 
-    done = edit_commented(muse_settings(host), edit)
+    done = edit_commented(muse_settings(host), edit, _mode(o))
     assert done is not None
     return done
+
+
+def _kilo_entry(o: ConnectOptions) -> dict[str, Any]:
+    """With a key, Kilo's own sign-in off: it starts one for a server that offers it."""
+    keyed = {"oauth": False, **_keyed(o)} if o.key else {}
+    return {"type": "remote", "url": URL, "enabled": True, **keyed}
 
 
 def _droid_plan(_host: Host, o: ConnectOptions) -> Plan:
@@ -787,7 +829,7 @@ CLIENTS: list[Client] = [
         found=lambda host: host.has("cursor") or (host.home / ".cursor").exists(),
         present=lambda host: has_server(cursor_settings(host), "mcpServers"),
         plan=lambda _host, _o: None,
-        write=lambda host, o: merge_server(cursor_settings(host), "mcpServers", _entry(o)),
+        write=lambda host, o: merge_server(cursor_settings(host), "mcpServers", _entry(o), o),
         file=cursor_settings,
         # Grok Build's desktop app, as Cursor is now: its servers are managed from Customize.
         sign_in="open Customize in the sidebar and sign in to alexein there",
@@ -859,7 +901,7 @@ CLIENTS: list[Client] = [
         present=lambda host: has_server(devin_settings(host), "mcpServers"),
         plan=_devin_plan,
         write=lambda host, o: merge_server(
-            devin_settings(host), "mcpServers", _entry(o, transport="http")
+            devin_settings(host), "mcpServers", _entry(o, transport="http"), o
         ),
         file=devin_settings,
         sign_in="open Customize › MCPs and select Authenticate on alexein",  # noqa: RUF001
@@ -937,7 +979,7 @@ CLIENTS: list[Client] = [
         ),
         plan=_kiro_plan,
         write=lambda host, o: set_commented(
-            kiro_settings(host), ["mcpServers"], {"url": URL, **_keyed(o)}
+            kiro_settings(host), ["mcpServers"], {"url": URL, **_keyed(o)}, o
         ),
         file=kiro_settings,
         sign_in="start kiro-cli chat or open Kiro: it opens alexein's sign-in in your browser",
@@ -952,7 +994,7 @@ CLIENTS: list[Client] = [
         present=lambda host: has_commented(zed_settings(host), ["context_servers"]),
         plan=lambda _host, _o: None,
         write=lambda host, o: set_commented(
-            zed_settings(host), ["context_servers"], {"url": URL, **_keyed(o)}
+            zed_settings(host), ["context_servers"], {"url": URL, **_keyed(o)}, o
         ),
         file=zed_settings,
         sign_in="open Zed's agent panel: Zed asks you to sign in to alexein",
@@ -992,7 +1034,7 @@ CLIENTS: list[Client] = [
         present=lambda host: has_commented(amp_settings(host), ["amp.mcpServers"]),
         plan=lambda _host, _o: None,
         write=lambda host, o: set_commented(
-            amp_settings(host), ["amp.mcpServers"], {"url": URL, **_keyed(o)}
+            amp_settings(host), ["amp.mcpServers"], {"url": URL, **_keyed(o)}, o
         ),
         file=amp_settings,
         sign_in="start amp: it opens alexein's sign-in in your browser",
@@ -1015,11 +1057,7 @@ CLIENTS: list[Client] = [
         found=lambda host: host.has("kilo") or (_config_home(host) / "kilo").exists(),
         present=lambda host: has_commented(kilo_settings(host), ["mcp"]),
         plan=lambda _host, _o: None,
-        write=lambda host, o: set_commented(
-            kilo_settings(host),
-            ["mcp"],
-            {"type": "remote", "url": URL, **_keyed(o), "enabled": True},
-        ),
+        write=lambda host, o: set_commented(kilo_settings(host), ["mcp"], _kilo_entry(o), o),
         file=kilo_settings,
         sign_in="start Kilo: it starts alexein's sign-in when it connects",
         unwrite=lambda host: drop_commented(kilo_settings(host), ["mcp"]),
@@ -1032,7 +1070,7 @@ CLIENTS: list[Client] = [
         present=lambda host: has_commented(junie_settings(host), ["mcpServers"]),
         plan=lambda _host, _o: None,
         write=lambda host, o: set_commented(
-            junie_settings(host), ["mcpServers"], {"url": URL, **_keyed(o)}
+            junie_settings(host), ["mcpServers"], {"url": URL, **_keyed(o)}, o
         ),
         file=junie_settings,
         sign_in="run /mcp in Junie, select alexein and choose Authorize",
@@ -1048,6 +1086,7 @@ CLIENTS: list[Client] = [
         ),
         plan=_qwen_plan,
         sign_in="open /mcp in Qwen Code and sign in to alexein",
+        file=qwen_settings,
         # `qwen mcp remove` documents no scope: the user settings `plan` writes are edited instead.
         unwrite=lambda host: drop_commented(qwen_settings(host), ["mcpServers"]),
     ),
@@ -1130,7 +1169,8 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
             # A marketplace already added is fine: the install after it is what matters.
             already = "marketplace" in args and re.search("already", done.out, re.I)
             if done.code != 0 and not already:
-                raise RuntimeError(_last_line(done.out) or f"{command} {args[0]} failed")
+                failed_with = masked(_last_line(done.out), o.key)
+                raise RuntimeError(failed_with or f"{command} {args[0]} failed")
 
     def shown_plan(plan: Plan) -> str:
         return " && ".join(shown(cmd, args, o.key) for cmd, args in plan.steps)
@@ -1146,25 +1186,26 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
             console.step("skipped", f"{c.name}: a key goes in its settings by hand - see {DOCS}")
             continue
         if o.dry_run:
-            how = (
-                shown_plan(plan)
-                if plan
-                else f"an alexein entry in {_where(c, host)}"
-                if c.file
-                else "an entry in its settings"
-            )
-            first = c.installs(host, o) if c.installs else None
-            if first:
-                how = f"{first}, then {how}"
-            if plan and plan.fallback:
-                how = f"{how}; if that fails, {shown_plan(plan.fallback)}"
+            also = c.installs(host, o) if c.installs else None
+            if plan:
+                how = f"{also}, then {shown_plan(plan)}" if also else shown_plan(plan)
+                if plan.fallback:
+                    how = f"{how}; if that fails, {shown_plan(plan.fallback)}"
+            else:
+                how = (
+                    f"an alexein entry in {_where(c, host)}"
+                    if c.file
+                    else "an entry in its settings"
+                )
+                if also:
+                    how = f"{how}, then {also}"
             console.step("would", f"add {c.name}, with {how}")
             continue
         added = o
         try:
-            if c.install:
-                c.install(host, o)
             if plan:
+                if c.install:
+                    c.install(host, o)
                 try:
                     steps(plan)
                     how = plan.how
@@ -1178,6 +1219,8 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
             else:
                 assert c.write is not None
                 how = str(c.write(host, o)).replace(str(host.home), "~")
+                if c.install:
+                    c.install(host, o)
         except (OSError, ValueError, RuntimeError) as error:
             failed += 1
             console.step("failed", f"{c.name}: {error}")
@@ -1246,7 +1289,8 @@ def _remove(todo: list[Client], o: ConnectOptions, console: Console, host: Host)
                 for command, args in plan.steps:
                     done = host.run(command, args)
                     if done.code != 0:
-                        raise RuntimeError(_last_line(done.out) or f"{command} {args[0]} failed")
+                        failed_with = masked(_last_line(done.out), o.key)
+                        raise RuntimeError(failed_with or f"{command} {args[0]} failed")
                 how: str | None = plan.how
             else:
                 path = c.unwrite(host) if c.unwrite else None
@@ -1293,9 +1337,15 @@ def _last_line(out: str) -> str:
 _KEY = re.compile(r"(?:ax|tm)_(?=[A-Za-z0-9_-]{0,42}[A-Z0-9])[A-Za-z0-9_-]{43}")
 
 
+def masked(text: str, key: str | None) -> str:
+    """`text` with the key masked: to its prefix (`ax_***`, `tm_***`) when it has a key's shape,
+    else to `***`. What a command printed goes through it too: a tool may repeat its arguments."""
+    if not key:
+        return text
+    return text.replace(key, key[:3] + "***" if _KEY.fullmatch(key) else "***")
+
+
 def shown(command: str, args: Sequence[str], key: str | None = None) -> str:
-    """A command as it would be typed, with the key masked: to its prefix (`ax_***`, `tm_***`)
-    when it has a key's shape, else to `***`."""
-    mask = key[:3] + "***" if key and _KEY.fullmatch(key) else "***"
-    masked = [a.replace(key, mask) if key else a for a in args]
-    return " ".join([command, *(f"'{a}'" if re.search(r'[\s"{}]', a) else a for a in masked)])
+    """A command as it would be typed, with the key masked."""
+    typed = [masked(a, key) for a in args]
+    return " ".join([command, *(f"'{a}'" if re.search(r'[\s"{}]', a) else a for a in typed)])

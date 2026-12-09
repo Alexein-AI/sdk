@@ -243,39 +243,45 @@ It finds Claude Code, Cursor, VS Code, GitHub Copilot CLI, Codex, Gemini CLI, An
 Desktop, OpenCode, OpenClaw, Grok Build, Kiro, Zed, Cline, Muse Code, Amp, Factory Droid, Kilo Code,
 Junie and Qwen Code on this computer, says which have Alexein already, and asks before adding it to
 the rest. Each tool is told through its own command where it has one (`claude mcp add`, `code
---add-mcp`, `codex mcp add`, `opencode mcp add --global`, `openclaw mcp set`, `grok mcp add`,
-`kiro-cli mcp add`, `cline mcp add`, `droid mcp add`, `qwen mcp add`, ...), so it writes its own
-settings. The others get the `alexein` entry alone in their settings file, everything else kept,
+--add-mcp`, `codex mcp add`, `opencode mcp add --global`, `openclaw mcp set`, `kiro-cli mcp add`,
+`cline mcp add`, `droid mcp add`, `qwen mcp add`, ...), so it writes its own settings. The others get the `alexein` entry alone in their settings file, everything else kept,
 and a copy of the file beside it (`.bak`): Cursor's `~/.cursor/mcp.json`, Zed's
 `~/.config/zed/settings.json`, Muse Code's `~/.config/muse/settings.json`, Amp's
 `~/.config/amp/settings.json`, Kilo Code's `~/.config/kilo/kilo.jsonc`, Junie's
 `~/.junie/mcp/mcp.json`, and Devin Desktop's and Kiro's (`~/.kiro/settings/mcp.json`) when their CLI
 is not installed. A settings file with comments keeps them: only the `alexein` entry changes.
-Claude Code, Copilot CLI, Antigravity, OpenCode and OpenClaw get Alexein AI's plugin, which adds
-the same server and tells the agent when to search and save (OpenCode: `opencode plugin add
-@alexein/opencode`; OpenClaw: `openclaw plugins install npm:@alexein/openclaw`, which asks you to
-review its access to your conversations). A server `connect` added to OpenCode or OpenClaw before
-goes first, as the plugin brings its own; `connect --force --only opencode,openclaw` moves an
-earlier setup to the plugins. Where a plugin does not install, the tool gets the server alone
-instead, and `connect` says why. The plugins sign themselves in: for Claude Code, Copilot CLI and
-OpenCode, once, the next time the tool starts; in OpenClaw, send `/alexein sign-in` to your agent.
-Codex and Muse Code get the server and a skill that tells them how to use it, in
-`~/.agents/skills/alexein-memory/`; `npx @alexein/cli connect` also gives Codex Alexein's hooks,
-which need Node.js.
+Claude Code, Copilot CLI, Antigravity, OpenCode, OpenClaw and Grok Build get Alexein AI's plugin,
+which adds the same server and tells the agent when to search and save (OpenCode: `opencode plugin
+add @alexein/opencode`; OpenClaw: `openclaw plugins install npm:@alexein/openclaw`, which asks you
+to review its access to your conversations; Grok Build: `grok plugin install --trust
+Alexein-AI/claude-plugins#plugins/alexein`, where `--trust` approves the plugin's hooks for you,
+since Grok asks for that before it installs a plugin, and `connect` says so). A server `connect`
+added to OpenCode, OpenClaw or Grok Build before goes first, as the plugin brings its own; `connect
+--force --only opencode,openclaw,grok` moves an earlier setup to the plugins, and updates Grok
+Build's plugin where it is in already. Where a plugin does not install, the tool gets the server
+alone instead (`grok mcp add` for Grok Build), and `connect` says why. The plugins sign themselves
+in: for Claude Code, Copilot CLI, OpenCode and Grok Build, once, the next time the tool starts (or
+run `/alexein:sign-in` in Grok Build); in OpenClaw, send `/alexein sign-in` to your agent. Codex
+and Muse Code get the server and a skill that tells them how to use it, in
+`~/.agents/skills/alexein-memory/` (Muse Code's once its settings are edited); `npx @alexein/cli
+connect` also gives Codex Alexein's hooks, which need Node.js.
 
 Then you sign in to Alexein from each tool, and keep **Read and save** so it can save: `connect`
 says where, and starts the sign-in itself where a tool can from the terminal (Codex, Muse Code,
 Factory Droid, and the servers added with `--no-plugin` to Claude Code, OpenCode and OpenClaw).
-No key is written anywhere. claude.ai, Claude Desktop and ChatGPT are added from the app: see the
-[docs](https://docs.alexein.ai/mcp).
+No key is written anywhere. With `--key`, a settings file `connect` makes is readable by you alone,
+a failed command's output is shown with the key masked, and Kilo Code's entry turns its own
+sign-in off (`"oauth": false`). claude.ai, Claude Desktop and ChatGPT are added from the app: see
+the [docs](https://docs.alexein.ai/mcp).
 
 `connect --remove` takes out what `connect` added, through each tool's own command and at the scope
 it was added at (`claude plugin uninstall`, `claude mcp remove --scope user`, `copilot plugin
 uninstall`, `codex mcp remove`, `gemini mcp remove --scope user`, `agy plugin uninstall`, `devin mcp
-remove -s user`, `openclaw mcp unset`, `opencode plugin remove`, `openclaw plugins uninstall`, `grok mcp remove`, `kiro-cli mcp remove --scope global`,
-`cline mcp remove`, `droid mcp remove`), and by taking the `alexein` entry out of the files it
-edited and out of VS Code's, Qwen Code's and OpenCode's (OpenCode has no command for it; a `.jsonc`
-file is left, with a line saying so), with a `.bak` copy kept. It leaves a server named anything but `alexein`, and a server added to Antigravity without
+remove -s user`, `openclaw mcp unset`, `opencode plugin remove`, `openclaw plugins uninstall`, `grok
+plugin uninstall`, `grok mcp remove`, `kiro-cli mcp remove --scope global`, `cline mcp remove`,
+`droid mcp remove`), and by taking the `alexein` entry out of the files it edited and out of VS
+Code's, Qwen Code's and OpenCode's (OpenCode has no command for it), with the object it was in
+where nothing else is left in that, and a `.bak` copy kept. It leaves a server named anything but `alexein`, and a server added to Antigravity without
 its plugin, and says to take those out in the tool's own settings. Your memory is untouched, and so
 is each tool's sign-in: disconnect a tool in My memory to end that too.
 

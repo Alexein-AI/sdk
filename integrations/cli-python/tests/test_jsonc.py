@@ -49,10 +49,39 @@ def test_replaces_a_member_that_is_there_and_leaves_the_rest() -> None:
 
 
 def test_takes_out_the_last_and_the_only_member_and_nothing_that_is_not_there() -> None:
-    assert read_jsonc(drop_in('{ "a": 1, "alexein": 2 }', ["alexein"]) or "") == {"a": 1}
-    assert read_jsonc(drop_in('{ "s": { "alexein": 2 } }', ["s", "alexein"]) or "") == {"s": {}}
+    assert drop_in('{ "a": 1, "alexein": 2 }', ["alexein"]) == '{ "a": 1 }'
+    assert drop_in('{ "s": { "alexein": 2 } }', ["s", "alexein"]) == "{ }"
+    assert drop_in('{ "s": { /* mine */ "alexein": 2 } }', ["s", "alexein"]) == (
+        '{ "s": { /* mine */ } }'
+    )
     assert drop_in('{ "a": 1 }', ["alexein"]) is None
     assert drop_in('{ "s": 1 }', ["s", "alexein"]) is None
+
+
+def test_keeps_a_comment_on_the_line_before_the_last_member() -> None:
+    text = (
+        '{\n  "mcpServers": {\n    "other": {}, // keep me\n    "alexein": {"url": "u"}\n  }\n}\n'
+    )
+    assert drop_in(text, ["mcpServers", "alexein"]) == (
+        '{\n  "mcpServers": {\n    "other": {} // keep me\n  }\n}\n'
+    )
+    text = '{\n  // first\n  "alexein": {},\n  // second\n  "b": 2\n}'
+    assert drop_in(text, ["alexein"]) == '{\n  // first\n  // second\n  "b": 2\n}'
+
+
+def test_keeps_a_byte_order_mark_line_endings_a_one_line_file_and_comments_alone() -> None:
+    assert set_in('\ufeff{\n  "a": 1\n}\n', ["b"], 2) == '\ufeff{\n  "b": 2,\n  "a": 1\n}\n'
+    assert set_in('{\r\n  "a": 1\r\n}\r\n', ["s", "alexein"], ENTRY) == (
+        '{\r\n  "s": {\r\n    "alexein": {\r\n      "url": "https://api.test/mcp"\r\n'
+        '    }\r\n  },\r\n  "a": 1\r\n}\r\n'
+    )
+    assert set_in('{"a":1}', ["s", "alexein"], ENTRY) == (
+        '{"s":{"alexein":{"url":"https://api.test/mcp"}},"a":1}'
+    )
+    assert set_in("// mine\n", ["a"], 1) == '// mine\n{\n  "a": 1\n}\n'
+    assert drop_in('{\r\n  "alexein": 1,\r\n  "a": 2\r\n}', ["alexein"]) == '{\r\n  "a": 2\r\n}'
+    with pytest.raises(ValueError):
+        read_jsonc("\x0b{}")
 
 
 def test_refuses_what_is_not_an_object_to_put_the_member_in() -> None:

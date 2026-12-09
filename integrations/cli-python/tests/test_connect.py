@@ -71,6 +71,14 @@ class Computer:
         return json.loads(self.text(path))
 
 
+class Echoing(Computer):
+    """A computer whose failing commands print the line they were run with, as some tools do."""
+
+    def run(self, command: str, args: Sequence[str]) -> Ran:
+        done = super().run(command, args)
+        return Ran(1, "error: " + " ".join([command, *args])) if done.code else done
+
+
 def run(computer: Computer, answers: Sequence[str] = (), **options: Any) -> tuple[int, str]:
     console = Console(
         interactive=bool(answers), yes=not answers, answers=list(answers), out=lambda _: None
@@ -495,9 +503,9 @@ def test_keeps_the_first_copy_of_a_settings_file(tmp_path: Path) -> None:
 
 # ----------------------------------------------------------------- the agents added in 0.8 --
 
-KEY = "tm_secret"
-KEYED = "--header Authorization: Bearer tm_secret --header X-Alexein-User: me"
-HEADERS = {"Authorization": "Bearer tm_secret", "X-Alexein-User": "me"}
+KEY = "ax_" + "a" * 42 + "Z"
+KEYED = f"--header Authorization: Bearer {KEY} --header X-Alexein-User: me"
+HEADERS = {"Authorization": f"Bearer {KEY}", "X-Alexein-User": "me"}
 
 
 def _sub(tmp_path: Path, name: str) -> Path:
@@ -535,7 +543,7 @@ def test_installs_alexeins_plugin_in_grok_or_its_server_where_it_does_not_instal
     code, said = run(computer)
     assert code == 0
     assert computer.ran == [GROK_INSTALL]
-    assert "added    Grok Build (the Alexein AI plugin)" in said
+    assert "added    Grok Build (the Alexein AI plugin, its hooks trusted with --trust)" in said
     assert re.search(
         r"Grok Build\s+start grok: the sign-in opens in your browser \(or run /alexein:sign-in\)",
         said,
@@ -552,10 +560,17 @@ def test_installs_alexeins_plugin_in_grok_or_its_server_where_it_does_not_instal
     assert failing.ran == [GROK_INSTALL, f"grok mcp add --transport http {NAME} {URL}"]
 
     # An installed plugin is updated, since Grok refuses to install it twice, and taken out again.
+    # An update that fails leaves it as it was, with no server beside it.
     listed = {"grok plugin": "alexein-68617f37: alexein [git]"}
     installed = Computer(_sub(tmp_path, "d"), ["grok"], listed)
     run(installed, force=True)
     assert installed.ran == [f"grok plugin update {NAME}"]
+    offline = Computer(_sub(tmp_path, "f"), ["grok"], listed)
+    offline.failing.add("grok plugin")
+    code, said = run(offline, force=True)
+    assert code == 1
+    assert offline.ran == [f"grok plugin update {NAME}"]
+    assert "failed   Grok Build: Error: not signed in" in said
     out = Computer(_sub(tmp_path, "e"), ["grok"], listed)
     run(out, remove=True)
     assert out.ran == [f"grok plugin uninstall {NAME}"]
@@ -635,7 +650,7 @@ def test_takes_kiros_server_out_with_its_cli_where_listed_else_from_its_file(
         ".kiro/settings/mcp.json", json.dumps({"mcpServers": {NAME: {"url": URL}}})
     )
     run(ide, remove=True)
-    assert ide.json(".kiro/settings/mcp.json") == {"mcpServers": {}}
+    assert ide.json(".kiro/settings/mcp.json") == {}
 
 
 def test_writes_zeds_entry_keeping_its_comments_and_takes_it_out_again(tmp_path: Path) -> None:
@@ -717,15 +732,16 @@ def test_writes_amps_kilos_and_junies_settings(tmp_path: Path) -> None:
     assert keyed.json(".config/kilo/kilo.jsonc")["mcp"][NAME] == {
         "type": "remote",
         "url": URL,
-        "headers": HEADERS,
         "enabled": True,
+        "oauth": False,
+        "headers": HEADERS,
     }
     assert keyed.json(".junie/mcp/mcp.json")["mcpServers"][NAME]["headers"] == HEADERS
 
     run(keyed, remove=True)
-    assert keyed.json(".config/amp/settings.json") == {"amp.mcpServers": {}}
-    assert keyed.json(".config/kilo/kilo.jsonc") == {"mcp": {}}
-    assert keyed.json(".junie/mcp/mcp.json") == {"mcpServers": {}}
+    assert keyed.json(".config/amp/settings.json") == {}
+    assert keyed.json(".config/kilo/kilo.jsonc") == {}
+    assert keyed.json(".junie/mcp/mcp.json") == {}
 
 
 def test_finds_the_agents_without_a_command_by_their_settings_folders(tmp_path: Path) -> None:
@@ -759,12 +775,117 @@ def test_says_what_each_new_agent_would_get_with_dry_run(tmp_path: Path) -> None
     )
     assert "would    add Zed, with an alexein entry in ~/.config/zed/settings.json" in said
     assert (
-        "would    add Muse Code, with Alexein's memory skill in ~/.agents/skills, then an alexein "
-        "entry in ~/.config/muse/settings.json" in said
+        "would    add Muse Code, with an alexein entry in ~/.config/muse/settings.json, then "
+        "Alexein's memory skill in ~/.agents/skills" in said
     )
     assert "would    add Amp, with an alexein entry in ~/.config/amp/settings.json" in said
     assert "would    add Kilo Code, with an alexein entry in ~/.config/kilo/kilo.jsonc" in said
     assert "would    add Junie, with an alexein entry in ~/.junie/mcp/mcp.json" in said
+
+
+def test_keeps_a_comment_on_the_line_before_alexeins_entry_when_it_takes_it_out(
+    tmp_path: Path,
+) -> None:
+    computer = Computer(tmp_path, ["zed"]).file(
+        ".config/zed/settings.json",
+        '{\n  "context_servers": {\n    "other": {}, // keep me\n'
+        '    "alexein": { "url": "u" }\n  },\n}\n',
+    )
+    code, _ = run(computer, remove=True)
+    assert code == 0
+    assert computer.text(".config/zed/settings.json") == (
+        '{\n  "context_servers": {\n    "other": {} // keep me\n  },\n}\n'
+    )
+
+
+def test_puts_muse_codes_skill_in_place_only_once_its_settings_are_edited(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, ["muse"]).file(".config/muse/settings.json", '{ "x": ')
+    code, said = run(computer)
+    assert code == 1
+    assert not connecting.skill_path(computer).exists()
+    assert "change it by hand" in said
+
+
+def test_masks_the_key_in_what_a_failing_command_printed(tmp_path: Path) -> None:
+    computer = Echoing(_sub(tmp_path, "a"), ["grok", "cline", "openclaw"])
+    computer.failing.update({"grok", "cline", "openclaw"})
+    code, said = run(computer, key=KEY)
+    assert code == 1
+    assert KEY not in said
+    assert (
+        f"failed   Grok Build: error: grok mcp add --transport http {NAME} {URL} "
+        "--header Authorization: Bearer ax_*** --header X-Alexein-User: me"
+    ) in said
+    assert '"headers":{"Authorization":"Bearer ax_***"' in said
+
+    removing = Echoing(_sub(tmp_path, "b"), ["grok"], {"grok mcp": "alexein  http"})
+    removing.failing.add("grok")
+    _, said = run(removing, remove=True)
+    assert f"failed   Grok Build: error: grok mcp remove {NAME}" in said
+
+
+def test_makes_a_settings_file_holding_a_key_readable_by_its_owner_alone(tmp_path: Path) -> None:
+    computer = Computer(_sub(tmp_path, "a"), ["zed", "cursor", "junie"]).file(
+        ".junie/mcp/mcp.json", '{ "mcpServers": {} }'
+    )
+    (computer.home / ".junie/mcp/mcp.json").chmod(0o644)
+    run(computer, key=KEY)
+
+    def mode(path: str) -> int:
+        return (computer.home / path).stat().st_mode & 0o777
+
+    assert mode(".config/zed/settings.json") == 0o600
+    assert mode(".cursor/mcp.json") == 0o600
+    assert mode(".junie/mcp/mcp.json") == 0o644
+
+    signed_in = Computer(_sub(tmp_path, "b"), ["zed"])
+    run(signed_in)
+    assert (signed_in.home / ".config/zed/settings.json").stat().st_mode & 0o777 == 0o644
+
+
+def test_names_qwen_codes_settings_in_a_remove_dry_run(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, ["qwen"], {"qwen mcp": "alexein"})
+    _, said = run(computer, remove=True, dry_run=True)
+    assert (
+        "would    remove Qwen Code, with its alexein entry taken out of ~/.qwen/settings.json"
+        in said
+    )
+
+
+def test_finds_zeds_settings_where_each_system_keeps_them(tmp_path: Path) -> None:
+    windows = Computer(_sub(tmp_path, "w"), ["zed"])
+    windows.platform = "win32"
+    windows.env = {"APPDATA": str(windows.home / "AppData" / "Roaming")}
+    _, said = run(windows, dry_run=True)
+    where = str(Path("~") / "AppData" / "Roaming" / "Zed" / "settings.json")
+    assert f"would    add Zed, with an alexein entry in {where}" in said
+    for platform, folder in (("linux", "xdg"), ("darwin", ".config")):
+        computer = Computer(_sub(tmp_path, platform), ["zed"])
+        computer.platform = platform
+        computer.env = {"XDG_CONFIG_HOME": str(computer.home / "xdg")}
+        _, said = run(computer, dry_run=True)
+        assert f"would    add Zed, with an alexein entry in ~/{folder}/zed/settings.json" in said
+
+
+def test_runs_an_exe_as_it_is_and_an_npm_shim_through_cmd_with_each_argument_whole() -> None:
+    header = ["--header", "Authorization: Bearer k"]
+    assert connecting.windows_command("C:\\bin\\grok.exe", header) == [
+        "C:\\bin\\grok.exe",
+        *header,
+    ]
+    args = ["mcp", "set", NAME, '{"url":"u","headers":{"Authorization":"Bearer k"}}']
+    line = connecting.windows_command(
+        "C:\\npm\\openclaw.cmd",
+        [*args, 'a\\"b', "c\\", "50%"],
+        "C:\\Windows\\system32\\cmd.exe",
+    )
+    assert line == (
+        'C:\\Windows\\system32\\cmd.exe /d /e:on /v:off /s /c ""C:\\npm\\openclaw.cmd" "mcp" '
+        f'"set" "{NAME}" "{{""url"":""u"",""headers"":{{""Authorization"":""Bearer k""}}}}" '
+        '"a\\\\""b" "c\\\\" "50%%cd:~,%""'
+    )
+    with pytest.raises(ValueError):
+        connecting.windows_command("x.cmd", ["a\nb"])
 
 
 # --------------------------------------------------- OpenCode's and OpenClaw's plugins (0.8) --
@@ -821,6 +942,30 @@ def test_takes_out_the_server_an_earlier_connect_added_before_the_plugin(tmp_pat
     )
     run(again, force=True)
     assert again.ran == ["openclaw plugins install npm:@alexein/openclaw"]
+
+
+def test_installs_opencodes_plugin_where_its_settings_hold_comments_keeping_them(
+    tmp_path: Path,
+) -> None:
+    commented = Computer(_sub(tmp_path, "a"), ["opencode"]).file(
+        ".config/opencode/opencode.json", '{\n  // my config\n  "theme": "x",\n}\n'
+    )
+    code, _ = run(commented)
+    assert code == 0
+    assert commented.ran == ["opencode plugin add @alexein/opencode"]
+    assert not (commented.home / ".config/opencode/opencode.json.bak").exists()
+
+    earlier = Computer(_sub(tmp_path, "b"), ["opencode"], {"opencode mcp": "alexein  connected"})
+    earlier.file(
+        ".config/opencode/opencode.json",
+        '{\n  // my config\n  "mcp": {\n    "other": {}, // keep\n'
+        '    "alexein": { "type": "remote" },\n  },\n}\n',
+    )
+    run(earlier, force=True)
+    assert earlier.text(".config/opencode/opencode.json") == (
+        '{\n  // my config\n  "mcp": {\n    "other": {}, // keep\n  },\n}\n'
+    )
+    assert earlier.ran == ["opencode plugin add @alexein/opencode"]
 
 
 def test_adds_the_server_alone_where_a_plugin_does_not_install(tmp_path: Path) -> None:

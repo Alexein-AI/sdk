@@ -15,21 +15,26 @@
   - Amp: the entry in `amp.mcpServers` of `~/.config/amp/settings.json`.
   - Factory Droid: `droid mcp add alexein <url> --type http`, signed in with `droid mcp auth`.
   - Kilo Code: the entry in `mcp` of `~/.config/kilo/kilo.jsonc` (or `kilo.json`, where that is the
-    one there).
+    one there); with `--key`, `"oauth": false` too, so Kilo does not start its own sign-in.
   - Junie: the entry in `~/.junie/mcp/mcp.json`.
   - Qwen Code: `qwen mcp add --scope user --transport http alexein <url>`.
 
   `--remove` takes each out again: by the agent's own command where it has one, else by taking the
-  `alexein` entry out of the file. Settings files that hold comments (Zed's, Kilo's) are edited in
-  their text: the comments and layout stay, and an edit that would change anything but Alexein's
-  entry is refused.
+  `alexein` entry out of the file, and the object it was in where nothing else is left in that.
+  Settings files that may hold comments (Zed's, Kilo's, OpenCode's ...) are edited in their text:
+  the comments, layout, line endings and a byte order mark stay, a file written on one line stays
+  on one line, and an edit that would change any value but Alexein's entry, or lose a comment, is
+  refused.
 
 - Grok Build's terminal app gets Alexein AI's plugin, the Claude Code plugin it runs as it is:
   `grok plugin install --trust Alexein-AI/claude-plugins#plugins/alexein`. It brings the memory
   tools, recall and saving, and signs itself in. A server `connect` added before goes first
   (`grok mcp remove alexein`); with `--key` or `--no-plugin`, or where the plugin does not install,
-  it gets the server alone, as before. Where the plugin is in, `--force` updates it (`grok plugin update
-alexein`). `--remove` runs `grok plugin uninstall alexein`.
+  it gets the server alone, as before. Where the plugin is in, `--force` updates it
+  (`grok plugin update alexein`); an update that fails is reported as failed, with no server added
+  beside the plugin. `--trust` approves the plugin's hooks, which Grok asks about before it
+  installs a plugin, so the install runs where nobody is there to answer; the `added` line says
+  so. `--remove` runs `grok plugin uninstall alexein`.
 - OpenCode and OpenClaw get Alexein AI's plugin, as Claude Code, Copilot CLI and Antigravity do:
   `opencode plugin add @alexein/opencode` and `openclaw plugins install npm:@alexein/openclaw`
   (run at the terminal, where OpenClaw asks you to review the plugin's access to your
@@ -40,6 +45,17 @@ alexein`). `--remove` runs `grok plugin uninstall alexein`.
   install, each gets the server alone, as before, and `connect` says why. `--remove` runs
   `opencode plugin remove @alexein/opencode` and `openclaw plugins uninstall alexein`.
 - `--version` says 0.7.0: it said 0.6.1 since 0.7.0. A test keeps it in step with `package.json`.
+- With `--key`, a settings file `connect` makes is readable by its owner alone (mode 600); a file
+  that is there keeps its mode, and its `.bak` copy the same. A failed command's last line, which
+  `connect` shows, has the key masked, as `--dry-run` masks it.
+- OpenCode's `opencode.json` is read as JSON with comments: a commented file no longer stops the
+  plugin's install, and the server an earlier `connect` added is taken out of it with the comments
+  kept.
+- Muse Code's memory skill goes in after its settings are edited, so a settings file `connect`
+  cannot edit leaves no skill behind. `--remove --dry-run` names Qwen Code's settings file.
+- On Windows, a tool installed as an npm `.cmd` shim is run through `cmd.exe` with each argument
+  quoted for it, so `--header "Authorization: Bearer ..."` and the JSON `openclaw mcp set` and
+  `code --add-mcp` take arrive whole; an `.exe` is run as it is, with no shell.
 - Gemini CLI's id is `gemini-cli`; `gemini` still works.
 - Cursor's sign-in line points at Customize in the sidebar, where Grok Build's desktop app (as
   Cursor now is) manages its servers.

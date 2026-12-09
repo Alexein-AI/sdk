@@ -51,10 +51,37 @@ describe("jsonc", () => {
   });
 
   it("takes out the last member, the only member, and nothing that is not there", () => {
-    expect(readJsonc(dropIn('{ "a": 1, "alexein": 2 }', ["alexein"])!)).toEqual({ a: 1 });
-    expect(readJsonc(dropIn('{ "s": { "alexein": 2 } }', ["s", "alexein"])!)).toEqual({ s: {} });
+    expect(dropIn('{ "a": 1, "alexein": 2 }', ["alexein"])).toBe('{ "a": 1 }');
+    expect(dropIn('{ "s": { "alexein": 2 } }', ["s", "alexein"])).toBe("{ }");
+    expect(dropIn('{ "s": { /* mine */ "alexein": 2 } }', ["s", "alexein"])).toBe(
+      '{ "s": { /* mine */ } }',
+    );
     expect(dropIn('{ "a": 1 }', ["alexein"])).toBeUndefined();
     expect(dropIn('{ "s": 1 }', ["s", "alexein"])).toBeUndefined();
+  });
+
+  it("keeps a comment on the line before the last member", () => {
+    const text =
+      '{\n  "mcpServers": {\n    "other": {}, // keep me\n    "alexein": {"url": "u"}\n  }\n}\n';
+    expect(dropIn(text, ["mcpServers", "alexein"])).toBe(
+      '{\n  "mcpServers": {\n    "other": {} // keep me\n  }\n}\n',
+    );
+    expect(dropIn('{\n  // first\n  "alexein": {},\n  // second\n  "b": 2\n}', ["alexein"])).toBe(
+      '{\n  // first\n  // second\n  "b": 2\n}',
+    );
+  });
+
+  it("keeps a byte order mark, line endings, a one-line file and comments alone", () => {
+    expect(setIn('\ufeff{\n  "a": 1\n}\n', ["b"], 2)).toBe('\ufeff{\n  "b": 2,\n  "a": 1\n}\n');
+    expect(setIn('{\r\n  "a": 1\r\n}\r\n', ["s", "alexein"], ENTRY)).toBe(
+      '{\r\n  "s": {\r\n    "alexein": {\r\n      "url": "https://api.test/mcp"\r\n    }\r\n  },\r\n  "a": 1\r\n}\r\n',
+    );
+    expect(setIn('{"a":1}', ["s", "alexein"], ENTRY)).toBe(
+      '{"s":{"alexein":{"url":"https://api.test/mcp"}},"a":1}',
+    );
+    expect(setIn("// mine\n", ["a"], 1)).toBe('// mine\n{\n  "a": 1\n}\n');
+    expect(dropIn('{\r\n  "alexein": 1,\r\n  "a": 2\r\n}', ["alexein"])).toBe('{\r\n  "a": 2\r\n}');
+    expect(() => readJsonc("\x0b{}")).toThrow();
   });
 
   it("refuses what is not an object to put the member in", () => {

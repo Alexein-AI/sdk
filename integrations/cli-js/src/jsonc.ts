@@ -1,8 +1,8 @@
 /**
  * Settings files in JSON with comments and trailing commas (Zed's, Kilo's, Amp's ...): read, and
  * one member set or taken out by editing the text where it stands, so the rest of the file - its
- * comments, order and spacing - stays as the person wrote it. Every edit is read back before it is
- * kept: one that would change anything else is refused.
+ * comments, order, spacing and line endings - stays as the person wrote it. Every edit is read back
+ * before it is kept: one that would change any other value, or lose a comment, is refused.
  */
 
 interface Member {
@@ -22,8 +22,13 @@ interface Node {
 }
 
 class Parser {
-  i = 0;
-  constructor(readonly text: string) {}
+  /** Past a byte order mark, which some editors put first. */
+  i: number;
+  /** Each comment passed, and where it starts. */
+  readonly comments: [number, string][] = [];
+  constructor(readonly text: string) {
+    this.i = text.startsWith("\ufeff") ? 1 : 0;
+  }
 
   fail(): never {
     throw new SyntaxError(`not JSON at character ${this.i}`);
@@ -33,7 +38,8 @@ class Parser {
   space(): void {
     const t = this.text;
     for (;;) {
-      while (this.i < t.length && /\s/.test(t[this.i]!)) this.i++;
+      while (this.i < t.length && " \t\r\n".includes(t[this.i]!)) this.i++;
+      const start = this.i;
       if (t.startsWith("//", this.i)) {
         const end = t.indexOf("\n", this.i);
         this.i = end < 0 ? t.length : end;
@@ -42,6 +48,7 @@ class Parser {
         if (end < 0) this.fail();
         this.i = end + 2;
       } else return;
+      this.comments.push([start, t.slice(start, this.i)]);
     }
   }
 
@@ -95,7 +102,8 @@ class Parser {
       const keyStart = this.i;
       const key = JSON.parse(t.slice(keyStart, this.string())) as string;
       this.space();
-      if (t[this.i++] !== ":") this.fail();
+      if (t[this.i] !== ":") this.fail();
+      this.i++;
       const node = this.value();
       members.push({ key, start: keyStart, end: node.end, node });
       this.space();
@@ -109,18 +117,24 @@ class Parser {
   }
 }
 
-function parse(text: string): Node {
+/** A file's top value, and each comment in it with where it starts. */
+interface Parsed {
+  root: Node;
+  comments: [number, string][];
+}
+
+function parse(text: string): Parsed {
   const parser = new Parser(text);
-  const node = parser.value();
+  const root = parser.value();
   parser.space();
   if (parser.i < text.length) parser.fail();
-  return node;
+  return { root, comments: parser.comments };
 }
 
 /** What a file holds; `{}` for one with nothing but whitespace or comments. Throws when it is
  *  not JSON with comments. */
 export function readJsonc(text: string): unknown {
-  return blank(text) ? {} : parse(text).value;
+  return blank(text) ? {} : parse(text).root.value;
 }
 
 const blank = (text: string) => {
@@ -164,22 +178,47 @@ function changed(root: unknown, path: string[], value: unknown): unknown {
   return copy;
 }
 
-/** The text with `value` under `path`, read back to hold exactly that; throws if it would not. */
-function checked(text: string, before: unknown, path: string[], value: unknown): string {
-  if (!same(readJsonc(text), changed(before, path, value)))
+/** The text, read back to hold exactly `value` under `path`, and every comment `before` held but
+ *  those in `gone`, the span the edit replaced; throws if it would not. */
+function checked(
+  text: string,
+  before: Parsed,
+  path: string[],
+  value: unknown,
+  gone?: [number, number],
+): string {
+  const after = parse(text);
+  const kept = before.comments.filter(([at]) => !gone || at < gone[0] || at >= gone[1]);
+  if (
+    !same(after.root.value, changed(before.root.value, path, value)) ||
+    !same(
+      after.comments.map(([, comment]) => comment),
+      kept.map(([, comment]) => comment),
+    )
+  )
     throw new Error("the edit would change more than Alexein's entry");
   return text;
+}
+
+/** How the file is written: its indent, its line ending, and whether it is all on one line. */
+interface Style {
+  unit: string;
+  eol: string;
+  flat: boolean;
+}
+
+function styleOf(text: string): Style {
+  return {
+    unit: /\n([ \t]+)["/]/.exec(text)?.[1] ?? "  ",
+    eol: text.includes("\r\n") ? "\r\n" : "\n",
+    flat: !text.replace(/[ \t\r\n]+$/, "").includes("\n"),
+  };
 }
 
 /** The leading whitespace of the line `at` is on. */
 function lineIndent(text: string, at: number): string {
   const start = text.lastIndexOf("\n", at - 1) + 1;
   return /^[ \t]*/.exec(text.slice(start))![0];
-}
-
-/** The file's indent: the first indented line's, or two spaces. */
-function indentUnit(text: string): string {
-  return /\n([ \t]+)["/]/.exec(text)?.[1] ?? "  ";
 }
 
 /** Where a member goes in an object opened at `open`: after a comment on the line of the brace. */
@@ -199,22 +238,27 @@ function last(members: Member[], key: string): Member | undefined {
 
 /** `value` set under `path` (the last key the member's own), every other byte kept. */
 export function setIn(text: string, path: string[], value: unknown): string {
-  if (blank(text)) return JSON.stringify(changed({}, path, value), null, 2) + "\n";
-  const root = parse(text);
-  if (!root.members) throw new Error("its settings are not a JSON object");
-  const unit = indentUnit(text);
-  let node = root;
+  const style = styleOf(text);
+  if (blank(text)) {
+    // What is there - a byte order mark, comments - stays, before the new object.
+    const lead = text.replace(/[ \t\r\n]+$/, "");
+    const json = JSON.stringify(changed({}, path, value), null, 2) + "\n";
+    return `${lead}${/[^﻿]/.test(lead) ? style.eol : ""}${json.replace(/\n/g, style.eol)}`;
+  }
+  const before = parse(text);
+  if (!before.root.members) throw new Error("its settings are not a JSON object");
+  let node = before.root;
   for (let k = 0; k < path.length; k++) {
     const member = last(node.members!, path[k]!);
     if (!member) {
       const nested = path.slice(k + 1).reduceRight<unknown>((v, key) => ({ [key]: v }), value);
-      return checked(insert(text, node, path[k]!, nested, unit), root.value, path, value);
+      return checked(insert(text, node, path[k]!, nested, style), before, path, value);
     }
     if (k === path.length - 1) {
       const indent = lineIndent(text, member.start);
       const edited =
-        text.slice(0, member.node.start) + render(value, indent, unit) + text.slice(member.end);
-      return checked(edited, root.value, path, value);
+        text.slice(0, member.node.start) + render(value, indent, style) + text.slice(member.end);
+      return checked(edited, before, path, value, [member.node.start, member.end]);
     }
     if (!member.node.members) throw new Error(`its "${path[k]}" is not a JSON object`);
     node = member.node;
@@ -222,54 +266,88 @@ export function setIn(text: string, path: string[], value: unknown): string {
   return text;
 }
 
-function render(value: unknown, indent: string, unit: string): string {
-  return JSON.stringify(value, null, unit).replace(/\n/g, `\n${indent}`);
+function render(value: unknown, indent: string, style: Style): string {
+  return style.flat
+    ? JSON.stringify(value)
+    : JSON.stringify(value, null, style.unit).replace(/\n/g, `${style.eol}${indent}`);
 }
 
-function insert(text: string, node: Node, key: string, value: unknown, unit: string): string {
+function insert(text: string, node: Node, key: string, value: unknown, style: Style): string {
   const members = node.members!;
+  const comma = members.length ? "," : "";
+  if (style.flat) {
+    const at = node.start + 1;
+    return `${text.slice(0, at)}${JSON.stringify(key)}:${render(value, "", style)}${comma}${text.slice(at)}`;
+  }
+  const { eol } = style;
   const indent = members.length
     ? lineIndent(text, members[0]!.start)
-    : lineIndent(text, node.start) + unit;
-  const entry = `${JSON.stringify(key)}: ${render(value, indent, unit)}`;
+    : lineIndent(text, node.start) + style.unit;
+  const entry = `${JSON.stringify(key)}: ${render(value, indent, style)}`;
   const close = node.end - 1;
   if (!members.length && !text.slice(node.start + 1, close).trim())
-    return `${text.slice(0, node.start + 1)}\n${indent}${entry}\n${lineIndent(text, node.start)}${text.slice(close)}`;
+    return `${text.slice(0, node.start + 1)}${eol}${indent}${entry}${eol}${lineIndent(text, node.start)}${text.slice(close)}`;
   const at = afterBrace(text, node.start);
-  return `${text.slice(0, at)}\n${indent}${entry}${members.length ? "," : ""}${text.slice(at)}`;
+  return `${text.slice(0, at)}${eol}${indent}${entry}${comma}${text.slice(at)}`;
 }
 
-/** The member at `path` taken out, every other byte kept; undefined when it is not there. */
+/**
+ * The member at `path` taken out, with its comma, every other byte kept; undefined when it is not
+ * there. An object it leaves empty goes too, when it holds no comment: what `setIn` added, taken
+ * out again.
+ */
 export function dropIn(text: string, path: string[]): string | undefined {
   if (blank(text)) return undefined;
-  const root = parse(text);
-  let node = root;
-  for (const key of path.slice(0, -1)) {
+  const before = parse(text);
+  // Each member down `path`, with the object it is in.
+  const chain: [Node, Member][] = [];
+  let node = before.root;
+  for (const key of path) {
     const member = node.members && last(node.members, key);
-    if (!member?.node.members) return undefined;
+    if (!member) return undefined;
+    chain.push([node, member]);
     node = member.node;
   }
-  const members = node.members ?? [];
-  const member = last(members, path.at(-1)!);
-  if (!member) return undefined;
-  let start = member.start;
-  let end = member.end;
-  let after = end;
+  const holds = (at: number, span: { start: number; end: number }) =>
+    at >= span.start && at < span.end;
+  let k = chain.length - 1;
   while (
-    text[after] === " " ||
-    text[after] === "\t" ||
-    text[after] === "\n" ||
-    text[after] === "\r"
+    k > 0 &&
+    chain[k]![0].members!.length === 1 &&
+    !before.comments.some(([at]) => holds(at, chain[k]![0]) && !holds(at, chain[k]![1]))
   )
-    after++;
-  if (text[after] === ",") {
-    end = after + 1;
-    // The whole line, when the member starts one.
-    const lineStart = text.lastIndexOf("\n", start - 1);
-    if (lineStart >= 0 && !text.slice(lineStart + 1, start).trim()) start = lineStart;
-  } else {
-    const index = members.indexOf(member);
-    start = index > 0 ? members[index - 1]!.end : node.start + 1;
+    k--;
+  const [parent, member] = chain[k]!;
+  // Its comma: the one after it, else, for the last member, the one before it.
+  const scan = new Parser(text);
+  scan.i = member.end;
+  scan.space();
+  let comma = text[scan.i] === "," ? scan.i : undefined;
+  const index = parent.members!.indexOf(member);
+  if (comma === undefined && index > 0) {
+    scan.i = parent.members![index - 1]!.end;
+    scan.space();
+    comma = scan.i;
   }
-  return checked(text.slice(0, start) + text.slice(end), root.value, path, undefined);
+  let start = member.start;
+  while (text[start - 1] === " " || text[start - 1] === "\t") start--;
+  const edited =
+    comma === undefined
+      ? text.slice(0, start) + text.slice(member.end)
+      : comma >= member.end
+        ? text.slice(0, start) + text.slice(member.end, comma) + text.slice(comma + 1)
+        : text.slice(0, comma) + text.slice(comma + 1, start) + text.slice(member.end);
+  const at = comma !== undefined && comma < member.start ? start - 1 : start;
+  return checked(withoutBlankLine(edited, at), before, path.slice(0, k + 1), undefined, [
+    member.start,
+    member.end,
+  ]);
+}
+
+/** The text without the line `at` is on, when an edit left nothing on it. */
+function withoutBlankLine(text: string, at: number): string {
+  const start = text.lastIndexOf("\n", at - 1) + 1;
+  const end = text.indexOf("\n", at);
+  if (start === 0 || end < 0 || /[^ \t\r]/.test(text.slice(start, end))) return text;
+  return text.slice(0, start) + text.slice(end + 1);
 }

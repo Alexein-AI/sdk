@@ -59,23 +59,69 @@ export const localHost = (): Host => ({
   env: process.env,
   has: (command) => onPath(command, process.env, process.platform),
   run(command, args) {
-    const done = spawnSync(command, args, {
+    const [file, line, verbatim] = spawned(command, args);
+    const done = spawnSync(file, line, {
       encoding: "utf8",
       timeout: 120_000,
-      shell: process.platform === "win32",
+      windowsVerbatimArguments: verbatim,
     });
     return { code: done.status ?? 1, out: `${done.stdout ?? ""}${done.stderr ?? ""}` };
   },
-  attach: (command, args) =>
-    spawnSync(command, args, { stdio: "inherit", shell: process.platform === "win32" }).status ?? 1,
+  attach(command, args) {
+    const [file, line, verbatim] = spawned(command, args);
+    return (
+      spawnSync(file, line, { stdio: "inherit", windowsVerbatimArguments: verbatim }).status ?? 1
+    );
+  },
 });
 
-export function onPath(command: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform) {
-  const names = platform === "win32" ? [`${command}.cmd`, `${command}.exe`, command] : [command];
-  return (env.PATH ?? "")
-    .split(delimiter)
-    .filter(Boolean)
-    .some((dir) => names.some((name) => existsSync(join(dir, name))));
+/** Where a command is on PATH: on Windows, with each extension PATHEXT names. */
+export function which(
+  command: string,
+  env: NodeJS.ProcessEnv,
+  platform: NodeJS.Platform,
+): string | undefined {
+  const extensions = (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean);
+  const names =
+    platform === "win32" && !extensions.some((e) => command.toLowerCase().endsWith(e.toLowerCase()))
+      ? extensions.map((e) => `${command}${e.toLowerCase()}`)
+      : [command];
+  for (const dir of (env.PATH ?? "").split(delimiter).filter(Boolean))
+    for (const name of names) if (existsSync(join(dir, name))) return join(dir, name);
+  return undefined;
+}
+
+export const onPath = (command: string, env: NodeJS.ProcessEnv, platform: NodeJS.Platform) =>
+  which(command, env, platform) !== undefined;
+
+/** A command as it is spawned here: as it is, or on Windows by its path on PATH. */
+function spawned(command: string, args: string[]): [string, string[], boolean] {
+  if (process.platform !== "win32") return [command, args, false];
+  const file = which(command, process.env, "win32") ?? command;
+  return windowsCommand(file, args, process.env.ComSpec);
+}
+
+/**
+ * How Windows runs `file` with `args`, with no shell joining them unquoted: an `.exe` as it is,
+ * Node quoting each argument; a `.cmd` or `.bat` (npm's shims) through cmd.exe, each argument in
+ * double quotes, a quote in it doubled and `%` kept from expanding, so a header or a JSON argument
+ * arrives whole - as cross-spawn does, and as Rust does since BatBadBut. The last item: the line
+ * is passed as it is.
+ */
+export function windowsCommand(
+  file: string,
+  args: string[],
+  comspec = "cmd.exe",
+): [string, string[], boolean] {
+  if (!/\.(cmd|bat)$/i.test(file)) return [file, args, false];
+  const plain = (text: string) => {
+    if (/[\r\n]/.test(text)) throw new Error("a command for cmd.exe cannot hold a line break");
+    return text.replace(/%/g, "%%cd:~,%");
+  };
+  const quoted = (arg: string) =>
+    plain(`"${arg.replace(/(\\*)"/g, '$1$1""').replace(/(\\+)$/, "$1$1")}"`);
+  const line = [`"${plain(file)}"`, ...args.map(quoted)].join(" ");
+  return [comspec, ["/d", "/e:on", "/v:off", "/s", "/c", `"${line}"`], true];
 }
 
 export interface ConnectOptions {
@@ -121,8 +167,8 @@ interface Client {
   write?(host: Host, o: ConnectOptions): string;
   /** The settings file `write` edits, for `--dry-run` to name. */
   file?(host: Host): string;
-  /** Files put in place, or taken out, before `plan` or `write` runs (Codex's hooks and their
-   *  script); what it changed. */
+  /** Files put in place, or taken out, before `plan` runs (Codex's hooks and their script), or
+   *  after `write` has edited the settings (Muse Code's skill); what it changed. */
   install?(host: Host, o: ConnectOptions): string | undefined;
   /** What `install` would change, for `--dry-run` to say; undefined for nothing. */
   installs?(host: Host, o: ConnectOptions): string | undefined;
@@ -178,14 +224,23 @@ function keepCopy(path: string) {
   if (!existsSync(`${path}.bak`)) copyFileSync(path, `${path}.bak`);
 }
 
+/** A file `connect` makes that holds a key is readable by its owner alone; one that is there
+ *  keeps its own mode. */
+const modeFor = (o: ConnectOptions) => (o.key ? 0o600 : 0o644);
+
 /** `entry` set as `NAME` under `field`, the rest of the file as it was, and a copy kept. */
-function mergeServer(path: string, field: string, entry: Record<string, unknown>): string {
+function mergeServer(
+  path: string,
+  field: string,
+  entry: Record<string, unknown>,
+  o: ConnectOptions,
+): string {
   const settings = readSettings(path);
   if (!settings) throw new Error(`${path} is not valid JSON; fix it, or add Alexein by hand`);
   if (existsSync(path)) keepCopy(path);
   else mkdirSync(dirname(path), { recursive: true });
   settings[field] = { ...servers(path, field), [NAME]: entry };
-  writeFileSync(path, JSON.stringify(settings, null, 2) + "\n");
+  writeFileSync(path, JSON.stringify(settings, null, 2) + "\n", { mode: modeFor(o) });
   return path;
 }
 
@@ -362,23 +417,12 @@ const hasCodexHooks = (host: Host) =>
 const opencodeSettings = (host: Host) =>
   join(host.env.XDG_CONFIG_HOME || join(host.home, ".config"), "opencode", "opencode.json");
 
-/** The `alexein` server taken out of OpenCode's settings, in its version 2 place (`mcp.servers`)
- *  or its version 1 one (`mcp`), with a copy kept; undefined when it has none by that name. */
-function dropOpencodeServer(host: Host): string | undefined {
-  const path = opencodeSettings(host);
-  if (!existsSync(path)) return undefined;
-  const settings = readSettings(path);
-  if (!settings) throw new Error(`${path} is not plain JSON; take alexein out by hand`);
-  const mcp = (settings.mcp ?? {}) as Record<string, unknown>;
-  const nested = (mcp.servers ?? {}) as Record<string, unknown>;
-  if (!(NAME in nested) && !(NAME in mcp)) return undefined;
-  keepCopy(path);
-  const without = (from: Record<string, unknown>) =>
-    Object.fromEntries(Object.entries(from).filter(([name]) => name !== NAME));
-  settings.mcp = without(NAME in nested ? { ...mcp, servers: without(nested) } : mcp);
-  writeFileSync(path, JSON.stringify(settings, null, 2) + "\n");
-  return path;
-}
+/** The `alexein` server taken out of OpenCode's settings, which may hold comments, in its version
+ *  2 place (`mcp.servers`) or its version 1 one (`mcp`), with a copy kept; undefined when it has
+ *  none by that name. */
+const dropOpencodeServer = (host: Host) =>
+  dropCommented(opencodeSettings(host), ["mcp", "servers"]) ??
+  dropCommented(opencodeSettings(host), ["mcp"]);
 
 /** The plugins `connect` installs where plugins are on and no key is given. */
 const OPENCODE_PLUGIN = "@alexein/opencode";
@@ -388,12 +432,9 @@ const GROK_PLUGIN = "Alexein-AI/claude-plugins#plugins/alexein";
 const withPlugin = (o: ConnectOptions) => o.plugins && !o.key;
 
 /** Whether OpenCode's settings hold the `alexein` server, in its version 2 or version 1 place. */
-function opencodeHasServer(host: Host): boolean {
-  const mcp = (readSettings(opencodeSettings(host)) ?? {}).mcp;
-  if (typeof mcp !== "object" || mcp === null) return false;
-  const nested = (mcp as Record<string, unknown>).servers;
-  return NAME in mcp || (typeof nested === "object" && nested !== null && NAME in nested);
-}
+const opencodeHasServer = (host: Host) =>
+  NAME in commentedServers(opencodeSettings(host), ["mcp", "servers"]) ||
+  NAME in commentedServers(opencodeSettings(host), ["mcp"]);
 
 /** OpenCode's server alone, as `connect` added it before the plugin. */
 const opencodeServer = (o: ConnectOptions): Plan => ({
@@ -494,6 +535,7 @@ const hasCommented = (path: string, field: string[]) =>
 function editCommented(
   path: string,
   edit: (text: string) => string | undefined,
+  mode = 0o644,
 ): string | undefined {
   const text = existsSync(path) ? readFileSync(path, "utf8") : "";
   let next: string | undefined;
@@ -505,13 +547,17 @@ function editCommented(
   if (next === undefined || next === text) return next === undefined ? undefined : path;
   if (existsSync(path)) keepCopy(path);
   else mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, next);
+  writeFileSync(path, next, { mode });
   return path;
 }
 
 /** `entry` set as `NAME` under `field`, everything else in the file as it was, and a copy kept. */
-const setCommented = (path: string, field: string[], entry: Record<string, unknown>) =>
-  editCommented(path, (text) => setIn(text, [...field, NAME], entry))!;
+const setCommented = (
+  path: string,
+  field: string[],
+  entry: Record<string, unknown>,
+  o: ConnectOptions,
+) => editCommented(path, (text) => setIn(text, [...field, NAME], entry), modeFor(o))!;
 
 /** `NAME` taken out from under `field`, with a copy kept; undefined when it has none by that name. */
 const dropCommented = (path: string, field: string[]) =>
@@ -611,10 +657,12 @@ export const CLIENTS: Client[] = [
     present: (host) => hasServer(cursorSettings(host), "mcpServers"),
     plan: () => undefined,
     write: (host, o) =>
-      mergeServer(cursorSettings(host), "mcpServers", {
-        url: URL,
-        ...(o.key ? { headers: headers(o.key) } : {}),
-      }),
+      mergeServer(
+        cursorSettings(host),
+        "mcpServers",
+        { url: URL, ...(o.key ? { headers: headers(o.key) } : {}) },
+        o,
+      ),
     file: cursorSettings,
     // Grok Build's desktop app, as Cursor is now: its servers are managed from Customize.
     signIn: "open Customize in the sidebar and sign in to alexein there",
@@ -802,11 +850,12 @@ export const CLIENTS: Client[] = [
         ? { how: "devin mcp add", steps: [["devin", ["mcp", "add", NAME, URL, "-s", "user"]]] }
         : undefined,
     write: (host, o) =>
-      mergeServer(devinSettings(host), "mcpServers", {
-        url: URL,
-        transport: "http",
-        ...(o.key ? { headers: headers(o.key) } : {}),
-      }),
+      mergeServer(
+        devinSettings(host),
+        "mcpServers",
+        { url: URL, transport: "http", ...(o.key ? { headers: headers(o.key) } : {}) },
+        o,
+      ),
     file: devinSettings,
     signIn: "open Customize › MCPs and select Authenticate on alexein",
     // Its CLI where it has it, at the user scope `plan` adds it at: that writes the file `present`
@@ -842,7 +891,8 @@ export const CLIENTS: Client[] = [
         : opencodeServer(o),
     // The server an earlier `connect` added goes first: the plugin brings its own, which signs in
     // with its hooks. If the plugin does not install, the fallback adds the server again.
-    install: (host, o) => (withPlugin(o) ? dropOpencodeServer(host) : undefined),
+    install: (host, o) =>
+      withPlugin(o) && opencodeHasServer(host) ? dropOpencodeServer(host) : undefined,
     installs: (host, o) =>
       withPlugin(o) && opencodeHasServer(host)
         ? "the alexein server connect added before taken out of its settings"
@@ -904,22 +954,24 @@ export const CLIENTS: Client[] = [
       mentions(host.run("grok", ["plugin", "list"]).out) ||
       mentions(host.run("grok", ["mcp", "list"]).out),
     // A server `connect` added before goes first: the plugin brings its own, by the same name. An
-    // installed plugin is updated: Grok refuses to install it twice.
+    // installed plugin is updated, with no fallback: Grok refuses to install it twice, and a
+    // failed update leaves it in place. The install asks to trust the plugin's hooks, which
+    // `--trust` answers, so it runs where nobody is there to answer; the line it adds says so.
     plan: (host, o) =>
-      withPlugin(o)
-        ? {
-            how: "the Alexein AI plugin",
-            steps: mentions(host.run("grok", ["plugin", "list"]).out)
-              ? [["grok", ["plugin", "update", NAME]]]
-              : [
-                  ...(mentions(host.run("grok", ["mcp", "list"]).out)
-                    ? [["grok", ["mcp", "remove", NAME]] as [string, string[]]]
-                    : []),
-                  ["grok", ["plugin", "install", "--trust", GROK_PLUGIN]],
-                ],
-            fallback: grokServer(o),
-          }
-        : grokServer(o),
+      !withPlugin(o)
+        ? grokServer(o)
+        : mentions(host.run("grok", ["plugin", "list"]).out)
+          ? { how: "the Alexein AI plugin, updated", steps: [["grok", ["plugin", "update", NAME]]] }
+          : {
+              how: "the Alexein AI plugin, its hooks trusted with --trust",
+              steps: [
+                ...(mentions(host.run("grok", ["mcp", "list"]).out)
+                  ? [["grok", ["mcp", "remove", NAME]] as [string, string[]]]
+                  : []),
+                ["grok", ["plugin", "install", "--trust", GROK_PLUGIN]],
+              ],
+              fallback: grokServer(o),
+            },
     signIn: (o) =>
       withPlugin(o)
         ? "start grok: the sign-in opens in your browser (or run /alexein:sign-in)"
@@ -945,7 +997,8 @@ export const CLIENTS: Client[] = [
             ],
           }
         : undefined,
-    write: (host, o) => setCommented(kiroSettings(host), ["mcpServers"], { url: URL, ...keyed(o) }),
+    write: (host, o) =>
+      setCommented(kiroSettings(host), ["mcpServers"], { url: URL, ...keyed(o) }, o),
     file: kiroSettings,
     signIn: "start kiro-cli chat or open Kiro: it opens alexein's sign-in in your browser",
     removal: (host) =>
@@ -965,7 +1018,7 @@ export const CLIENTS: Client[] = [
     present: (host) => hasCommented(zedSettings(host), ["context_servers"]),
     plan: () => undefined,
     write: (host, o) =>
-      setCommented(zedSettings(host), ["context_servers"], { url: URL, ...keyed(o) }),
+      setCommented(zedSettings(host), ["context_servers"], { url: URL, ...keyed(o) }, o),
     file: zedSettings,
     signIn: "open Zed's agent panel: Zed asks you to sign in to alexein",
     unwrite: (host) => dropCommented(zedSettings(host), ["context_servers"]),
@@ -1005,17 +1058,21 @@ export const CLIENTS: Client[] = [
     present: (host) => hasCommented(museSettings(host), ["mcp_servers"]),
     plan: () => undefined,
     write: (host, o) =>
-      editCommented(museSettings(host), (text) => {
-        const added = setIn(text, ["mcp_servers", NAME], {
-          transport: "streamable_http",
-          url: URL,
-          ...keyed(o),
-        });
-        // Its settings need a schema version: the first one, where they have none.
-        return "schema_version" in ((readJsonc(text) ?? {}) as object)
-          ? added
-          : setIn(added, ["schema_version"], 1);
-      })!,
+      editCommented(
+        museSettings(host),
+        (text) => {
+          const added = setIn(text, ["mcp_servers", NAME], {
+            transport: "streamable_http",
+            url: URL,
+            ...keyed(o),
+          });
+          // Its settings need a schema version: the first one, where they have none.
+          return "schema_version" in ((readJsonc(text) ?? {}) as object)
+            ? added
+            : setIn(added, ["schema_version"], 1);
+        },
+        modeFor(o),
+      )!,
     file: museSettings,
     install: (host) => {
       placeSkill(host);
@@ -1037,7 +1094,7 @@ export const CLIENTS: Client[] = [
     present: (host) => hasCommented(ampSettings(host), ["amp.mcpServers"]),
     plan: () => undefined,
     write: (host, o) =>
-      setCommented(ampSettings(host), ["amp.mcpServers"], { url: URL, ...keyed(o) }),
+      setCommented(ampSettings(host), ["amp.mcpServers"], { url: URL, ...keyed(o) }, o),
     file: ampSettings,
     signIn: "start amp: it opens alexein's sign-in in your browser",
     unwrite: (host) => dropCommented(ampSettings(host), ["amp.mcpServers"]),
@@ -1076,12 +1133,18 @@ export const CLIENTS: Client[] = [
     present: (host) => hasCommented(kiloSettings(host), ["mcp"]),
     plan: () => undefined,
     write: (host, o) =>
-      setCommented(kiloSettings(host), ["mcp"], {
-        type: "remote",
-        url: URL,
-        ...keyed(o),
-        enabled: true,
-      }),
+      setCommented(
+        kiloSettings(host),
+        ["mcp"],
+        // With a key, its own sign-in off: Kilo starts one for a server that offers it.
+        {
+          type: "remote",
+          url: URL,
+          enabled: true,
+          ...(o.key ? { oauth: false, ...keyed(o) } : {}),
+        },
+        o,
+      ),
     file: kiloSettings,
     signIn: "start Kilo: it starts alexein's sign-in when it connects",
     unwrite: (host) => dropCommented(kiloSettings(host), ["mcp"]),
@@ -1094,7 +1157,7 @@ export const CLIENTS: Client[] = [
     present: (host) => hasCommented(junieSettings(host), ["mcpServers"]),
     plan: () => undefined,
     write: (host, o) =>
-      setCommented(junieSettings(host), ["mcpServers"], { url: URL, ...keyed(o) }),
+      setCommented(junieSettings(host), ["mcpServers"], { url: URL, ...keyed(o) }, o),
     file: junieSettings,
     signIn: "run /mcp in Junie, select alexein and choose Authorize",
     unwrite: (host) => dropCommented(junieSettings(host), ["mcpServers"]),
@@ -1126,6 +1189,7 @@ export const CLIENTS: Client[] = [
       ],
     }),
     signIn: "open /mcp in Qwen Code and sign in to alexein",
+    file: qwenSettings,
     // `qwen mcp remove` documents no scope: the user settings `plan` writes are edited instead.
     unwrite: (host) => dropCommented(qwenSettings(host), ["mcpServers"]),
   },
@@ -1213,7 +1277,7 @@ export async function connect(
           : host.run(command, args);
       // A marketplace already added is fine: the install after it is what matters.
       if (done.code !== 0 && !(args.includes("marketplace") && /already/i.test(done.out)))
-        throw new Error(lastLine(done.out) || `${command} ${args[0]} failed`);
+        throw new Error(masked(lastLine(done.out), o.key) || `${command} ${args[0]} failed`);
     }
   };
   for (const c of todo) {
@@ -1232,19 +1296,19 @@ export async function connect(
       const entry = c.file
         ? `an alexein entry in ${c.file(host).replace(host.home, "~")}`
         : "an entry in its settings";
-      const first = c.installs?.(host, o);
+      const also = c.installs?.(host, o);
       const run = (p: Plan) => p.steps.map(([cmd, args]) => shown(cmd, args, o.key)).join(" && ");
-      console.step(
-        "would",
-        `add ${c.name}, with ${first ? `${first}, then ` : ""}${plan ? run(plan) : entry}${plan?.fallback ? `; if that fails, ${run(plan.fallback)}` : ""}`,
-      );
+      const how = plan
+        ? `${also ? `${also}, then ` : ""}${run(plan)}${plan.fallback ? `; if that fails, ${run(plan.fallback)}` : ""}`
+        : `${entry}${also ? `, then ${also}` : ""}`;
+      console.step("would", `add ${c.name}, with ${how}`);
       continue;
     }
     try {
       let how: string;
       let added = o;
-      c.install?.(host, o);
       if (plan) {
+        c.install?.(host, o);
         try {
           steps(plan);
           how = plan.how;
@@ -1255,7 +1319,10 @@ export async function connect(
           how = `${plan.fallback.how}: the plugin did not install (${(error as Error).message})`;
           added = { ...o, plugins: false };
         }
-      } else how = c.write!(host, o).replace(host.home, "~");
+      } else {
+        how = c.write!(host, o).replace(host.home, "~");
+        c.install?.(host, o);
+      }
       console.step("added", `${c.name} (${how})`);
       if (!o.key) signIns.push([c, added]);
     } catch (error) {
@@ -1343,7 +1410,7 @@ async function remove(
         for (const [command, args] of plan.steps) {
           const done = host.run(command, args);
           if (done.code !== 0)
-            throw new Error(lastLine(done.out) || `${command} ${args[0]} failed`);
+            throw new Error(masked(lastLine(done.out), o.key) || `${command} ${args[0]} failed`);
         }
         how = plan.how;
       } else if (c.unwrite) how = c.unwrite(host)?.replace(host.home, "~");
@@ -1371,10 +1438,14 @@ function lastLine(out: string): string {
 /** An Alexein key's shape: `ax_` or `tm_`, then exactly 43 characters, one a capital or a digit. */
 const KEY = /^(?:ax|tm)_(?=[A-Za-z0-9_-]{0,42}[A-Z0-9])[A-Za-z0-9_-]{43}$/;
 
-/** A command as it would be typed, with the key masked: to its prefix (`ax_***`, `tm_***`) when it
- *  has a key's shape, else to `***`. */
+/** `text` with the key masked: to its prefix (`ax_***`, `tm_***`) when it has a key's shape, else
+ *  to `***`. What a command printed goes through it too: a tool may repeat its arguments. */
+function masked(text: string, key?: string): string {
+  return key ? text.replaceAll(key, KEY.test(key) ? `${key.slice(0, 3)}***` : "***") : text;
+}
+
+/** A command as it would be typed, with the key masked. */
 function shown(command: string, args: string[], key?: string): string {
-  const mask = key && KEY.test(key) ? `${key.slice(0, 3)}***` : "***";
-  const masked = args.map((a) => (key ? a.replaceAll(key, mask) : a));
-  return [command, ...masked.map((a) => (/[\s"{}]/.test(a) ? `'${a}'` : a))].join(" ");
+  const typed = args.map((a) => masked(a, key));
+  return [command, ...typed.map((a) => (/[\s"{}]/.test(a) ? `'${a}'` : a))].join(" ");
 }

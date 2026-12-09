@@ -1,6 +1,15 @@
 /** `connect`: which tools it finds, what it runs or writes for each, and what it leaves alone. */
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -14,6 +23,8 @@ import {
   SHIPPED_SCRIPT,
   SHIPPED_SKILL,
   URL,
+  which,
+  windowsCommand,
   type ConnectOptions,
   type Host,
 } from "../src/connect.js";
@@ -25,8 +36,8 @@ afterEach(() => homes.splice(0).forEach((home) => rmSync(home, { recursive: true
 /** A computer with `commands` on PATH, each answering `list` with `listed`, over a scratch home. */
 class Computer implements Host {
   readonly home = mkdtempSync(join(tmpdir(), "home-"));
-  readonly platform = "linux" as const;
-  readonly env = {};
+  platform: NodeJS.Platform = "linux";
+  env: NodeJS.ProcessEnv = {};
   readonly ran: string[] = [];
   readonly attached: string[] = [];
   failing = new Set<string>();
@@ -71,6 +82,18 @@ class Computer implements Host {
 
   json(path: string): Record<string, any> {
     return JSON.parse(readFileSync(join(this.home, path), "utf8"));
+  }
+
+  text(path: string): string {
+    return readFileSync(join(this.home, path), "utf8");
+  }
+}
+
+/** A computer whose failing commands print the line they were run with, as some tools do. */
+class Echoing extends Computer {
+  override run(command: string, args: string[]) {
+    const done = super.run(command, args);
+    return done.code ? { code: 1, out: `error: ${[command, ...args].join(" ")}` } : done;
   }
 }
 
@@ -621,6 +644,27 @@ describe("connect", () => {
     expect(again.ran).toEqual(["openclaw plugins install npm:@alexein/openclaw"]);
   });
 
+  it("installs OpenCode's plugin where its opencode.json holds comments, keeping them", async () => {
+    const commented = new Computer(["opencode"]).file(
+      ".config/opencode/opencode.json",
+      '{\n  // my config\n  "theme": "x",\n}\n',
+    );
+    const { code } = await run(commented);
+    expect(code).toBe(0);
+    expect(commented.ran).toEqual(["opencode plugin add @alexein/opencode"]);
+    expect(existsSync(join(commented.home, ".config/opencode/opencode.json.bak"))).toBe(false);
+
+    const earlier = new Computer(["opencode"], { "opencode mcp": "alexein  connected" }).file(
+      ".config/opencode/opencode.json",
+      '{\n  // my config\n  "mcp": {\n    "other": {}, // keep\n    "alexein": { "type": "remote" },\n  },\n}\n',
+    );
+    await run(earlier, { force: true });
+    expect(earlier.text(".config/opencode/opencode.json")).toBe(
+      '{\n  // my config\n  "mcp": {\n    "other": {}, // keep\n  },\n}\n',
+    );
+    expect(earlier.ran).toEqual(["opencode plugin add @alexein/opencode"]);
+  });
+
   it("adds the server alone where a plugin does not install, and says why", async () => {
     const computer = new Computer(["opencode", "openclaw"]);
     computer.failing.add("opencode plugin").add("openclaw plugins");
@@ -678,10 +722,54 @@ describe("connect", () => {
   });
 });
 
+describe("connect on Windows", () => {
+  it("finds a command by the extensions PATHEXT names", () => {
+    const dir = mkdtempSync(join(tmpdir(), "path-"));
+    homes.push(dir);
+    writeFileSync(join(dir, "grok.cmd"), "");
+    const env = { PATH: dir, PATHEXT: ".COM;.EXE;.BAT;.CMD" };
+    expect(which("grok", env, "win32")).toBe(join(dir, "grok.cmd"));
+    expect(which("grok", env, "linux")).toBeUndefined();
+    expect(which("cline", env, "win32")).toBeUndefined();
+  });
+
+  it("runs an .exe as it is, and an npm shim through cmd.exe with each argument whole", () => {
+    expect(windowsCommand("C:\\bin\\grok.exe", ["--header", "Authorization: Bearer k"])).toEqual([
+      "C:\\bin\\grok.exe",
+      ["--header", "Authorization: Bearer k"],
+      false,
+    ]);
+    const [command, args, verbatim] = windowsCommand(
+      "C:\\npm\\openclaw.cmd",
+      [
+        "mcp",
+        "set",
+        NAME,
+        '{"url":"u","headers":{"Authorization":"Bearer k"}}',
+        'a\\"b',
+        "c\\",
+        "50%",
+      ],
+      "C:\\Windows\\system32\\cmd.exe",
+    );
+    expect(command).toBe("C:\\Windows\\system32\\cmd.exe");
+    expect(verbatim).toBe(true);
+    expect(args).toEqual([
+      "/d",
+      "/e:on",
+      "/v:off",
+      "/s",
+      "/c",
+      `""C:\\npm\\openclaw.cmd" "mcp" "set" "${NAME}" "{""url"":""u"",""headers"":{""Authorization"":""Bearer k""}}" "a\\\\""b" "c\\\\" "50%%cd:~,%""`,
+    ]);
+    expect(() => windowsCommand("x.cmd", ["a\nb"])).toThrow();
+  });
+});
+
 describe("connect, the agents added in 0.8", () => {
-  const KEY = "tm_secret";
-  const KEYED = "--header Authorization: Bearer tm_secret --header X-Alexein-User: me";
-  const HEADERS = { Authorization: "Bearer tm_secret", "X-Alexein-User": "me" };
+  const KEY = `ax_${"a".repeat(42)}Z`;
+  const KEYED = `--header Authorization: Bearer ${KEY} --header X-Alexein-User: me`;
+  const HEADERS = { Authorization: `Bearer ${KEY}`, "X-Alexein-User": "me" };
 
   it("adds Grok Build, Cline, Factory Droid and Qwen Code with their own commands", async () => {
     const computer = new Computer(["grok", "cline", "droid", "qwen"]);
@@ -710,7 +798,9 @@ describe("connect, the agents added in 0.8", () => {
     expect(computer.ran).toEqual([
       "grok plugin install --trust Alexein-AI/claude-plugins#plugins/alexein",
     ]);
-    expect(said).toContain("added    Grok Build (the Alexein AI plugin)");
+    expect(said).toContain(
+      "added    Grok Build (the Alexein AI plugin, its hooks trusted with --trust)",
+    );
     expect(said).toMatch(
       /Grok Build\s+start grok: the sign-in opens in your browser \(or run \/alexein:sign-in\)/,
     );
@@ -732,9 +822,16 @@ describe("connect, the agents added in 0.8", () => {
     ]);
 
     // An installed plugin is updated, since Grok refuses to install it twice, and taken out again.
+    // An update that fails leaves it as it was, with no server beside it.
     const installed = new Computer(["grok"], { "grok plugin": "alexein-68617f37: alexein [git]" });
     await run(installed, { force: true });
     expect(installed.ran).toEqual([`grok plugin update ${NAME}`]);
+    const offline = new Computer(["grok"], { "grok plugin": "alexein-68617f37: alexein [git]" });
+    offline.failing.add("grok plugin");
+    const updated = await run(offline, { force: true });
+    expect(updated.code).toBe(1);
+    expect(offline.ran).toEqual([`grok plugin update ${NAME}`]);
+    expect(updated.said).toContain("failed   Grok Build: Error: not signed in");
     const out = new Computer(["grok"], { "grok plugin": "alexein-68617f37: alexein [git]" });
     await run(out, { remove: true });
     expect(out.ran).toEqual([`grok plugin uninstall ${NAME}`]);
@@ -814,7 +911,7 @@ describe("connect, the agents added in 0.8", () => {
       JSON.stringify({ mcpServers: { [NAME]: { url: URL } } }),
     );
     await run(ide, { remove: true });
-    expect(ide.json(".kiro/settings/mcp.json")).toEqual({ mcpServers: {} });
+    expect(ide.json(".kiro/settings/mcp.json")).toEqual({});
   });
 
   it("writes Zed's entry into its settings, keeping their comments, and takes it out again", async () => {
@@ -883,10 +980,7 @@ describe("connect, the agents added in 0.8", () => {
     const computer = new Computer(["muse"]);
     await run(computer);
     const { said } = await run(computer, { remove: true });
-    expect(computer.json(".config/muse/settings.json")).toEqual({
-      schema_version: 1,
-      mcp_servers: {},
-    });
+    expect(computer.json(".config/muse/settings.json")).toEqual({ schema_version: 1 });
     expect(existsSync(codexSkill(computer))).toBe(false);
     expect(said).toContain(
       "removed  Muse Code (~/.config/muse/settings.json, ~/.agents/skills/alexein-memory)",
@@ -921,15 +1015,16 @@ describe("connect, the agents added in 0.8", () => {
     expect(keyed.json(".config/kilo/kilo.jsonc").mcp[NAME]).toEqual({
       type: "remote",
       url: URL,
-      headers: HEADERS,
       enabled: true,
+      oauth: false,
+      headers: HEADERS,
     });
     expect(keyed.json(".junie/mcp/mcp.json").mcpServers[NAME].headers).toEqual(HEADERS);
 
     await run(keyed, { remove: true });
-    expect(keyed.json(".config/amp/settings.json")).toEqual({ "amp.mcpServers": {} });
-    expect(keyed.json(".config/kilo/kilo.jsonc")).toEqual({ mcp: {} });
-    expect(keyed.json(".junie/mcp/mcp.json")).toEqual({ mcpServers: {} });
+    expect(keyed.json(".config/amp/settings.json")).toEqual({});
+    expect(keyed.json(".config/kilo/kilo.jsonc")).toEqual({});
+    expect(keyed.json(".junie/mcp/mcp.json")).toEqual({});
   });
 
   it("finds the agents without a command by their settings folders", async () => {
@@ -972,7 +1067,7 @@ describe("connect, the agents added in 0.8", () => {
       "would    add Zed, with an alexein entry in ~/.config/zed/settings.json",
     );
     expect(said).toContain(
-      "would    add Muse Code, with Alexein's memory skill in ~/.agents/skills, then an alexein entry in ~/.config/muse/settings.json",
+      "would    add Muse Code, with an alexein entry in ~/.config/muse/settings.json, then Alexein's memory skill in ~/.agents/skills",
     );
     expect(said).toContain(
       "would    add Amp, with an alexein entry in ~/.config/amp/settings.json",
@@ -981,6 +1076,85 @@ describe("connect, the agents added in 0.8", () => {
       "would    add Kilo Code, with an alexein entry in ~/.config/kilo/kilo.jsonc",
     );
     expect(said).toContain("would    add Junie, with an alexein entry in ~/.junie/mcp/mcp.json");
+  });
+
+  it("keeps a comment on the line before Alexein's entry when it takes the entry out", async () => {
+    const theirs = '{\n  "context_servers": {\n    "other": {} // keep me\n  },\n}\n';
+    const computer = new Computer(["zed"]).file(
+      ".config/zed/settings.json",
+      '{\n  "context_servers": {\n    "other": {}, // keep me\n    "alexein": { "url": "u" }\n  },\n}\n',
+    );
+    const { code } = await run(computer, { remove: true });
+    expect(code).toBe(0);
+    expect(computer.text(".config/zed/settings.json")).toBe(theirs);
+  });
+
+  it("puts Muse Code's skill in place only once its settings are edited", async () => {
+    const computer = new Computer(["muse"]).file(".config/muse/settings.json", '{ "x": ');
+    const { code, said } = await run(computer);
+    expect(code).toBe(1);
+    expect(existsSync(codexSkill(computer))).toBe(false);
+    expect(said).toContain("change it by hand");
+  });
+
+  it("masks the key in what a failing command printed", async () => {
+    const computer = new Echoing(["grok", "cline", "openclaw"]);
+    computer.failing = new Set(["grok", "cline", "openclaw"]);
+    const { code, said } = await run(computer, { key: KEY });
+    expect(code).toBe(1);
+    expect(said).not.toContain(KEY);
+    expect(said).toContain(
+      `failed   Grok Build: error: grok mcp add --transport http ${NAME} ${URL} --header Authorization: Bearer ax_*** --header X-Alexein-User: me`,
+    );
+    expect(said).toContain('"headers":{"Authorization":"Bearer ax_***"');
+
+    const removing = new Echoing(["grok"], { "grok mcp": "alexein  http" });
+    removing.failing.add("grok");
+    expect((await run(removing, { remove: true })).said).toContain(
+      `failed   Grok Build: error: grok mcp remove ${NAME}`,
+    );
+  });
+
+  it("makes a settings file that holds a key readable by its owner alone, and keeps a file's own mode", async () => {
+    const computer = new Computer(["zed", "cursor", "junie"]).file(
+      ".junie/mcp/mcp.json",
+      '{ "mcpServers": {} }',
+    );
+    chmodSync(join(computer.home, ".junie/mcp/mcp.json"), 0o644);
+    await run(computer, { key: KEY });
+    const mode = (path: string) => statSync(join(computer.home, path)).mode & 0o777;
+    expect(mode(".config/zed/settings.json")).toBe(0o600);
+    expect(mode(".cursor/mcp.json")).toBe(0o600);
+    expect(mode(".junie/mcp/mcp.json")).toBe(0o644);
+
+    const signedIn = new Computer(["zed"]);
+    await run(signedIn);
+    expect(statSync(join(signedIn.home, ".config/zed/settings.json")).mode & 0o777).toBe(0o644);
+  });
+
+  it("names Qwen Code's settings in a --remove --dry-run", async () => {
+    const computer = new Computer(["qwen"], { "qwen mcp": "alexein" });
+    const { said } = await run(computer, { remove: true, dryRun: true });
+    expect(said).toContain(
+      "would    remove Qwen Code, with its alexein entry taken out of ~/.qwen/settings.json",
+    );
+  });
+
+  it("finds Zed's settings where each system keeps them", async () => {
+    const windows = new Computer(["zed"]);
+    windows.platform = "win32";
+    windows.env = { APPDATA: join(windows.home, "AppData", "Roaming") };
+    expect((await run(windows, { dryRun: true })).said).toContain(
+      `would    add Zed, with an alexein entry in ${join("~", "AppData", "Roaming", "Zed", "settings.json")}`,
+    );
+    for (const platform of ["linux", "darwin"] as const) {
+      const computer = new Computer(["zed"]);
+      computer.platform = platform;
+      computer.env = { XDG_CONFIG_HOME: join(computer.home, "xdg") };
+      expect((await run(computer, { dryRun: true })).said).toContain(
+        `would    add Zed, with an alexein entry in ~/${platform === "linux" ? "xdg" : ".config"}/zed/settings.json`,
+      );
+    }
   });
 
   it("refuses the new ids it does not know, and lists them all", async () => {
