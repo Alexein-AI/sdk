@@ -22,6 +22,7 @@ own behaviour wins, then the docs, then this file - and this file is fixed.
 | CrewAI            | `alexein.crewai`, extra `[crewai]`               | -                                                                     |
 | Model clients     | `alexein.wrap` (no extra: duck-typed)            | `@alexein/sdk/wrap` (no dependency)                                   |
 | AI SDK            | -                                                | `@alexein/sdk/ai-sdk` (`@ai-sdk/provider` 4 types, optional peer)     |
+| Mastra            | -                                                | `@alexein/sdk/mastra` (`@mastra/core` 1.11+, optional peer)           |
 | Scaffolding CLI   | `alexein-cli` (`uvx alexein-cli init langgraph`) | `@alexein/cli` (`npx @alexein/cli init langgraph`)                    |
 | LiveKit           | `alexein-livekit` (`import alexein_livekit`)     | -                                                                     |
 | n8n               | -                                                | `@alexein/n8n-nodes-alexein`, node "Alexein", credential `alexeinApi` |
