@@ -15,13 +15,18 @@ uv run --exact pytest    # the CLI, and every file it writes run inside real Lan
                          # and CrewAI crews; the OpenAI Agents SDK's tests are skipped here
 uv run --exact --no-group crewai --group openai-agents pytest
                          # the same, with the OpenAI Agents SDK's Runner and its scripted model
+uv run --exact --no-group crewai --group google-adk pytest
+                         # ... and so on for langchain, google-adk, pydantic-ai, llama-index,
+                         # agno, strands and agent-framework, each run with its own fake model
 uv run ruff check . && uv run ruff format --check . && uv run pyright
 ```
 
-`--exact` makes `uv run` sync the environment to the groups named, removing the other's
-packages: CrewAI and the OpenAI Agents SDK need different majors of `openai`, so they never
-share an environment. CI (`.github/workflows/cli-python-ci.yml`) runs `ruff format --check`,
-`ruff check`, `pyright` and `pytest` on Python 3.11 and 3.13, once with each group.
+`--exact` makes `uv run` sync the environment to the groups named, removing the others'
+packages: CrewAI and the OpenAI Agents SDK need different majors of `openai`, and Pydantic AI a
+newer pydantic than CrewAI, so those never share an environment, and each framework's tests run in
+an environment of their own, as the client's do. CI (`.github/workflows/cli-python-ci.yml`) runs
+`ruff format --check`, `ruff check`, `pyright` and `pytest` on Python 3.11 and 3.13, once with
+each group.
 
 Running the CLI from a checkout, with the client installed into the project from this repository
 (it is not on PyPI yet):
@@ -32,7 +37,7 @@ cd /tmp && uvx --from /path/to/sdk/integrations/cli-python alexein-cli \
 ```
 
 `--sdk` (hidden from `--help`) takes a path or a URL, and adds `alexein[<framework>] @ <it>`
-in place of `alexein[<framework>]>=0.3`.
+in place of `alexein[<framework>]>=0.3` (`>=0.3.9` for the frameworks after CrewAI).
 
 ## What ships
 
@@ -42,7 +47,7 @@ gets back and can rely on, in the words of the public docs at https://docs.alexe
 how the service works inside.
 
 The memory file is the developer's settings and wiring only. Behaviour belongs in the client's
-integration modules (`python/src/alexein/langgraph.py`, `openai_agents.py`, `crewai.py`), where a
+integration modules (`python/src/alexein/langgraph.py`, `openai_agents.py`, `crewai.py`, ...), where a
 fix reaches every project by an upgrade; a template that grows logic of its own is a sign it
 should move there.
 

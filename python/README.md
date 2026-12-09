@@ -7,7 +7,11 @@ pip install alexein
 ```
 
 Python 3.11 or newer. One dependency: `httpx`. The framework integrations are extras:
-`alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`.
+`alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`, `alexein[google-adk]`.
+`alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`, `alexein[agno]`,
+`alexein[strands]`.
+`alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`, `alexein[pydantic-ai]`,
+`alexein[llama-index]`.
 
 ## Quickstart
 
@@ -290,6 +294,33 @@ id is the session. Tool calls and tool results are not saved. The nodes and tool
 `ainvoke`; with an `AsyncMemory`, add `memory.arecall` and `memory.aremember`. Module-level `recall`,
 `remember`, `memory_prompt` and `memory_tools` use one default memory. See `examples/langgraph_agent.py`.
 
+## LangChain agents
+
+```bash
+pip install "alexein[langchain]"
+```
+
+```python
+from langchain.agents import create_agent
+from alexein.langchain import AlexeinMiddleware, MemoryContext
+
+agent = create_agent(
+    model,
+    tools=[...],
+    middleware=[AlexeinMiddleware()],  # or AlexeinMiddleware(client, write=True, strict=False)
+    context_schema=MemoryContext,
+)
+agent.invoke(inputs, config={"configurable": {"thread_id": "t-1"}}, context={"user_id": "dana"})
+```
+
+`AlexeinMiddleware` is LangChain's own agent middleware. Once a run it searches memory with the user's latest
+message and adds what it finds to the system prompt of every model call in that run, quoted, never to the
+messages, so it is not saved in your history. After the run it saves the user's message and the final answer,
+under their message ids, in the thread's session. It also gives the model `memory_search` and `memory_open`
+(`write=True` adds `memory_add`; `tools=False`, none). The user id comes from the run's `context`, never from
+the model. List it after any middleware that sets the system prompt itself. With an `AsyncMemory`, run the agent
+with `ainvoke`. See `examples/langchain_agent.py`.
+
 ## OpenAI Agents SDK
 
 ```bash
@@ -314,6 +345,55 @@ await memory.remember(result)
 it never lands in your session. `remember` saves the user's message and the final answer under the agent's
 name. Any context with a `user_id` will do.
 
+## Agno
+
+```bash
+pip install "alexein[agno]"
+```
+
+```python
+from alexein.agno import AlexeinMemory
+
+memory = AlexeinMemory()  # or AlexeinMemory(client, user_id="dana", strict=False)
+agent = Agent(
+    model=...,
+    instructions=memory.instructions("You are a helpful assistant."),
+    tools=[memory.tools()],  # an Agno toolkit; memory.tools(write=True) adds memory_add
+    pre_hooks=[memory.recall],
+    post_hooks=[memory.remember],
+)
+agent.run("Where do I live?", user_id="dana", session_id="conv-7")
+```
+
+`recall` searches once a run and `instructions` adds what it finds to that run's system message, so it is never
+part of the conversation history; your own instructions, a string, a list or a function, stay first.
+`remember` saves the user's message and the answer under the agent's name, in the run's session. Whose memory
+is read comes from the run's `user_id` (or `Agent(user_id=...)`), or `AlexeinMemory(user_id=...)`, never from
+the model; a run with neither ends with an error saying how to pass it. For `arun`, use `memory.arecall` and
+`memory.aremember`; the toolkit runs under both. `AlexeinTools(memory)` is the toolkit on its own, and takes
+Agno's toolkit options, such as `requires_confirmation_tools=["memory_add"]`.
+
+## Strands Agents
+
+```bash
+pip install "alexein[strands]"
+```
+
+```python
+from alexein.strands import AlexeinHooks
+
+memory = AlexeinHooks(user_id="dana")  # or AlexeinHooks(client, session_id=..., strict=False)
+agent = Agent(model=..., hooks=[memory], tools=memory.tools())  # tools(write=True): memory_add
+agent("Where do I live?")
+```
+
+Before each invocation, what memory holds for the user's message is added to the system prompt of every model
+call in it, so it never lands in the conversation; after it, the user's message and the answer are saved under
+the agent's name, in the agent's session (or `session_id`). Whose memory is read is `AlexeinHooks(user_id=...)`,
+else `user_id` in the invocation's state (`agent("...", invocation_state={"user_id": ...})`) or the agent's
+(`Agent(state={"user_id": ...})`), never the model's; an invocation with none raises a `ValueError` saying how to
+pass it. It works under `agent(...)`, `invoke_async` and `stream_async`.
+
 ## CrewAI
 
 ```bash
@@ -333,9 +413,97 @@ saves what each task found. `whose` takes the user from the kickoff's inputs and
 that names no user stops before any task. For tools with the user fixed by your code,
 `Agent(..., tools=memory.tools("dana"))`, and `memory.save_result("dana", output)` after a run.
 
+## Google ADK
+
+```bash
+pip install "alexein[google-adk]"
+```
+
+```python
+from alexein.google_adk import AlexeinMemoryService
+
+memory = AlexeinMemoryService()
+agent = LlmAgent(
+    name="assistant",
+    model=...,
+    before_model_callback=memory.recall,  # what memory holds for the user's message
+    after_agent_callback=memory.remember,  # save the turn
+    tools=memory.tools(),  # memory_search and memory_open
+)
+runner = Runner(agent=agent, app_name="app", session_service=sessions, memory_service=memory)
+```
+
+`AlexeinMemoryService` is ADK's own memory service, so ADK's `load_memory` and `preload_memory` tools, and a
+callback's `search_memory`, `add_session_to_memory` and `add_memory`, read and write the user's memory too. Whose
+memory it is comes from the `user_id` your code runs the session with; the session id groups what is saved.
+`recall` searches once a turn and adds what it finds to the instructions; `remember` saves each user message and
+each agent's reply, only what it has not saved before. With several agents, give each that answers the two
+callbacks. `google-adk` 1.26 or newer.
+## Pydantic AI
+
+```bash
+pip install "alexein[pydantic-ai]"
+```
+
+```python
+from alexein.pydantic_ai import AlexeinMemory, MemoryDeps
+
+agent = Agent(model, deps_type=MemoryDeps, capabilities=[AlexeinMemory()])
+result = await agent.run("Where do I live?", deps=MemoryDeps(user_id="dana", session_id="conv-7"))
+```
+
+`AlexeinMemory` is a Pydantic AI capability (2.77 or newer). Before each run, what memory holds for the prompt goes
+to the model just before it, as data, and stays in the run's messages as a `MemoryPart`; after the run, the prompt
+and the final answer are saved under the agent's name. The model gets `memory_search` and `memory_open`, and
+`memory_add` with `AlexeinMemory(write=True)`; for the tools alone, `toolsets=[memory.toolset()]`. Any deps with a
+`user_id` will do; without a `session_id`, the run's `conversation_id` is the session. `run`, `run_sync`,
+`run_stream` and `iter` alike.
+
+## LlamaIndex
+
+```bash
+pip install "alexein[llama-index]"
+```
+
+```python
+from llama_index.core.memory import Memory
+from alexein.llama_index import AlexeinMemoryBlock
+
+block = AlexeinMemoryBlock(user_id="dana")
+memory = Memory.from_defaults(session_id="conv-7", memory_blocks=[block])
+agent = FunctionAgent(llm=llm, tools=block.tools())  # tools(write=True) adds memory_add
+await agent.run("Where do I live?", memory=memory)
+```
+
+`AlexeinMemoryBlock` is a LlamaIndex memory block (`llama-index-core` 0.14.12 or newer), so it works wherever a
+`Memory` does: agents, agent workflows, chat engines. Each time the memory is read for the model, what memory holds
+for the latest user message goes into the system message, and the conversation's messages not yet saved are saved:
+an agent's run when it ends, a chat engine's answer with the next message. Tool calls and their results are not
+saved. The block is made for one app user, and so are its tools; the memory's `session_id` is the session.
+
 In every integration, a memory outage answers the model "Memory is unavailable right now; carry on without it."
 and lets the run go on, unless `strict=True`. A wrong key raises either way. Each makes its own client on first
 use, failing open with a 10 second timeout, so importing one needs no key.
+
+## Microsoft Agent Framework
+
+```bash
+pip install "alexein[agent-framework]"
+```
+
+```python
+from agent_framework import Agent
+from alexein.agent_framework import AlexeinContextProvider
+
+memory = AlexeinContextProvider(user_id="dana")
+agent = Agent(client, instructions="Be brief.", context_providers=[memory], tools=memory.tools())
+result = await agent.run("Where do I live?", session=agent.create_session(session_id="conv-7"))
+```
+
+A context provider: before each run it adds what memory holds for the user's message to the run's instructions,
+so it never lands in the session's history, and after the run it saves the message and the final answer under the
+agent's name, in the session. To serve every user from one agent, leave `user_id` out and set
+`session.state["user_id"]` on each user's session. `agent-framework-core` 1.15 or newer.
 
 ## License
 

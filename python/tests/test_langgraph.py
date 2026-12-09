@@ -102,7 +102,8 @@ def test_a_turn_is_recalled_before_the_model_and_saved_after():
 
 def test_a_turn_run_again_saves_under_the_same_ids():
     mem, recorded = wired()
-    state = {"messages": [HumanMessage("Hi"), AIMessage("Hello.")]}
+    # Without an id (langchain-core 1.9 gives each message one unless told not to).
+    state = {"messages": [HumanMessage("Hi", id=None), AIMessage("Hello.", id=None)]}
     mem.remember(state, runtime=run({"user_id": "dana"}, thread_id="t-1"))  # type: ignore[arg-type]
     mem.remember(state, runtime=run({"user_id": "dana"}, thread_id="t-1"))  # type: ignore[arg-type]
     first, second = recorded.bodies("add")

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0 - 2026-12-09
+
+The first release on PyPI since 0.5.0: it carries 0.6.0 below, which was not published on its own.
+
+- `init langchain`, `init google-adk`, `init pydantic-ai`, `init llama-index`, `init agno`,
+  `init strands` and `init agent-framework`: memory for LangChain's `create_agent`, Google ADK,
+  Pydantic AI, LlamaIndex, Agno, Strands Agents and Microsoft Agent Framework, as a short
+  `memory.py` on the client's module for each. Each framework is found from the project's
+  dependencies or imports, its file goes beside the code that builds the agent, and `doctor`
+  checks the client's extra for it, the versions installed and that its module imports. The files
+  need `alexein` 0.3.9, and `init` adds `alexein[<framework>]>=0.3.9`. `create` stays LangGraph's,
+  the OpenAI Agents SDK's and CrewAI's; for the others it says to `init` a project you have.
+
 ## 0.6.0 - 2026-12-07
 
 - Python 3.11 or newer, as `alexein` 0.3.8 needs. Python 3.10 reached its end of life in October

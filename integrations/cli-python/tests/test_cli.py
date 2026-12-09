@@ -4,6 +4,7 @@ key - which can be skipped."""
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -13,7 +14,7 @@ from typing import Any
 import pytest
 
 from alexein_cli import __version__, env, main
-from alexein_cli.scaffold import Options, init, write
+from alexein_cli.scaffold import MINIMUMS, Options, init, write
 from alexein_cli.ui import Console
 
 # What `init langgraph` adds: the client with LangGraph's extra, which brings LangGraph.
@@ -435,7 +436,7 @@ def lint_clean(path: Path) -> None:
         assert done.returncode == 0, done.stdout + done.stderr
 
 
-@pytest.mark.parametrize("framework", ["langgraph", "openai-agents", "crewai"])
+@pytest.mark.parametrize("framework", list(MINIMUMS))
 @pytest.mark.parametrize("fast", [False, True])
 def test_every_file_is_clean_and_short(tmp_path: Path, framework: str, fast: bool) -> None:
     """The file is the settings and the wiring: everything else is the client's."""
@@ -447,11 +448,12 @@ def test_every_file_is_clean_and_short(tmp_path: Path, framework: str, fast: boo
     assert f"FAST = {fast}" in text
     for setting in ("STRICT = False", "MAX_CHARS = 4000", "TIMEOUT = 10.0"):
         assert setting in text
-    assert "fast=FAST,\n    max_chars=MAX_CHARS,\n    strict=STRICT,\n    timeout=TIMEOUT," in text
+    settings = r"fast=FAST,\n( +)max_chars=MAX_CHARS,\n\1strict=STRICT,\n\1timeout=TIMEOUT,"
+    assert re.search(settings, text)
 
 
 def test_the_file_imports_no_framework_of_its_own(tmp_path: Path) -> None:
-    for framework in ("langgraph", "openai-agents", "crewai"):
+    for framework in MINIMUMS:
         text = write(tmp_path / framework, Options(framework=framework)).read_text()
         code = text.split('"""', 2)[2].splitlines()
         imported = [line for line in code if line.startswith(("from ", "import "))]

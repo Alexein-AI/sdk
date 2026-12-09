@@ -38,8 +38,10 @@ jobs:
       fail-fast: false
       matrix:
         python: ["3.11", "3.13"]
-        # CrewAI and the OpenAI Agents SDK need different majors of openai: one run with each.
-        group: ["crewai", "openai-agents"]
+        # CrewAI and the OpenAI Agents SDK need different majors of openai, and Pydantic AI a newer
+        # pydantic than CrewAI: each framework's templates run in an environment of their own.
+        group: ["crewai", "openai-agents", "langchain", "google-adk", "pydantic-ai", "llama-index",
+                "agno", "strands", "agent-framework"]
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
