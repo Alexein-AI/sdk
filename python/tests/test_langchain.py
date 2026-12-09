@@ -14,10 +14,12 @@ from conftest import EMPTY_SEARCH, SEARCHED, answer, async_memory, memory, ok
 pytest.importorskip("langchain")
 
 from langchain.agents import create_agent
-from langchain.agents.middleware import AgentMiddleware, dynamic_prompt
+from langchain.agents.middleware import AgentMiddleware, HumanInTheLoopMiddleware, dynamic_prompt
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
+from langchain_core.tools import tool
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command
 from pydantic import BaseModel, Field
 
 import alexein.langchain as lc
@@ -312,3 +314,28 @@ def test_an_async_client_under_invoke_says_what_to_do():
     mw = lc.AlexeinMiddleware(client)
     with pytest.raises(TypeError, match="AlexeinMiddleware holds an AsyncMemory: run the agent"):
         agent(mw, scripted("Hi.")).invoke(asked(), **RUN)
+
+
+def test_a_run_paused_for_an_approval_saves_once_it_finishes():
+    @tool
+    def book(city: str) -> str:
+        """Book a trip."""
+        return "Booked."
+
+    mw, recorded = wired()
+    call = {"name": "book", "args": {"city": "Porto"}, "id": "c1"}
+    model = scripted(AIMessage("", tool_calls=[call], id="ai-1"), AIMessage("Done.", id="ai-2"))
+    approve = HumanInTheLoopMiddleware(interrupt_on={"book": True})
+    both: list[AgentMiddleware[Any, Any]] = [mw, approve]
+    built = create_agent(
+        model,
+        tools=[book],
+        middleware=both,
+        context_schema=lc.MemoryContext,
+        checkpointer=InMemorySaver(),
+    )
+    built.invoke(asked("Book Porto."), **RUN)
+    assert recorded.routes() == ["search"]  # paused: nothing saved yet
+    built.invoke(Command(resume={"decisions": [{"type": "approve"}]}), **RUN)
+    assert recorded.routes() == ["search", "add"]
+    assert [i["id"] for i in recorded.bodies("add")[0]["items"]] == ["h-1", "ai-2"]

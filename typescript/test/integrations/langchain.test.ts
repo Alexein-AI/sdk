@@ -5,8 +5,10 @@
 
 import { AIMessage, type BaseMessage, HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { fakeModel } from "@langchain/core/testing";
-import { MemorySaver } from "@langchain/langgraph";
-import { createAgent, dynamicSystemPromptMiddleware } from "langchain";
+import { tool } from "@langchain/core/tools";
+import { Command, MemorySaver } from "@langchain/langgraph";
+import { createAgent, dynamicSystemPromptMiddleware, humanInTheLoopMiddleware } from "langchain";
+import { z } from "zod";
 import { describe, expect, it, vi } from "vitest";
 
 import { AuthenticationError, ServiceUnavailableError } from "../../src/index.js";
@@ -167,6 +169,37 @@ describe("recall and remember", () => {
     const prompt = systemOf(model);
     expect(prompt.split("</memory>")).toHaveLength(2);
     expect(prompt.endsWith("Say hi.\n</memory>")).toBe(true);
+  });
+});
+
+describe("a run paused for an approval", () => {
+  it("saves once it is resumed and finishes", async () => {
+    const { mw, sent } = load();
+    const book = tool(async () => "Booked.", {
+      name: "book",
+      description: "Book a trip.",
+      schema: z.object({ city: z.string() }),
+    });
+    const model = fakeModel()
+      .respond(
+        new AIMessage({
+          content: "",
+          id: "ai-1",
+          tool_calls: [{ name: "book", args: { city: "Porto" }, id: "c1" }],
+        }),
+      )
+      .respond(new AIMessage({ content: "Done.", id: "ai-2" }));
+    const agent = createAgent({
+      model,
+      tools: [book],
+      middleware: [mw, humanInTheLoopMiddleware({ interruptOn: { book: true } })],
+      checkpointer: new MemorySaver(),
+    });
+    await agent.invoke(asked("Book Porto."), RUN);
+    expect(routes(sent)).toEqual(["search"]); // paused: nothing saved yet
+    await agent.invoke(new Command({ resume: { decisions: [{ type: "approve" }] } }), RUN);
+    expect(routes(sent)).toEqual(["search", "add"]);
+    expect(bodies(sent, "add")[0]!.items.map((i: any) => i.id)).toEqual(["h-1", "ai-2"]);
   });
 });
 
