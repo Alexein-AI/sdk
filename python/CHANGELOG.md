@@ -14,6 +14,11 @@
   `delete_memory` reach the app user the session runs for. `recall` as a `before_model_callback` searches once a
   turn and adds what it finds to the instructions, `remember` as an `after_agent_callback` saves what is new in
   the session, and `tools(write=False)` gives `memory_search`, `memory_open` and `memory_add`.
+- `alexein.langchain` (`pip install "alexein[langchain]"`): `AlexeinMiddleware` for LangChain 1's
+  `create_agent`. Once a run it adds what memory holds for the user's latest message to the system prompt of each
+  model call, quoted and never in the messages; after the run it saves the user's message and the final answer;
+  and it gives the model `memory_search`, `memory_open` and, with `write=True`, `memory_add`. The user comes from
+  the run's `context`. Needs `langchain` 1.2.11 or later.
 
 ## 0.3.8 - 2026-12-07
 

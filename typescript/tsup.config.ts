@@ -10,6 +10,7 @@ export default defineConfig({
   entry: {
     index: "src/index.ts",
     langgraph: "src/langgraph/index.ts",
+    langchain: "src/langchain/index.ts",
     "openai-agents": "src/openai-agents/index.ts",
     wrap: "src/wrap/index.ts",
     "ai-sdk": "src/ai-sdk/index.ts",
@@ -22,4 +23,5 @@ export default defineConfig({
   sourcemap: false,
   target: "node20",
   external: [/^@langchain\//, /^@openai\//, /^@ai-sdk\//, /^@mastra\//, "ai", "zod"],
+  external: [/^@langchain\//, "langchain", /^@openai\//, /^@ai-sdk\//, "zod"],
 });

@@ -326,6 +326,32 @@ open, with a 10 s timeout. An outage then costs a turn its memory, and a tool an
 For the five-line case, `recall`, `remember`, `memoryPrompt` and `memoryTools` are exported too,
 over one default `AlexeinMemory`. `MemoryState` is the same state as a `StateSchema`.
 
+## LangChain agents
+
+```bash
+npm install @alexein/sdk langchain @langchain/core zod
+```
+
+```ts
+import { createAgent } from "langchain";
+import { alexeinMiddleware } from "@alexein/sdk/langchain";
+
+const agent = createAgent({
+  model,
+  tools,
+  middleware: [alexeinMiddleware()], // or alexeinMiddleware(client, { write, fast, maxChars, strict })
+});
+await agent.invoke(inputs, { context: { user_id: "dana" }, configurable: { thread_id: "t-1" } });
+```
+
+`alexeinMiddleware` is LangChain's own agent middleware. Once a run it searches memory with the
+user's latest message and adds what it finds to the system prompt of every model call in that run,
+quoted, never to the messages, so it is not saved in your history. After the run it saves the user's
+message and the final answer, under their message ids, in the thread's session. It also gives the
+model `memory_search` and `memory_open` (`write: true` adds `memory_add`; `tools: false`, none).
+Whose memory is read comes from the run's `context.user_id`, never from the model. List it after any
+middleware that sets the system prompt itself. The fail-open behaviour is as for LangGraph.js.
+
 ## OpenAI Agents SDK
 
 ```bash

@@ -12,6 +12,11 @@
 - `@alexein/sdk/ai-sdk`: `alexeinTools(memory, { userId })`, the same three tools as AI SDK `tool()`s for
   `generateText`, `streamText` or a `ToolLoopAgent`, for the `userId` your code passes (`memory_add` with
   `write: true`). `ai` 7 is now an optional peer dependency of this entry point, which imports `tool` from it.
+- `@alexein/sdk/langchain`: `alexeinMiddleware()` for LangChain.js 1's `createAgent`. Once a run it adds what
+  memory holds for the user's latest message to the system prompt of each model call, quoted and never in the
+  messages; after the run it saves the user's message and the final answer; and it gives the model
+  `memory_search`, `memory_open` and, with `write: true`, `memory_add`. The user comes from the run's
+  `context.user_id`. `langchain` (1.2.28 or later) is a new optional peer dependency.
 
 ## 0.3.7 - 2026-12-02
 
