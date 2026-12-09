@@ -7,7 +7,7 @@ pip install alexein
 ```
 
 Python 3.11 or newer. One dependency: `httpx`. The framework integrations are extras:
-`alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`.
+`alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`, `alexein[agno]`.
 
 ## Quickstart
 
@@ -313,6 +313,34 @@ await memory.remember(result)
 `recall` searches once a turn and adds what it finds to the instructions of every model call in that turn, so
 it never lands in your session. `remember` saves the user's message and the final answer under the agent's
 name. Any context with a `user_id` will do.
+
+## Agno
+
+```bash
+pip install "alexein[agno]"
+```
+
+```python
+from alexein.agno import AlexeinMemory
+
+memory = AlexeinMemory()  # or AlexeinMemory(client, user_id="dana", strict=False)
+agent = Agent(
+    model=...,
+    instructions=memory.instructions("You are a helpful assistant."),
+    tools=[memory.tools()],  # an Agno toolkit; memory.tools(write=True) adds memory_add
+    pre_hooks=[memory.recall],
+    post_hooks=[memory.remember],
+)
+agent.run("Where do I live?", user_id="dana", session_id="conv-7")
+```
+
+`recall` searches once a run and `instructions` adds what it finds to that run's system message, so it is never
+part of the conversation history; your own instructions, a string, a list or a function, stay first.
+`remember` saves the user's message and the answer under the agent's name, in the run's session. Whose memory
+is read comes from the run's `user_id` (or `Agent(user_id=...)`), or `AlexeinMemory(user_id=...)`, never from
+the model; a run with neither ends with an error saying how to pass it. For `arun`, use `memory.arecall` and
+`memory.aremember`; the toolkit runs under both. `AlexeinTools(memory)` is the toolkit on its own, and takes
+Agno's toolkit options, such as `requires_confirmation_tools=["memory_add"]`.
 
 ## CrewAI
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `alexein.agno` (`pip install "alexein[agno]"`, Agno 3): memory for Agno agents. `memory.recall` as a
+  pre-hook and `memory.instructions(...)` put what memory holds about the user's message into the run's system
+  message; `memory.remember` as a post-hook saves the user's message and the answer; `memory.tools()` is a
+  toolkit with `memory_search`, `memory_open` and, with `write=True`, `memory_add`. The app user is the run's
+  `user_id` or `AlexeinMemory(user_id=...)`, never the model's. `arecall` and `aremember` for `arun`.
+
 ## 0.3.8 - 2026-12-07
 
 - Python 3.11 or newer. Python 3.10 reached its end of life in October 2026, and the fixed releases of
