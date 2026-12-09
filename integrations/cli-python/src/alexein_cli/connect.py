@@ -1,13 +1,16 @@
 """`alexein-cli connect`: Alexein AI's memory server added to the AI tools on this computer -
 Claude Code, Cursor, VS Code, GitHub Copilot CLI, Codex, Gemini CLI, Antigravity, Devin
-Desktop, OpenCode and OpenClaw - so each searches the person's memory and saves what it learns.
+Desktop, OpenCode, OpenClaw, Grok Build, Kiro, Zed, Cline, Muse Code, Amp, Factory Droid, Kilo
+Code, Junie and Qwen Code - so each searches the person's memory and saves what it learns.
 The same as `@alexein/cli connect`, tool for tool, so a Python developer needs no Node for it,
 except Codex's hooks: `@alexein/cli` adds those, with its Node script, and here Codex gets the
-memory server alone.
+memory server and the memory skill.
 
 Each tool is told through its own command where it has one (`claude mcp add`, `code --add-mcp`),
-so it writes its own settings; only Cursor and Devin Desktop without its CLI have their file
-edited, the `alexein` entry alone, after a copy of the file is kept. Where a tool has an Alexein
+so it writes its own settings; the others (Cursor, Zed, Muse Code, Amp, Kilo Code, Junie, and
+Devin Desktop and Kiro without their CLIs) have their file edited, the `alexein` entry alone,
+after a copy of the file is kept. A file that may hold comments is edited in its text, so they
+stay. Where a tool has an Alexein
 AI plugin, the plugin goes in instead: the same server, and the guidance on when to search and
 save. Nothing is replaced that is already there, short of `--force`.
 
@@ -20,6 +23,7 @@ nobody is there to sign in: then each gets the key in a header, and no plugin.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import re
@@ -28,10 +32,12 @@ import subprocess
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from importlib import resources
 from pathlib import Path
 from typing import Any, Protocol
 
 from alexein_cli._version import __version__
+from alexein_cli.jsonc import drop_in, read_jsonc, set_in
 from alexein_cli.ui import Console
 
 URL = "https://api.alexein.ai/v1/mcp"
@@ -89,21 +95,50 @@ class LocalHost:
     def run(self, command: str, args: Sequence[str]) -> Ran:
         try:
             done = subprocess.run(
-                [shutil.which(command) or command, *args],
+                _spawned(command, args),
                 capture_output=True,
                 text=True,
                 timeout=120,
                 check=False,
             )
-        except (OSError, subprocess.TimeoutExpired) as error:
+        except (OSError, ValueError, subprocess.TimeoutExpired) as error:
             return Ran(1, str(error))
         return Ran(done.returncode, f"{done.stdout or ''}{done.stderr or ''}")
 
     def attach(self, command: str, args: Sequence[str]) -> int:
         try:
-            return subprocess.run([shutil.which(command) or command, *args], check=False).returncode
-        except OSError:
+            return subprocess.run(_spawned(command, args), check=False).returncode
+        except (OSError, ValueError):
             return 1
+
+
+def _spawned(command: str, args: Sequence[str]) -> str | list[str]:
+    """A command as it is spawned here, by its path on PATH."""
+    file = shutil.which(command) or command
+    if sys.platform != "win32":
+        return [file, *args]
+    return windows_command(file, args, os.environ.get("COMSPEC", "cmd.exe"))
+
+
+def windows_command(file: str, args: Sequence[str], comspec: str = "cmd.exe") -> str | list[str]:
+    """How Windows runs `file` with `args`: an `.exe` as it is, each argument quoted as
+    `subprocess` quotes it; a `.cmd` or `.bat` (npm's shims) through cmd.exe, as one line, each
+    argument in double quotes, a quote in it doubled and `%` kept from expanding, so a header or
+    a JSON argument arrives whole - as `@alexein/cli` does, after cross-spawn and Rust."""
+    if not re.search(r"\.(cmd|bat)$", file, re.IGNORECASE):
+        return [file, *args]
+
+    def plain(text: str) -> str:
+        if re.search(r"[\r\n]", text):
+            raise ValueError("a command for cmd.exe cannot hold a line break")
+        return text.replace("%", "%%cd:~,%")
+
+    def quoted(arg: str) -> str:
+        doubled = re.sub(r'(\\*)"', r'\1\1""', arg)
+        return plain('"' + re.sub(r"(\\+)$", r"\1\1", doubled) + '"')
+
+    line = " ".join([f'"{plain(file)}"', *(quoted(a) for a in args)])
+    return f'{comspec} /d /e:on /v:off /s /c "{line}"'
 
 
 @dataclass(frozen=True)
@@ -126,6 +161,10 @@ class Plan:
 
     how: str
     steps: list[Step]
+    # Run in the terminal when there is one, for what the tool asks the person to review.
+    attach: bool = False
+    # What is added instead when the steps fail: the server alone, when a plugin did not install.
+    fallback: Plan | None = None
 
 
 @dataclass(frozen=True)
@@ -150,6 +189,19 @@ class Client:
     refused: Callable[[Host], str | None] | None = None
     # A sign-in run from the terminal, when the tool has one for what `plan` added.
     login: Callable[[ConnectOptions], Step | None] | None = None
+    # The settings file `write` edits, for `--dry-run` to name.
+    file: Callable[[Host], Path] | None = None
+    # Other ids `--only` takes for it: an older one, kept working.
+    aliases: tuple[str, ...] = ()
+    # Files put in place, or taken out, before `plan` runs, or after `write` has edited the
+    # settings (Muse Code's skill); what it changed.
+    install: Callable[[Host, ConnectOptions], Path | None] | None = None
+    # What `install` would change, for `--dry-run` to say; None for nothing.
+    installs: Callable[[Host, ConnectOptions], str | None] | None = None
+    # Files taken out after `removal` or `unwrite` runs; what it changed, or None for nothing.
+    uninstall: Callable[[Host], Path | None] | None = None
+    # What `uninstall` takes out, for `--dry-run` to say.
+    uninstalls: str | None = None
 
     def signs_in(self, o: ConnectOptions) -> str:
         return self.sign_in(o) if callable(self.sign_in) else self.sign_in
@@ -177,7 +229,7 @@ def read_settings(path: Path) -> dict[str, Any] | None:
     if not path.exists():
         return {}
     try:
-        parsed: object = json.loads(path.read_text())
+        parsed: object = json.loads(_read(path))
     except (OSError, ValueError):
         return None
     return parsed if isinstance(parsed, dict) else None  # pyright: ignore[reportUnknownVariableType]
@@ -193,18 +245,38 @@ def has_server(path: Path, field: str) -> bool:
     return any(mentions(name) for name in servers(path, field))
 
 
-def _save(path: Path, settings: dict[str, Any]) -> None:
-    path.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n")
+def _read(path: Path) -> str:
+    """A settings file's text, as UTF-8, its line endings as they are."""
+    with path.open(encoding="utf-8", newline="") as file:
+        return file.read()
+
+
+def _write(path: Path, text: str, mode: int = 0o644) -> None:
+    """`text` written to `path`, as UTF-8 with the line endings it holds; a file it makes gets
+    `mode`, and one that is there keeps its own."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0)
+    descriptor = os.open(path, flags, mode)
+    with open(descriptor, "w", encoding="utf-8", newline="") as file:
+        file.write(text)
+
+
+def _mode(o: ConnectOptions) -> int:
+    """A file `connect` makes that holds a key is readable by its owner alone."""
+    return 0o600 if o.key else 0o644
+
+
+def _save(path: Path, settings: dict[str, Any], mode: int = 0o644) -> None:
+    _write(path, json.dumps(settings, indent=2, ensure_ascii=False) + "\n", mode)
 
 
 def keep_copy(path: Path) -> None:
-    """A copy of a settings file kept beside it before it is changed: the first one, which holds
-    the file as the person had it, is never replaced by a later run's."""
+    """A copy of a settings file kept beside it before it is changed, with its mode: the first
+    one, which holds the file as the person had it, is never replaced by a later run's."""
     if not Path(f"{path}.bak").exists():
-        shutil.copyfile(path, f"{path}.bak")
+        shutil.copy(path, f"{path}.bak")
 
 
-def merge_server(path: Path, field: str, entry: dict[str, Any]) -> Path:
+def merge_server(path: Path, field: str, entry: dict[str, Any], o: ConnectOptions) -> Path:
     """`entry` set as `NAME` under `field`, the rest of the file as it was, and a copy kept."""
     settings = read_settings(path)
     if settings is None:
@@ -214,7 +286,7 @@ def merge_server(path: Path, field: str, entry: dict[str, Any]) -> Path:
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
     settings[field] = {**servers(path, field), NAME: entry}
-    _save(path, settings)
+    _save(path, settings, _mode(o))
     return path
 
 
@@ -374,30 +446,14 @@ def opencode_settings(host: Host) -> Path:
 
 
 def _drop_opencode_server(host: Host) -> Path | None:
-    """The `alexein` server taken out of OpenCode's settings, in its version 2 place
-    (`mcp.servers`) or its version 1 one (`mcp`), with a copy kept; None when it has none by
-    that name."""
+    """The `alexein` server taken out of OpenCode's settings, which may hold comments, in its
+    version 2 place (`mcp.servers`) or its version 1 one (`mcp`), with a copy kept; None when it
+    has none by that name."""
     path = opencode_settings(host)
-    if not path.exists():
-        return None
-    settings = read_settings(path)
-    if settings is None:
-        raise ValueError(f"{path} is not plain JSON; take alexein out by hand")
-    found = settings.get("mcp")
-    mcp: dict[str, Any] = dict(found) if isinstance(found, dict) else {}  # pyright: ignore[reportUnknownArgumentType]
-    within = mcp.get("servers")
-    nested: dict[str, Any] = dict(within) if isinstance(within, dict) else {}  # pyright: ignore[reportUnknownArgumentType]
-    if NAME not in nested and NAME not in mcp:
-        return None
-    keep_copy(path)
-    if NAME in nested:
-        mcp["servers"] = {name: entry for name, entry in nested.items() if name != NAME}
-    settings["mcp"] = {name: entry for name, entry in mcp.items() if name != NAME}
-    _save(path, settings)
-    return path
+    return drop_commented(path, ["mcp", "servers"]) or drop_commented(path, ["mcp"])
 
 
-def _opencode_plan(_host: Host, o: ConnectOptions) -> Plan:
+def _opencode_server(o: ConnectOptions) -> Plan:
     keyed = (
         [p for k, v in headers(o.key).items() for p in ("--header", f"{k}={v}")] if o.key else []
     )
@@ -407,7 +463,34 @@ def _opencode_plan(_host: Host, o: ConnectOptions) -> Plan:
     )
 
 
-def _openclaw_plan(_host: Host, o: ConnectOptions) -> Plan:
+def _opencode_plan(_host: Host, o: ConnectOptions) -> Plan:
+    if _with_plugin(o):
+        plugin = [("opencode", ["plugin", "add", OPENCODE_PLUGIN])]
+        return Plan("the Alexein AI plugin", plugin, fallback=_opencode_server(o))
+    return _opencode_server(o)
+
+
+def _opencode_install(host: Host, o: ConnectOptions) -> Path | None:
+    """The server an earlier `connect` added goes first: the plugin brings its own, which signs
+    in with its hooks. If the plugin does not install, the fallback adds the server again."""
+    if _with_plugin(o) and _opencode_has_server(host):
+        return _drop_opencode_server(host)
+    return None
+
+
+def _opencode_installs(host: Host, o: ConnectOptions) -> str | None:
+    if _with_plugin(o) and _opencode_has_server(host):
+        return "the alexein server connect added before taken out of its settings"
+    return None
+
+
+def _opencode_removal(host: Host) -> Plan | None:
+    if _opencode_plugged(host):
+        return Plan("opencode plugin remove", [("opencode", ["plugin", "remove", OPENCODE_PLUGIN])])
+    return None
+
+
+def _openclaw_server(o: ConnectOptions) -> Plan:
     """`mcp set` saves the definition as given, with no probe that would need the sign-in first."""
     entry: dict[str, Any] = {"url": URL, "transport": "streamable-http"}
     entry.update({"headers": headers(o.key)} if o.key else {"auth": "oauth"})
@@ -417,8 +500,310 @@ def _openclaw_plan(_host: Host, o: ConnectOptions) -> Plan:
     )
 
 
+def _openclaw_plan(host: Host, o: ConnectOptions) -> Plan:
+    """The plugin's install asks the person to review its access to conversations, so it runs in
+    the terminal where there is one. A server `connect` set before goes first: it would take the
+    place of the plugin's."""
+    if not _with_plugin(o):
+        return _openclaw_server(o)
+    steps: list[Step] = []
+    if not _openclaw_plugged(host) and mentions(host.run("openclaw", ["mcp", "list"]).out):
+        steps.append(("openclaw", ["mcp", "unset", NAME]))
+    steps.append(("openclaw", ["plugins", "install", OPENCLAW_PLUGIN]))
+    return Plan("the Alexein AI plugin", steps, attach=True, fallback=_openclaw_server(o))
+
+
+def _openclaw_removal(host: Host) -> Plan:
+    if _openclaw_plugged(host):
+        return Plan("openclaw plugins uninstall", [("openclaw", ["plugins", "uninstall", NAME])])
+    return Plan("openclaw mcp unset", [("openclaw", ["mcp", "unset", NAME])])
+
+
+# ------------------------------------------------------------------------ the memory skill --
+
+SKILL_NAME = "alexein-memory"
+
+
+def skill_path(host: Host) -> Path:
+    """Where Codex and Muse Code find a skill of the person's own: one folder a skill."""
+    return host.home / ".agents" / "skills" / SKILL_NAME / "SKILL.md"
+
+
+def skill_text() -> str:
+    """The memory skill as this package ships it (the Claude Code plugin's own, as
+    `@alexein/cli` ships it), with the `name` Codex needs."""
+    shipped = resources.files("alexein_cli").joinpath("memory-skill.md").read_text("utf-8")
+    return re.sub(r"\A---\n", f"---\nname: {SKILL_NAME}\n", shipped, count=1)
+
+
+def _ours_skill(text: str) -> bool:
+    """A skill file `connect` wrote, and none of the person's own under that name."""
+    return text.startswith(f"---\nname: {SKILL_NAME}\n") and (
+        "Alexein is this person's own memory" in text
+    )
+
+
+def place_skill(host: Host, _o: ConnectOptions | None = None) -> Path:
+    """The memory skill put where Codex and Muse Code find it, replaced when the shipped copy
+    differs; a skill of the person's own under that name is left as it is."""
+    target = skill_path(host)
+    shipped = skill_text()
+    if target.exists():
+        kept = target.read_text("utf-8")
+        if kept == shipped or not _ours_skill(kept):
+            return target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(shipped, "utf-8")
+    return target
+
+
+def drop_skill(host: Host, but: str) -> Path | None:
+    """The memory skill taken out, when `connect` put it there and the other tool it went to
+    (Codex or Muse Code; `but` is the one taken out) no longer has Alexein."""
+    target = skill_path(host)
+    if but == "codex":
+        others = NAME in commented_servers(muse_settings(host), ["mcp_servers"])
+    else:
+        others = mentions(host.run("codex", ["mcp", "list"]).out) if host.has("codex") else False
+    if others or not target.exists() or not _ours_skill(target.read_text("utf-8")):
+        return None
+    shutil.rmtree(target.parent, ignore_errors=True)
+    return target.parent
+
+
+# ----------------------------------------------------------------------- OpenCode, OpenClaw --
+
+# The plugins `connect` installs where plugins are on and no key is given.
+OPENCODE_PLUGIN = "@alexein/opencode"
+OPENCLAW_PLUGIN = "npm:@alexein/openclaw"
+
+
+def _opencode_has_server(host: Host) -> bool:
+    """Whether OpenCode's settings hold the `alexein` server, in its version 2 or 1 place."""
+    path = opencode_settings(host)
+    return NAME in commented_servers(path, ["mcp", "servers"]) or NAME in commented_servers(
+        path, ["mcp"]
+    )
+
+
+def _opencode_plugged(host: Host) -> bool:
+    return mentions(host.run("opencode", ["plugin", "list"]).out)
+
+
+def _openclaw_plugged(host: Host) -> bool:
+    """Whether OpenClaw has Alexein's plugin loaded."""
+    return host.run("openclaw", ["plugins", "inspect", NAME]).code == 0
+
+
 def _entry(o: ConnectOptions, **fields: str) -> dict[str, Any]:
     return {"url": URL, **fields, **({"headers": headers(o.key)} if o.key else {})}
+
+
+# ----------------------------------------------------- settings files that may hold comments --
+
+
+def read_commented(path: Path) -> dict[str, Any] | None:
+    """A settings file that may hold comments; `{}` when it is not there, None when it cannot be
+    read."""
+    if not path.exists():
+        return {}
+    try:
+        parsed = read_jsonc(_read(path))
+    except (OSError, ValueError):
+        return None
+    return parsed if isinstance(parsed, dict) else None  # pyright: ignore[reportUnknownVariableType]
+
+
+def commented_servers(path: Path, field: Sequence[str]) -> dict[str, Any]:
+    """The servers under `field` (a path of keys) in a settings file that may hold comments."""
+    value: Any = read_commented(path)
+    for key in field:
+        value = value.get(key) if isinstance(value, dict) else None  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+    return dict(value) if isinstance(value, dict) else {}  # pyright: ignore[reportUnknownArgumentType]
+
+
+def has_commented(path: Path, field: Sequence[str]) -> bool:
+    return any(mentions(name) for name in commented_servers(path, field))
+
+
+def edit_commented(path: Path, edit: Callable[[str], str | None], mode: int = 0o644) -> Path | None:
+    """A settings file changed by `edit`, in its text, so its comments and layout stay; a copy
+    kept. None when `edit` had nothing to change."""
+    text = _read(path) if path.exists() else ""
+    try:
+        changed = edit(text)
+    except ValueError as error:
+        raise ValueError(f"{path}: {error}; change it by hand") from error
+    if changed is None:
+        return None
+    if changed != text:
+        if path.exists():
+            keep_copy(path)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        _write(path, changed, mode)
+    return path
+
+
+def set_commented(
+    path: Path, field: Sequence[str], entry: dict[str, Any], o: ConnectOptions
+) -> Path:
+    """`entry` set as `NAME` under `field`, everything else in the file as it was, and a copy."""
+    done = edit_commented(path, lambda text: set_in(text, [*field, NAME], entry), _mode(o))
+    assert done is not None
+    return done
+
+
+def drop_commented(path: Path, field: Sequence[str]) -> Path | None:
+    """`NAME` taken out from under `field`, with a copy kept; None when it has none by that name."""
+    if not path.exists():
+        return None
+    return edit_commented(path, lambda text: drop_in(text, [*field, NAME]))
+
+
+def _config_home(host: Host) -> Path:
+    return Path(host.env.get("XDG_CONFIG_HOME") or host.home / ".config")
+
+
+def zed_settings(host: Host) -> Path:
+    """Zed's settings: `~/.config/zed` on macOS and Linux (XDG_CONFIG_HOME on Linux),
+    `%APPDATA%\\Zed` on Windows."""
+    if host.platform == "win32":
+        return _roaming(host) / "Zed" / "settings.json"
+    base = _config_home(host) if host.platform.startswith("linux") else host.home / ".config"
+    return base / "zed" / "settings.json"
+
+
+def muse_settings(host: Host) -> Path:
+    """Muse Code's user settings, in XDG_CONFIG_HOME when it is set."""
+    return _config_home(host) / "muse" / "settings.json"
+
+
+def amp_settings(host: Host) -> Path:
+    return host.home / ".config" / "amp" / "settings.json"
+
+
+def kiro_settings(host: Host) -> Path:
+    return host.home / ".kiro" / "settings" / "mcp.json"
+
+
+def junie_settings(host: Host) -> Path:
+    return host.home / ".junie" / "mcp" / "mcp.json"
+
+
+def qwen_settings(host: Host) -> Path:
+    return host.home / ".qwen" / "settings.json"
+
+
+def cline_settings(host: Host) -> Path:
+    given = host.env.get("CLINE_MCP_SETTINGS_PATH")
+    if given:
+        return Path(given)
+    return host.home / ".cline" / "data" / "settings" / "cline_mcp_settings.json"
+
+
+def kilo_settings(host: Host) -> Path:
+    """Kilo's global settings: `kilo.jsonc`, or `kilo.json` where that is the one there."""
+    folder = _config_home(host) / "kilo"
+    if not (folder / "kilo.jsonc").exists() and (folder / "kilo.json").exists():
+        return folder / "kilo.json"
+    return folder / "kilo.jsonc"
+
+
+def _keyed(o: ConnectOptions) -> dict[str, Any]:
+    return {"headers": headers(o.key)} if o.key else {}
+
+
+# Grok Build's terminal app runs the Claude Code plugin as it is.
+GROK_PLUGIN = "Alexein-AI/claude-plugins#plugins/alexein"
+
+
+def _grok_server(o: ConnectOptions) -> Plan:
+    add = ["mcp", "add", "--transport", "http", NAME, URL, *header_flags("--header", o.key)]
+    return Plan("grok mcp add", [("grok", add)])
+
+
+def _grok_plan(host: Host, o: ConnectOptions) -> Plan:
+    """A server `connect` added before goes first: the plugin brings its own, by the same name. An
+    installed plugin is updated, with no fallback: Grok refuses to install it twice, and a failed
+    update leaves it in place. The install asks to trust the plugin's hooks, which `--trust`
+    answers, so it runs where nobody is there to answer; the line it adds says so."""
+    if not _with_plugin(o):
+        return _grok_server(o)
+    if mentions(host.run("grok", ["plugin", "list"]).out):
+        return Plan("the Alexein AI plugin, updated", [("grok", ["plugin", "update", NAME])])
+    steps: list[Step] = []
+    if mentions(host.run("grok", ["mcp", "list"]).out):
+        steps.append(("grok", ["mcp", "remove", NAME]))
+    steps.append(("grok", ["plugin", "install", "--trust", GROK_PLUGIN]))
+    how = "the Alexein AI plugin, its hooks trusted with --trust"
+    return Plan(how, steps, fallback=_grok_server(o))
+
+
+def _grok_removal(host: Host) -> Plan:
+    if mentions(host.run("grok", ["plugin", "list"]).out):
+        return Plan("grok plugin uninstall", [("grok", ["plugin", "uninstall", NAME])])
+    return Plan("grok mcp remove", [("grok", ["mcp", "remove", NAME])])
+
+
+def _kiro_listed(host: Host) -> bool:
+    """Kiro's servers, by its CLI when it has it: it knows where its global settings are."""
+    return host.has("kiro-cli") and mentions(host.run("kiro-cli", ["mcp", "list", "global"]).out)
+
+
+def _kiro_plan(host: Host, o: ConnectOptions) -> Plan | None:
+    """Its CLI where it has it, at the global scope; the IDE alone, or a key (which `kiro-cli mcp
+    add` takes no header for), gets the entry in its global mcp.json."""
+    if host.has("kiro-cli") and not o.key:
+        add = ["mcp", "add", "--name", NAME, "--url", URL, "--scope", "global"]
+        return Plan("kiro-cli mcp add", [("kiro-cli", add)])
+    return None
+
+
+def _kiro_removal(host: Host) -> Plan | None:
+    if _kiro_listed(host):
+        remove = ["mcp", "remove", "--name", NAME, "--scope", "global"]
+        return Plan("kiro-cli mcp remove", [("kiro-cli", remove)])
+    return None
+
+
+def _cline_plan(_host: Host, o: ConnectOptions) -> Plan:
+    add = ["mcp", "add", NAME, URL, "--transport", "http", *header_flags("--header", o.key)]
+    return Plan("cline mcp add", [("cline", [*add, "--yes"])])
+
+
+def _muse_write(host: Host, o: ConnectOptions) -> Path:
+    """Muse Code has no command that adds a server: its settings get the entry, with the
+    `schema_version` they need."""
+
+    def edit(text: str) -> str:
+        entry = {"transport": "streamable_http", "url": URL, **_keyed(o)}
+        added = set_in(text, ["mcp_servers", NAME], entry)
+        held = read_jsonc(text)
+        # Its settings need a schema version: the first one, where they have none.
+        if isinstance(held, dict) and "schema_version" in held:
+            return added
+        return set_in(added, ["schema_version"], 1)
+
+    done = edit_commented(muse_settings(host), edit, _mode(o))
+    assert done is not None
+    return done
+
+
+def _kilo_entry(o: ConnectOptions) -> dict[str, Any]:
+    """With a key, Kilo's own sign-in off: it starts one for a server that offers it."""
+    keyed = {"oauth": False, **_keyed(o)} if o.key else {}
+    return {"type": "remote", "url": URL, "enabled": True, **keyed}
+
+
+def _droid_plan(_host: Host, o: ConnectOptions) -> Plan:
+    keyed = [*header_flags("--header", o.key), "--no-oauth"] if o.key else []
+    return Plan("droid mcp add", [("droid", ["mcp", "add", NAME, URL, "--type", "http", *keyed])])
+
+
+def _qwen_plan(_host: Host, o: ConnectOptions) -> Plan:
+    add = ["mcp", "add", "--scope", "user", "--transport", "http", NAME, URL]
+    return Plan("qwen mcp add", [("qwen", [*add, *header_flags("--header", o.key)])])
 
 
 CLIENTS: list[Client] = [
@@ -444,8 +829,10 @@ CLIENTS: list[Client] = [
         found=lambda host: host.has("cursor") or (host.home / ".cursor").exists(),
         present=lambda host: has_server(cursor_settings(host), "mcpServers"),
         plan=lambda _host, _o: None,
-        write=lambda host, o: merge_server(cursor_settings(host), "mcpServers", _entry(o)),
-        sign_in="open Cursor Settings › MCP and select Connect on alexein",  # noqa: RUF001
+        write=lambda host, o: merge_server(cursor_settings(host), "mcpServers", _entry(o), o),
+        file=cursor_settings,
+        # Grok Build's desktop app, as Cursor is now: its servers are managed from Customize.
+        sign_in="open Customize in the sidebar and sign in to alexein there",
         unwrite=lambda host: drop_server(cursor_settings(host), "mcpServers"),
     ),
     Client(
@@ -477,13 +864,18 @@ CLIENTS: list[Client] = [
         found=lambda host: host.has("codex"),
         present=lambda host: mentions(host.run("codex", ["mcp", "list"]).out),
         plan=_codex_plan,
+        install=lambda host, o: None if o.key else place_skill(host),
+        installs=lambda _host, o: None if o.key else "Alexein's memory skill in ~/.agents/skills",
+        uninstall=lambda host: drop_skill(host, "codex"),
+        uninstalls="Alexein's memory skill taken out",
         login=lambda _o: ("codex", ["mcp", "login", NAME]),
         sign_in="run codex mcp login alexein",
         removal=lambda _host: Plan("codex mcp remove", [("codex", ["mcp", "remove", NAME])]),
     ),
     Client(
-        id="gemini",
+        id="gemini-cli",
         name="Gemini CLI",
+        aliases=("gemini",),
         found=lambda host: host.has("gemini"),
         present=lambda host: mentions(host.run("gemini", ["mcp", "list"]).out),
         plan=_gemini_plan,
@@ -509,8 +901,9 @@ CLIENTS: list[Client] = [
         present=lambda host: has_server(devin_settings(host), "mcpServers"),
         plan=_devin_plan,
         write=lambda host, o: merge_server(
-            devin_settings(host), "mcpServers", _entry(o, transport="http")
+            devin_settings(host), "mcpServers", _entry(o, transport="http"), o
         ),
+        file=devin_settings,
         sign_in="open Customize › MCPs and select Authenticate on alexein",  # noqa: RUF001
         removal=_devin_removal,
         unwrite=lambda host: drop_server(devin_settings(host), "mcpServers"),
@@ -519,7 +912,9 @@ CLIENTS: list[Client] = [
         id="opencode",
         name="OpenCode",
         found=lambda host: host.has("opencode"),
-        present=lambda host: mentions(host.run("opencode", ["mcp", "list"]).out),
+        present=lambda host: (
+            _opencode_plugged(host) or mentions(host.run("opencode", ["mcp", "list"]).out)
+        ),
         plan=_opencode_plan,
         # OpenCode 1 asks its `mcp add` questions at the terminal instead of taking the flags.
         refused=lambda host: (
@@ -527,8 +922,15 @@ CLIENTS: list[Client] = [
             if re.match(r"v?[01]\.", host.run("opencode", ["--version"]).out.strip())
             else None
         ),
-        login=lambda _o: ("opencode", ["mcp", "auth", NAME]),
-        sign_in="run opencode mcp auth alexein",
+        install=_opencode_install,
+        installs=_opencode_installs,
+        login=lambda o: None if _with_plugin(o) else ("opencode", ["mcp", "auth", NAME]),
+        sign_in=lambda o: (
+            "start OpenCode and allow the sign-in in your browser (or run /alexein-sign-in)"
+            if _with_plugin(o)
+            else "run opencode mcp auth alexein"
+        ),
+        removal=_opencode_removal,
         # OpenCode has no command that takes a server out: its global settings are edited instead.
         unwrite=_drop_opencode_server,
     ),
@@ -536,13 +938,165 @@ CLIENTS: list[Client] = [
         id="openclaw",
         name="OpenClaw",
         found=lambda host: host.has("openclaw"),
-        present=lambda host: mentions(host.run("openclaw", ["mcp", "list"]).out),
+        present=lambda host: (
+            _openclaw_plugged(host) or mentions(host.run("openclaw", ["mcp", "list"]).out)
+        ),
         plan=_openclaw_plan,
-        login=lambda _o: ("openclaw", ["mcp", "login", NAME]),
-        sign_in="run openclaw mcp login alexein",
-        removal=lambda _host: Plan("openclaw mcp unset", [("openclaw", ["mcp", "unset", NAME])]),
+        login=lambda o: None if _with_plugin(o) else ("openclaw", ["mcp", "login", NAME]),
+        sign_in=lambda o: (
+            "send /alexein sign-in to your agent"
+            if _with_plugin(o)
+            else "run openclaw mcp login alexein"
+        ),
+        removal=_openclaw_removal,
+    ),
+    Client(
+        # Grok Build's terminal app, where the Cursor CLI went: user scope is its default.
+        id="grok",
+        name="Grok Build",
+        found=lambda host: host.has("grok"),
+        present=lambda host: (
+            mentions(host.run("grok", ["plugin", "list"]).out)
+            or mentions(host.run("grok", ["mcp", "list"]).out)
+        ),
+        plan=_grok_plan,
+        sign_in=lambda o: (
+            "start grok: the sign-in opens in your browser "
+            + (
+                "(or run /alexein:sign-in)"
+                if _with_plugin(o)
+                else "(or open /mcps and press i on alexein)"
+            )
+        ),
+        removal=_grok_removal,
+    ),
+    Client(
+        id="kiro",
+        name="Kiro",
+        found=lambda host: host.has("kiro-cli") or (host.home / ".kiro").exists(),
+        present=lambda host: (
+            has_commented(kiro_settings(host), ["mcpServers"]) or _kiro_listed(host)
+        ),
+        plan=_kiro_plan,
+        write=lambda host, o: set_commented(
+            kiro_settings(host), ["mcpServers"], {"url": URL, **_keyed(o)}, o
+        ),
+        file=kiro_settings,
+        sign_in="start kiro-cli chat or open Kiro: it opens alexein's sign-in in your browser",
+        removal=_kiro_removal,
+        unwrite=lambda host: drop_commented(kiro_settings(host), ["mcpServers"]),
+    ),
+    Client(
+        # Zed's settings hold comments: the entry is written into the text, the rest kept.
+        id="zed",
+        name="Zed",
+        found=lambda host: host.has("zed") or zed_settings(host).parent.exists(),
+        present=lambda host: has_commented(zed_settings(host), ["context_servers"]),
+        plan=lambda _host, _o: None,
+        write=lambda host, o: set_commented(
+            zed_settings(host), ["context_servers"], {"url": URL, **_keyed(o)}, o
+        ),
+        file=zed_settings,
+        sign_in="open Zed's agent panel: Zed asks you to sign in to alexein",
+        unwrite=lambda host: drop_commented(zed_settings(host), ["context_servers"]),
+    ),
+    Client(
+        id="cline",
+        name="Cline",
+        found=lambda host: host.has("cline"),
+        present=lambda host: has_commented(cline_settings(host), ["mcpServers"]),
+        plan=_cline_plan,
+        sign_in="run cline mcp, choose alexein and Authorize OAuth",
+        removal=lambda _host: Plan("cline mcp remove", [("cline", ["mcp", "remove", NAME])]),
+    ),
+    Client(
+        id="muse",
+        name="Muse Code",
+        found=lambda host: host.has("muse") or muse_settings(host).parent.exists(),
+        present=lambda host: has_commented(muse_settings(host), ["mcp_servers"]),
+        plan=lambda _host, _o: None,
+        write=_muse_write,
+        file=muse_settings,
+        install=place_skill,
+        installs=lambda _host, _o: "Alexein's memory skill in ~/.agents/skills",
+        uninstall=lambda host: drop_skill(host, "muse"),
+        uninstalls="Alexein's memory skill taken out",
+        login=lambda _o: ("muse", ["mcp", "login", NAME]),
+        sign_in="run muse mcp login alexein",
+        unwrite=lambda host: drop_commented(muse_settings(host), ["mcp_servers"]),
+    ),
+    Client(
+        # `amp mcp add` documents neither the file it writes nor a command to take a server out:
+        # the entry goes in Amp's user settings, which it documents.
+        id="amp",
+        name="Amp",
+        found=lambda host: host.has("amp") or amp_settings(host).parent.exists(),
+        present=lambda host: has_commented(amp_settings(host), ["amp.mcpServers"]),
+        plan=lambda _host, _o: None,
+        write=lambda host, o: set_commented(
+            amp_settings(host), ["amp.mcpServers"], {"url": URL, **_keyed(o)}, o
+        ),
+        file=amp_settings,
+        sign_in="start amp: it opens alexein's sign-in in your browser",
+        unwrite=lambda host: drop_commented(amp_settings(host), ["amp.mcpServers"]),
+    ),
+    Client(
+        id="droid",
+        name="Factory Droid",
+        found=lambda host: host.has("droid"),
+        present=lambda host: mentions(host.run("droid", ["mcp", "list"]).out),
+        plan=_droid_plan,
+        login=lambda _o: ("droid", ["mcp", "auth"]),
+        sign_in="run droid mcp auth (or /mcp in droid)",
+        removal=lambda _host: Plan("droid mcp remove", [("droid", ["mcp", "remove", NAME])]),
+    ),
+    Client(
+        # Kilo documents its settings, not a command that adds a server to them.
+        id="kilo",
+        name="Kilo Code",
+        found=lambda host: host.has("kilo") or (_config_home(host) / "kilo").exists(),
+        present=lambda host: has_commented(kilo_settings(host), ["mcp"]),
+        plan=lambda _host, _o: None,
+        write=lambda host, o: set_commented(kilo_settings(host), ["mcp"], _kilo_entry(o), o),
+        file=kilo_settings,
+        sign_in="start Kilo: it starts alexein's sign-in when it connects",
+        unwrite=lambda host: drop_commented(kilo_settings(host), ["mcp"]),
+    ),
+    Client(
+        # Junie documents its settings, not a command that adds a server to them.
+        id="junie",
+        name="Junie",
+        found=lambda host: host.has("junie") or (host.home / ".junie").exists(),
+        present=lambda host: has_commented(junie_settings(host), ["mcpServers"]),
+        plan=lambda _host, _o: None,
+        write=lambda host, o: set_commented(
+            junie_settings(host), ["mcpServers"], {"url": URL, **_keyed(o)}, o
+        ),
+        file=junie_settings,
+        sign_in="run /mcp in Junie, select alexein and choose Authorize",
+        unwrite=lambda host: drop_commented(junie_settings(host), ["mcpServers"]),
+    ),
+    Client(
+        id="qwen",
+        name="Qwen Code",
+        found=lambda host: host.has("qwen"),
+        present=lambda host: (
+            has_commented(qwen_settings(host), ["mcpServers"])
+            or mentions(host.run("qwen", ["mcp", "list"]).out)
+        ),
+        plan=_qwen_plan,
+        sign_in="open /mcp in Qwen Code and sign in to alexein",
+        file=qwen_settings,
+        # `qwen mcp remove` documents no scope: the user settings `plan` writes are edited instead.
+        unwrite=lambda host: drop_commented(qwen_settings(host), ["mcpServers"]),
     ),
 ]
+
+
+def canonical(name: str) -> str | None:
+    """A tool's id, for an id or one of its aliases."""
+    return next((c.id for c in CLIENTS if name == c.id or name in c.aliases), None)
+
 
 # The tool names' column, for the sign-in lines.
 WIDTH = max(len(c.name) for c in CLIENTS) + 2
@@ -555,11 +1109,12 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
     """0 when every tool asked for was set up or already had Alexein; 1 when any failed."""
     host = host or LocalHost()
     known = [c.id for c in CLIENTS]
-    unknown = [name for name in o.only if name not in known]
+    unknown = [name for name in o.only if canonical(name) is None]
     if unknown:
         console.fail(f"no tool called {', '.join(unknown)}; there is: {', '.join(known)}")
         return 2
-    asked = [c for c in CLIENTS if not o.only or c.id in o.only]
+    only = [canonical(name) for name in o.only]
+    asked = [c for c in CLIENTS if not only or c.id in only]
     found = [c for c in asked if c.found(host)]
     if o.as_json:
         present = {c.id for c in found if c.present(host)}
@@ -602,7 +1157,24 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
         return 1
 
     failed = 0
-    sign_ins: list[Client] = []
+    # Each tool to sign in to, with the options it was in the end added with.
+    sign_ins: list[tuple[Client, ConnectOptions]] = []
+
+    def steps(plan: Plan) -> None:
+        for command, args in plan.steps:
+            if plan.attach and console.interactive:
+                done = Ran(host.attach(command, args), "")
+            else:
+                done = host.run(command, args)
+            # A marketplace already added is fine: the install after it is what matters.
+            already = "marketplace" in args and re.search("already", done.out, re.I)
+            if done.code != 0 and not already:
+                failed_with = masked(_last_line(done.out), o.key)
+                raise RuntimeError(failed_with or f"{command} {args[0]} failed")
+
+    def shown_plan(plan: Plan) -> str:
+        return " && ".join(shown(cmd, args, o.key) for cmd, args in plan.steps)
+
     for c in todo:
         why = c.refused(host) if c.refused else None
         if why:
@@ -614,40 +1186,56 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
             console.step("skipped", f"{c.name}: a key goes in its settings by hand - see {DOCS}")
             continue
         if o.dry_run:
-            how = (
-                " && ".join(shown(cmd, args, o.key) for cmd, args in plan.steps)
-                if plan
-                else "an entry in its settings"
-            )
+            also = c.installs(host, o) if c.installs else None
+            if plan:
+                how = f"{also}, then {shown_plan(plan)}" if also else shown_plan(plan)
+                if plan.fallback:
+                    how = f"{how}; if that fails, {shown_plan(plan.fallback)}"
+            else:
+                how = (
+                    f"an alexein entry in {_where(c, host)}"
+                    if c.file
+                    else "an entry in its settings"
+                )
+                if also:
+                    how = f"{how}, then {also}"
             console.step("would", f"add {c.name}, with {how}")
             continue
+        added = o
         try:
             if plan:
-                for command, args in plan.steps:
-                    done = host.run(command, args)
-                    # A marketplace already added is fine: the install after it is what matters.
-                    already = "marketplace" in args and re.search("already", done.out, re.I)
-                    if done.code != 0 and not already:
-                        raise RuntimeError(_last_line(done.out) or f"{command} {args[0]} failed")
-                how = plan.how
+                if c.install:
+                    c.install(host, o)
+                try:
+                    steps(plan)
+                    how = plan.how
+                except RuntimeError as error:
+                    if plan.fallback is None:
+                        raise
+                    # The plugin did not install: the server alone instead, as with --no-plugin.
+                    steps(plan.fallback)
+                    how = f"{plan.fallback.how}: the plugin did not install ({error})"
+                    added = dataclasses.replace(o, plugins=False)
             else:
                 assert c.write is not None
                 how = str(c.write(host, o)).replace(str(host.home), "~")
+                if c.install:
+                    c.install(host, o)
         except (OSError, ValueError, RuntimeError) as error:
             failed += 1
             console.step("failed", f"{c.name}: {error}")
             continue
         console.step("added", f"{c.name} ({how})")
         if not o.key:
-            sign_ins.append(c)
+            sign_ins.append((c, added))
     if o.dry_run:
         return 0
 
     if sign_ins:
         console.line()
         console.line("  Sign in to Alexein from each, and keep Read and save so it can save:")
-        for c in sign_ins:
-            login = c.login(o) if c.login else None
+        for c, added in sign_ins:
+            login = c.login(added) if c.login else None
             if (
                 login
                 and console.interactive
@@ -656,7 +1244,7 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
             ):
                 console.step("signed in", c.name)
                 continue
-            console.line(f"  {c.name:<{WIDTH}}{c.signs_in(o)}")
+            console.line(f"  {c.name:<{WIDTH}}{c.signs_in(added)}")
     console.line()
     console.line(f"  {ELSEWHERE}: {DOCS}")
     return 1 if failed else 0
@@ -682,27 +1270,35 @@ def _remove(todo: list[Client], o: ConnectOptions, console: Console, host: Host)
     for c in todo:
         try:
             plan = c.removal(host) if c.removal else None
-            if plan is None and c.unwrite is None:
+            if plan is None and c.unwrite is None and c.uninstall is None:
                 by_hand(c)
                 continue
             if o.dry_run:
                 how = (
                     " && ".join(shown(cmd, args) for cmd, args in plan.steps)
                     if plan
+                    else f"its alexein entry taken out of {_where(c, host)}"
+                    if c.file
                     else "its alexein entry taken out of its settings"
                 )
+                if c.uninstalls:
+                    how = f"{how} and {c.uninstalls}"
                 console.step("would", f"remove {c.name}, with {how}")
                 continue
             if plan:
                 for command, args in plan.steps:
                     done = host.run(command, args)
                     if done.code != 0:
-                        raise RuntimeError(_last_line(done.out) or f"{command} {args[0]} failed")
+                        failed_with = masked(_last_line(done.out), o.key)
+                        raise RuntimeError(failed_with or f"{command} {args[0]} failed")
                 how: str | None = plan.how
             else:
-                assert c.unwrite is not None
-                path = c.unwrite(host)
+                path = c.unwrite(host) if c.unwrite else None
                 how = str(path).replace(str(host.home), "~") if path else None
+            taken = c.uninstall(host) if c.uninstall else None
+            if taken:
+                taken_how = str(taken).replace(str(host.home), "~")
+                how = f"{how}, {taken_how}" if how else taken_how
         except (OSError, ValueError, RuntimeError) as error:
             failed += 1
             console.step("failed", f"{c.name}: {error}")
@@ -720,6 +1316,12 @@ def _remove(todo: list[Client], o: ConnectOptions, console: Console, host: Host)
     return 1 if failed else 0
 
 
+def _where(c: Client, host: Host) -> str:
+    """The settings file a tool's entry goes in, as `~/...`."""
+    assert c.file is not None
+    return str(c.file(host)).replace(str(host.home), "~")
+
+
 def _unchanged(console: Console) -> str:
     if console.interactive:
         return "  Nothing changed."
@@ -735,9 +1337,15 @@ def _last_line(out: str) -> str:
 _KEY = re.compile(r"(?:ax|tm)_(?=[A-Za-z0-9_-]{0,42}[A-Z0-9])[A-Za-z0-9_-]{43}")
 
 
+def masked(text: str, key: str | None) -> str:
+    """`text` with the key masked: to its prefix (`ax_***`, `tm_***`) when it has a key's shape,
+    else to `***`. What a command printed goes through it too: a tool may repeat its arguments."""
+    if not key:
+        return text
+    return text.replace(key, key[:3] + "***" if _KEY.fullmatch(key) else "***")
+
+
 def shown(command: str, args: Sequence[str], key: str | None = None) -> str:
-    """A command as it would be typed, with the key masked: to its prefix (`ax_***`, `tm_***`)
-    when it has a key's shape, else to `***`."""
-    mask = key[:3] + "***" if key and _KEY.fullmatch(key) else "***"
-    masked = [a.replace(key, mask) if key else a for a in args]
-    return " ".join([command, *(f"'{a}'" if re.search(r'[\s"{}]', a) else a for a in masked)])
+    """A command as it would be typed, with the key masked."""
+    typed = [masked(a, key) for a in args]
+    return " ".join([command, *(f"'{a}'" if re.search(r'[\s"{}]', a) else a for a in typed)])
