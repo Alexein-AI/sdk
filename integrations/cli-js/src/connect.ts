@@ -383,6 +383,8 @@ function dropOpencodeServer(host: Host): string | undefined {
 /** The plugins `connect` installs where plugins are on and no key is given. */
 const OPENCODE_PLUGIN = "@alexein/opencode";
 const OPENCLAW_PLUGIN = "npm:@alexein/openclaw";
+/** Grok Build's terminal app runs the Claude Code plugin as it is. */
+const GROK_PLUGIN = "Alexein-AI/claude-plugins#plugins/alexein";
 const withPlugin = (o: ConnectOptions) => o.plugins && !o.key;
 
 /** Whether OpenCode's settings hold the `alexein` server, in its version 2 or version 1 place. */
@@ -409,6 +411,25 @@ const opencodeServer = (o: ConnectOptions): Plan => ({
           ? Object.entries(headers(o.key)).flatMap(([k, v]) => ["--header", `${k}=${v}`])
           : []),
         NAME,
+      ],
+    ],
+  ],
+});
+
+/** Grok Build's server alone. */
+const grokServer = (o: ConnectOptions): Plan => ({
+  how: "grok mcp add",
+  steps: [
+    [
+      "grok",
+      [
+        "mcp",
+        "add",
+        "--transport",
+        "http",
+        NAME,
+        URL,
+        ...(o.key ? headerFlags("--header", o.key) : []),
       ],
     ],
   ],
@@ -879,26 +900,34 @@ export const CLIENTS: Client[] = [
     id: "grok",
     name: "Grok Build",
     found: (host) => host.has("grok"),
-    present: (host) => mentions(host.run("grok", ["mcp", "list"]).out),
-    plan: (_host, o) => ({
-      how: "grok mcp add",
-      steps: [
-        [
-          "grok",
-          [
-            "mcp",
-            "add",
-            "--transport",
-            "http",
-            NAME,
-            URL,
-            ...(o.key ? headerFlags("--header", o.key) : []),
-          ],
-        ],
-      ],
-    }),
-    signIn: "start grok: the sign-in opens in your browser (or open /mcps and press i on alexein)",
-    removal: () => ({ how: "grok mcp remove", steps: [["grok", ["mcp", "remove", NAME]]] }),
+    present: (host) =>
+      mentions(host.run("grok", ["plugin", "list"]).out) ||
+      mentions(host.run("grok", ["mcp", "list"]).out),
+    // A server `connect` added before goes first: the plugin brings its own, by the same name. An
+    // installed plugin is updated: Grok refuses to install it twice.
+    plan: (host, o) =>
+      withPlugin(o)
+        ? {
+            how: "the Alexein AI plugin",
+            steps: mentions(host.run("grok", ["plugin", "list"]).out)
+              ? [["grok", ["plugin", "update", NAME]]]
+              : [
+                  ...(mentions(host.run("grok", ["mcp", "list"]).out)
+                    ? [["grok", ["mcp", "remove", NAME]] as [string, string[]]]
+                    : []),
+                  ["grok", ["plugin", "install", "--trust", GROK_PLUGIN]],
+                ],
+            fallback: grokServer(o),
+          }
+        : grokServer(o),
+    signIn: (o) =>
+      withPlugin(o)
+        ? "start grok: the sign-in opens in your browser (or run /alexein:sign-in)"
+        : "start grok: the sign-in opens in your browser (or open /mcps and press i on alexein)",
+    removal: (host) =>
+      mentions(host.run("grok", ["plugin", "list"]).out)
+        ? { how: "grok plugin uninstall", steps: [["grok", ["plugin", "uninstall", NAME]]] }
+        : { how: "grok mcp remove", steps: [["grok", ["mcp", "remove", NAME]]] },
   },
   {
     // Its CLI where it has it, at the global scope; the IDE alone, or a key (which `kiro-cli mcp

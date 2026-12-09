@@ -677,9 +677,37 @@ def _keyed(o: ConnectOptions) -> dict[str, Any]:
     return {"headers": headers(o.key)} if o.key else {}
 
 
-def _grok_plan(_host: Host, o: ConnectOptions) -> Plan:
+# Grok Build's terminal app runs the Claude Code plugin as it is.
+GROK_PLUGIN = "Alexein-AI/claude-plugins#plugins/alexein"
+
+
+def _grok_server(o: ConnectOptions) -> Plan:
     add = ["mcp", "add", "--transport", "http", NAME, URL, *header_flags("--header", o.key)]
     return Plan("grok mcp add", [("grok", add)])
+
+
+def _grok_plan(host: Host, o: ConnectOptions) -> Plan:
+    """A server `connect` added before goes first: the plugin brings its own, by the same name. An
+    installed plugin is updated: Grok refuses to install it twice."""
+    if not _with_plugin(o):
+        return _grok_server(o)
+    if mentions(host.run("grok", ["plugin", "list"]).out):
+        return Plan(
+            "the Alexein AI plugin",
+            [("grok", ["plugin", "update", NAME])],
+            fallback=_grok_server(o),
+        )
+    steps: list[Step] = []
+    if mentions(host.run("grok", ["mcp", "list"]).out):
+        steps.append(("grok", ["mcp", "remove", NAME]))
+    steps.append(("grok", ["plugin", "install", "--trust", GROK_PLUGIN]))
+    return Plan("the Alexein AI plugin", steps, fallback=_grok_server(o))
+
+
+def _grok_removal(host: Host) -> Plan:
+    if mentions(host.run("grok", ["plugin", "list"]).out):
+        return Plan("grok plugin uninstall", [("grok", ["plugin", "uninstall", NAME])])
+    return Plan("grok mcp remove", [("grok", ["mcp", "remove", NAME])])
 
 
 def _kiro_listed(host: Host) -> bool:
@@ -885,12 +913,20 @@ CLIENTS: list[Client] = [
         id="grok",
         name="Grok Build",
         found=lambda host: host.has("grok"),
-        present=lambda host: mentions(host.run("grok", ["mcp", "list"]).out),
-        plan=_grok_plan,
-        sign_in=(
-            "start grok: the sign-in opens in your browser (or open /mcps and press i on alexein)"
+        present=lambda host: (
+            mentions(host.run("grok", ["plugin", "list"]).out)
+            or mentions(host.run("grok", ["mcp", "list"]).out)
         ),
-        removal=lambda _host: Plan("grok mcp remove", [("grok", ["mcp", "remove", NAME])]),
+        plan=_grok_plan,
+        sign_in=lambda o: (
+            "start grok: the sign-in opens in your browser "
+            + (
+                "(or run /alexein:sign-in)"
+                if _with_plugin(o)
+                else "(or open /mcps and press i on alexein)"
+            )
+        ),
+        removal=_grok_removal,
     ),
     Client(
         id="kiro",

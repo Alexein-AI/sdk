@@ -507,7 +507,7 @@ def _sub(tmp_path: Path, name: str) -> Path:
 
 def test_adds_grok_cline_droid_and_qwen_with_their_own_commands(tmp_path: Path) -> None:
     computer = Computer(_sub(tmp_path, "a"), ["grok", "cline", "droid", "qwen"])
-    code, said = run(computer, ["y", "n"])
+    code, said = run(computer, ["y", "n"], plugins=False)
     assert code == 0
     assert computer.ran == [
         f"grok mcp add --transport http {NAME} {URL}",
@@ -523,6 +523,42 @@ def test_adds_grok_cline_droid_and_qwen_with_their_own_commands(tmp_path: Path) 
     signing = Computer(_sub(tmp_path, "b"), ["droid"])
     run(signing, ["y", "y"])
     assert signing.attached == ["droid mcp auth"]
+
+
+GROK_INSTALL = "grok plugin install --trust Alexein-AI/claude-plugins#plugins/alexein"
+
+
+def test_installs_alexeins_plugin_in_grok_or_its_server_where_it_does_not_install(
+    tmp_path: Path,
+) -> None:
+    computer = Computer(_sub(tmp_path, "a"), ["grok"])
+    code, said = run(computer)
+    assert code == 0
+    assert computer.ran == [GROK_INSTALL]
+    assert "added    Grok Build (the Alexein AI plugin)" in said
+    assert re.search(
+        r"Grok Build\s+start grok: the sign-in opens in your browser \(or run /alexein:sign-in\)",
+        said,
+    )
+
+    # The server an earlier connect added goes first: the plugin's has its name.
+    before = Computer(_sub(tmp_path, "b"), ["grok"], {"grok mcp": "alexein  http"})
+    run(before, force=True)
+    assert before.ran == [f"grok mcp remove {NAME}", GROK_INSTALL]
+
+    failing = Computer(_sub(tmp_path, "c"), ["grok"])
+    failing.failing.add("grok plugin")
+    run(failing)
+    assert failing.ran == [GROK_INSTALL, f"grok mcp add --transport http {NAME} {URL}"]
+
+    # An installed plugin is updated, since Grok refuses to install it twice, and taken out again.
+    listed = {"grok plugin": "alexein-68617f37: alexein [git]"}
+    installed = Computer(_sub(tmp_path, "d"), ["grok"], listed)
+    run(installed, force=True)
+    assert installed.ran == [f"grok plugin update {NAME}"]
+    out = Computer(_sub(tmp_path, "e"), ["grok"], listed)
+    run(out, remove=True)
+    assert out.ran == [f"grok plugin uninstall {NAME}"]
 
 
 def test_sends_the_key_in_headers_to_the_agents_whose_commands_take_them(tmp_path: Path) -> None:
@@ -714,7 +750,10 @@ def test_says_what_each_new_agent_would_get_with_dry_run(tmp_path: Path) -> None
     _, said = run(computer, dry_run=True)
     assert computer.ran == []
     assert not (computer.home / ".config").exists()
-    assert f"would    add Grok Build, with grok mcp add --transport http {NAME} {URL}" in said
+    assert (
+        f"would    add Grok Build, with {GROK_INSTALL}; if that fails, "
+        f"grok mcp add --transport http {NAME} {URL}"
+    ) in said
     assert (
         f"would    add Kiro, with kiro-cli mcp add --name {NAME} --url {URL} --scope global" in said
     )

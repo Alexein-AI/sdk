@@ -24,6 +24,12 @@
   their text: the comments and layout stay, and an edit that would change anything but Alexein's
   entry is refused.
 
+- Grok Build's terminal app gets Alexein AI's plugin, the Claude Code plugin it runs as it is:
+  `grok plugin install --trust Alexein-AI/claude-plugins#plugins/alexein`. It brings the memory
+  tools, recall and saving, and signs itself in. A server `connect` added before goes first
+  (`grok mcp remove alexein`); with `--key` or `--no-plugin`, or where the plugin does not install,
+  it gets the server alone, as before. Where the plugin is in, `--force` updates it (`grok plugin update
+alexein`). `--remove` runs `grok plugin uninstall alexein`.
 - OpenCode and OpenClaw get Alexein AI's plugin, as Claude Code, Copilot CLI and Antigravity do:
   `opencode plugin add @alexein/opencode` and `openclaw plugins install npm:@alexein/openclaw`
   (run at the terminal, where OpenClaw asks you to review the plugin's access to your

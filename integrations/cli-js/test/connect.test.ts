@@ -685,7 +685,7 @@ describe("connect, the agents added in 0.8", () => {
 
   it("adds Grok Build, Cline, Factory Droid and Qwen Code with their own commands", async () => {
     const computer = new Computer(["grok", "cline", "droid", "qwen"]);
-    const { code, said } = await run(computer, {}, ["y", "n"]);
+    const { code, said } = await run(computer, { plugins: false }, ["y", "n"]);
     expect(code).toBe(0);
     expect(computer.ran).toEqual([
       `grok mcp add --transport http ${NAME} ${URL}`,
@@ -701,6 +701,43 @@ describe("connect, the agents added in 0.8", () => {
     const signing = new Computer(["droid"]);
     await run(signing, {}, ["y", "y"]);
     expect(signing.attached).toEqual(["droid mcp auth"]);
+  });
+
+  it("installs Alexein's plugin in Grok Build, or its server alone where the plugin does not install", async () => {
+    const computer = new Computer(["grok"]);
+    const { code, said } = await run(computer);
+    expect(code).toBe(0);
+    expect(computer.ran).toEqual([
+      "grok plugin install --trust Alexein-AI/claude-plugins#plugins/alexein",
+    ]);
+    expect(said).toContain("added    Grok Build (the Alexein AI plugin)");
+    expect(said).toMatch(
+      /Grok Build\s+start grok: the sign-in opens in your browser \(or run \/alexein:sign-in\)/,
+    );
+
+    // The server an earlier connect added goes first: the plugin's has its name.
+    const before = new Computer(["grok"], { "grok mcp": "alexein  http" });
+    await run(before, { force: true });
+    expect(before.ran).toEqual([
+      `grok mcp remove ${NAME}`,
+      "grok plugin install --trust Alexein-AI/claude-plugins#plugins/alexein",
+    ]);
+
+    const failing = new Computer(["grok"]);
+    failing.failing.add("grok plugin");
+    await run(failing);
+    expect(failing.ran).toEqual([
+      "grok plugin install --trust Alexein-AI/claude-plugins#plugins/alexein",
+      `grok mcp add --transport http ${NAME} ${URL}`,
+    ]);
+
+    // An installed plugin is updated, since Grok refuses to install it twice, and taken out again.
+    const installed = new Computer(["grok"], { "grok plugin": "alexein-68617f37: alexein [git]" });
+    await run(installed, { force: true });
+    expect(installed.ran).toEqual([`grok plugin update ${NAME}`]);
+    const out = new Computer(["grok"], { "grok plugin": "alexein-68617f37: alexein [git]" });
+    await run(out, { remove: true });
+    expect(out.ran).toEqual([`grok plugin uninstall ${NAME}`]);
   });
 
   it("sends the key in headers to the agents whose commands take them", async () => {
@@ -926,7 +963,7 @@ describe("connect, the agents added in 0.8", () => {
     expect(existsSync(join(computer.home, ".config"))).toBe(false);
     expect(existsSync(codexSkill(computer))).toBe(false);
     expect(said).toContain(
-      `would    add Grok Build, with grok mcp add --transport http ${NAME} ${URL}`,
+      `would    add Grok Build, with grok plugin install --trust Alexein-AI/claude-plugins#plugins/alexein; if that fails, grok mcp add --transport http ${NAME} ${URL}`,
     );
     expect(said).toContain(
       `would    add Kiro, with kiro-cli mcp add --name ${NAME} --url ${URL} --scope global`,
