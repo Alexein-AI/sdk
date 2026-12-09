@@ -29,8 +29,15 @@ own behaviour wins, then the docs, then this file - and this file is fixed.
 | Scaffolding CLI   | `alexein-cli` (`uvx alexein-cli init langgraph`) | `@alexein/cli` (`npx @alexein/cli init langgraph`)                    |
 | LiveKit           | `alexein-livekit` (`import alexein_livekit`)     | -                                                                     |
 | n8n               | -                                                | `@alexein/n8n-nodes-alexein`, node "Alexein", credential `alexeinApi` |
+| Go client         | - (Go: `github.com/Alexein-AI/sdk/go`, package `alexein`, in `go/`; User-Agent `alexein-go/<version>[ <integration>]`; logger `log/slog`) | -                                                                     |
 | User-Agent        | `alexein-python/<version>[ <integration>]`       | `alexein-js/<version>[ <integration>]`                                |
 | Logger            | `logging.getLogger("alexein")`                   | `console.warn` or the `logger` option                                 |
+
+Go (`go/`, standard library only, Go 1.22+) spells the same surface in Go's terms: `alexein.New(opts...)` with
+`With<Setting>` options, `client.User(id)` returning an error matching `alexein.ErrInvalidArgument` where Python
+raises `ValueError` and TypeScript `RangeError`, a `context.Context` first in every call, options as `*<Method>Options`
+structs (nil or zero fields are not sent), `Add(text)` / `AddItems(items)`, `Iter*` methods as `Next()/Value()/Err()`
+iterators, and each error class a type that unwraps to `*AlexeinError`, for `errors.As`.
 
 Versions: every package started at `0.3.0` (the API's `info.version`). A client's major and minor are the
 API's it speaks (`0.3.x` speaks API 0.3, checked by both contract tests); a patch is the package's own. Nothing named `twin`, `twinmemory` or "twin memory" survives in code,

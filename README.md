@@ -7,6 +7,7 @@ LangGraph, the OpenAI Agents SDK, CrewAI, LiveKit and n8n.
 ```bash
 pip install alexein          # Python 3.11+
 npm install @alexein/sdk     # Node 20+, Bun, Deno, edge runtimes
+go get github.com/Alexein-AI/sdk/go   # Go 1.22+
 ```
 
 Three calls: add what a user said, search it, and read what is true about them now. Search answers at once;
@@ -98,6 +99,9 @@ import { alexeinMiddleware } from "@alexein/sdk/ai-sdk"; // wrapLanguageModel({ 
 | --- | --- | --- |
 | [`python`](python) | [`alexein`](https://pypi.org/project/alexein/) | The Python client, sync and async; `alexein.langgraph`, `alexein.openai_agents`, `alexein.crewai`, `alexein.google_adk`, `alexein.wrap` |
 | [`typescript`](typescript) | [`@alexein/sdk`](https://www.npmjs.com/package/@alexein/sdk) | The TypeScript client; `@alexein/sdk/langgraph`, `@alexein/sdk/openai-agents`, `@alexein/sdk/mastra`, `@alexein/sdk/wrap`, `@alexein/sdk/ai-sdk` |
+| [`python`](python) | [`alexein`](https://pypi.org/project/alexein/) | The Python client, sync and async; `alexein.langgraph`, `alexein.openai_agents`, `alexein.crewai`, `alexein.wrap` |
+| [`typescript`](typescript) | [`@alexein/sdk`](https://www.npmjs.com/package/@alexein/sdk) | The TypeScript client; `@alexein/sdk/langgraph`, `@alexein/sdk/openai-agents`, `@alexein/sdk/wrap`, `@alexein/sdk/ai-sdk` |
+| [`go`](go) | `github.com/Alexein-AI/sdk/go` | The Go client, standard library only |
 | [`integrations/cli-python`](integrations/cli-python) | `alexein-cli` | `uvx alexein-cli init langgraph \| crewai \| openai-agents`, `create`, `doctor`, `import mem0 \| supermemory` |
 | [`integrations/cli-js`](integrations/cli-js) | `@alexein/cli` | `npx @alexein/cli init langgraph \| openai-agents`, `create`, `doctor`, `import mem0 \| supermemory` |
 | [`integrations/livekit`](integrations/livekit) | `alexein-livekit` | Memory for LiveKit voice agents: recalled before each reply, every turn saved |
