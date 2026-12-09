@@ -26,6 +26,7 @@ dependencies = ["httpx>=0.27,<1"]
 langgraph = ["langgraph>=1.2", "langchain>=1"]
 openai-agents = ["openai-agents>=0.24"]
 crewai = ["crewai>=1.15,<1.16"]
+agent-framework = ["agent-framework-core>=1.15"]
 
 [project.urls]
 Homepage = "https://alexein.ai"
@@ -46,6 +47,9 @@ dev = [
 ]
 crewai = ["crewai>=1.15,<1.16"]
 openai-agents = ["openai-agents>=0.24"]
+# Microsoft Agent Framework: its core alone, which holds the agent, the context provider and the
+# tools; the tests drive it with a scripted chat client of their own.
+agent-framework = ["agent-framework-core>=1.15"]
 
 [tool.uv]
 default-groups = ["dev", "crewai"]

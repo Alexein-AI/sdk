@@ -337,6 +337,26 @@ In every integration, a memory outage answers the model "Memory is unavailable r
 and lets the run go on, unless `strict=True`. A wrong key raises either way. Each makes its own client on first
 use, failing open with a 10 second timeout, so importing one needs no key.
 
+## Microsoft Agent Framework
+
+```bash
+pip install "alexein[agent-framework]"
+```
+
+```python
+from agent_framework import Agent
+from alexein.agent_framework import AlexeinContextProvider
+
+memory = AlexeinContextProvider(user_id="dana")
+agent = Agent(client, instructions="Be brief.", context_providers=[memory], tools=memory.tools())
+result = await agent.run("Where do I live?", session=agent.create_session(session_id="conv-7"))
+```
+
+A context provider: before each run it adds what memory holds for the user's message to the run's instructions,
+so it never lands in the session's history, and after the run it saves the message and the final answer under the
+agent's name, in the session. To serve every user from one agent, leave `user_id` out and set
+`session.state["user_id"]` on each user's session. `agent-framework-core` 1.15 or newer.
+
 ## License
 
 MIT

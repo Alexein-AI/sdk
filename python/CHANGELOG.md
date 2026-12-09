@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `alexein.agent_framework`: memory for Microsoft Agent Framework (`pip install "alexein[agent-framework]"`,
+  `agent-framework-core` 1.15 or newer). `AlexeinContextProvider(user_id="dana")` goes in an agent's
+  `context_providers`: before each run what memory holds for the user's message is added to the run's
+  instructions, and after it the message and the final answer are saved in the session. `memory.tools()` gives
+  the model `memory_search` and `memory_open`, and `memory_add` with `write=True`. Without a `user_id`, each run
+  reads `session.state["user_id"]`, so one agent serves every user.
+
 ## 0.3.8 - 2026-12-07
 
 - Python 3.11 or newer. Python 3.10 reached its end of life in October 2026, and the fixed releases of
