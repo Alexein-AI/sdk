@@ -98,6 +98,8 @@ import { alexeinMiddleware } from "@alexein/sdk/ai-sdk"; // wrapLanguageModel({ 
 | --- | --- | --- |
 | [`python`](python) | [`alexein`](https://pypi.org/project/alexein/) | The Python client, sync and async; `alexein.langgraph`, `alexein.openai_agents`, `alexein.crewai`, `alexein.google_adk`, `alexein.wrap` |
 | [`typescript`](typescript) | [`@alexein/sdk`](https://www.npmjs.com/package/@alexein/sdk) | The TypeScript client; `@alexein/sdk/langgraph`, `@alexein/sdk/openai-agents`, `@alexein/sdk/wrap`, `@alexein/sdk/ai-sdk` |
+| [`python`](python) | [`alexein`](https://pypi.org/project/alexein/) | The Python client, sync and async; `alexein.langgraph`, `alexein.openai_agents`, `alexein.crewai`, `alexein.wrap` |
+| [`typescript`](typescript) | [`@alexein/sdk`](https://www.npmjs.com/package/@alexein/sdk) | The TypeScript client; `@alexein/sdk/langgraph`, `@alexein/sdk/openai-agents`, `@alexein/sdk/mastra`, `@alexein/sdk/wrap`, `@alexein/sdk/ai-sdk` |
 | [`integrations/cli-python`](integrations/cli-python) | `alexein-cli` | `uvx alexein-cli init langgraph \| crewai \| openai-agents`, `create`, `doctor`, `import mem0 \| supermemory` |
 | [`integrations/cli-js`](integrations/cli-js) | `@alexein/cli` | `npx @alexein/cli init langgraph \| openai-agents`, `create`, `doctor`, `import mem0 \| supermemory` |
 | [`integrations/livekit`](integrations/livekit) | `alexein-livekit` | Memory for LiveKit voice agents: recalled before each reply, every turn saved |
