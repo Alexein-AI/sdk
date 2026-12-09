@@ -7,7 +7,7 @@ pip install alexein
 ```
 
 Python 3.11 or newer. One dependency: `httpx`. The framework integrations are extras:
-`alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`.
+`alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`, `alexein[pydantic-ai]`.
 
 ## Quickstart
 
@@ -332,6 +332,26 @@ crew.kickoff(inputs={"user_id": "dana", "city": "Porto"})
 saves what each task found. `whose` takes the user from the kickoff's inputs and checks the key once; a run
 that names no user stops before any task. For tools with the user fixed by your code,
 `Agent(..., tools=memory.tools("dana"))`, and `memory.save_result("dana", output)` after a run.
+
+## Pydantic AI
+
+```bash
+pip install "alexein[pydantic-ai]"
+```
+
+```python
+from alexein.pydantic_ai import AlexeinMemory, MemoryDeps
+
+agent = Agent(model, deps_type=MemoryDeps, capabilities=[AlexeinMemory()])
+result = await agent.run("Where do I live?", deps=MemoryDeps(user_id="dana", session_id="conv-7"))
+```
+
+`AlexeinMemory` is a Pydantic AI capability (2.77 or newer). Before each run, what memory holds for the prompt goes
+to the model just before it, as data, and stays in the run's messages as a `MemoryPart`; after the run, the prompt
+and the final answer are saved under the agent's name. The model gets `memory_search` and `memory_open`, and
+`memory_add` with `AlexeinMemory(write=True)`; for the tools alone, `toolsets=[memory.toolset()]`. Any deps with a
+`user_id` will do; without a `session_id`, the run's `conversation_id` is the session. `run`, `run_sync`,
+`run_stream` and `iter` alike.
 
 In every integration, a memory outage answers the model "Memory is unavailable right now; carry on without it."
 and lets the run go on, unless `strict=True`. A wrong key raises either way. Each makes its own client on first

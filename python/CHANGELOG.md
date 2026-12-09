@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `alexein.pydantic_ai` (`pip install "alexein[pydantic-ai]"`, Pydantic AI 2.77 or newer): memory for a Pydantic AI
+  agent as one capability, `Agent(model, capabilities=[AlexeinMemory()])`. Before a run, what memory holds for the
+  prompt goes to the model just before it, as data; after it, the prompt and the final answer are saved; the model
+  gets `memory_search`, `memory_open` and, with `write=True`, `memory_add`. The user comes from the run's `deps`.
+
 ## 0.3.8 - 2026-12-07
 
 - Python 3.11 or newer. Python 3.10 reached its end of life in October 2026, and the fixed releases of

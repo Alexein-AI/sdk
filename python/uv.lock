@@ -2,41 +2,47 @@ version = 1
 revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.14' and sys_platform == 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version >= '3.14' and sys_platform != 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version >= '3.14' and sys_platform != 'win32' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.14' and sys_platform == 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version >= '3.14' and sys_platform != 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version == '3.13.*' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version == '3.13.*' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version == '3.13.*' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
-    "python_full_version == '3.13.*' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform == 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version == '3.12.*' and sys_platform == 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version < '3.12' and sys_platform == 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version == '3.12.*' and sys_platform != 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version < '3.12' and sys_platform != 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version == '3.13.*' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'win32' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version == '3.12.*' and sys_platform == 'win32' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version < '3.12' and sys_platform == 'win32' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version == '3.12.*' and sys_platform != 'win32' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version < '3.12' and sys_platform != 'win32' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.12.*' and sys_platform == 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version == '3.12.*' and sys_platform != 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version == '3.12.*' and sys_platform == 'win32' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version == '3.12.*' and sys_platform != 'win32' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.12.*' and sys_platform == 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version == '3.12.*' and sys_platform != 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
+    "python_full_version < '3.12' and sys_platform == 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version < '3.12' and sys_platform != 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version < '3.12' and sys_platform == 'win32' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version < '3.12' and sys_platform != 'win32' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
     "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents')",
-    "python_full_version == '3.13.*' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform == 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version == '3.12.*' and sys_platform == 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version < '3.12' and sys_platform == 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version == '3.12.*' and sys_platform != 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version < '3.12' and sys_platform != 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "(python_full_version < '3.12' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents')",
+    "python_full_version < '3.12' and sys_platform == 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "python_full_version < '3.12' and sys_platform != 'win32' and extra == 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'extra-7-alexein-pydantic-ai' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents' and extra != 'group-7-alexein-pydantic-ai'",
+    "(python_full_version < '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents')",
 ]
 conflicts = [[
     { package = "alexein", group = "crewai" },
@@ -49,6 +55,18 @@ conflicts = [[
     { package = "alexein", group = "openai-agents" },
 ], [
     { package = "alexein", extra = "openai-agents" },
+    { package = "alexein", group = "crewai" },
+], [
+    { package = "alexein", group = "crewai" },
+    { package = "alexein", group = "pydantic-ai" },
+], [
+    { package = "alexein", extra = "crewai" },
+    { package = "alexein", extra = "pydantic-ai" },
+], [
+    { package = "alexein", extra = "crewai" },
+    { package = "alexein", group = "pydantic-ai" },
+], [
+    { package = "alexein", extra = "pydantic-ai" },
     { package = "alexein", group = "crewai" },
 ]]
 
@@ -274,6 +292,9 @@ langgraph = [
 openai-agents = [
     { name = "openai-agents" },
 ]
+pydantic-ai = [
+    { name = "pydantic-ai-slim" },
+]
 
 [package.dev-dependencies]
 crewai = [
@@ -291,6 +312,9 @@ dev = [
 openai-agents = [
     { name = "openai-agents" },
 ]
+pydantic-ai = [
+    { name = "pydantic-ai-slim" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -299,8 +323,9 @@ requires-dist = [
     { name = "langchain", marker = "extra == 'langgraph'", specifier = ">=1" },
     { name = "langgraph", marker = "extra == 'langgraph'", specifier = ">=1.2" },
     { name = "openai-agents", marker = "extra == 'openai-agents'", specifier = ">=0.24" },
+    { name = "pydantic-ai-slim", marker = "extra == 'pydantic-ai'", specifier = ">=2.77" },
 ]
-provides-extras = ["langgraph", "openai-agents", "crewai"]
+provides-extras = ["langgraph", "openai-agents", "crewai", "pydantic-ai"]
 
 [package.metadata.requires-dev]
 crewai = [{ name = "crewai", specifier = ">=1.15,<1.16" }]
@@ -314,6 +339,7 @@ dev = [
     { name = "ruff", specifier = ">=0.6" },
 ]
 openai-agents = [{ name = "openai-agents", specifier = ">=0.24" }]
+pydantic-ai = [{ name = "pydantic-ai-slim", specifier = ">=2.77" }]
 
 [[package]]
 name = "annotated-doc"
@@ -342,10 +368,10 @@ dependencies = [
     { name = "docstring-parser" },
     { name = "httpx2" },
     { name = "jiter", version = "0.14.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-crewai' or extra == 'group-7-alexein-crewai'" },
-    { name = "jiter", version = "0.18.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-openai-agents' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
+    { name = "jiter", version = "0.18.0", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-openai-agents' or extra == 'extra-7-alexein-pydantic-ai' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
     { name = "opentelemetry-api" },
     { name = "pydantic", version = "2.12.5", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-crewai' or extra == 'group-7-alexein-crewai'" },
-    { name = "pydantic", version = "2.14.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-openai-agents' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
+    { name = "pydantic", version = "2.14.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-openai-agents' or extra == 'extra-7-alexein-pydantic-ai' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
     { name = "sniffio" },
     { name = "typing-extensions" },
 ]
@@ -360,7 +386,7 @@ version = "4.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "idna" },
-    { name = "typing-extensions", marker = "python_full_version < '3.15' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.15' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/a1/98/7e457a3b014976887a050561955c0b76e1e7e2d6e27b78ecef2ef80518f2/anyio-4.16.0.tar.gz", hash = "sha256:59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb", size = 310971, upload-time = "2026-11-01T11:20:07.282Z" }
 wheels = [
@@ -415,7 +441,7 @@ name = "cffi"
 version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser", marker = "(implementation_name != 'PyPy' and extra == 'extra-7-alexein-crewai') or (implementation_name != 'PyPy' and extra == 'extra-7-alexein-openai-agents') or (implementation_name != 'PyPy' and extra == 'group-7-alexein-crewai') or (implementation_name != 'PyPy' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
+    { name = "pycparser", marker = "implementation_name != 'PyPy'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be", size = 530807, upload-time = "2026-08-03T21:21:18.939Z" }
 wheels = [
@@ -771,7 +797,7 @@ name = "cryptography"
 version = "50.0.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cffi", marker = "(platform_python_implementation != 'PyPy' and extra == 'extra-7-alexein-crewai') or (platform_python_implementation != 'PyPy' and extra == 'extra-7-alexein-openai-agents') or (platform_python_implementation != 'PyPy' and extra == 'group-7-alexein-crewai') or (platform_python_implementation != 'PyPy' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
+    { name = "cffi", marker = "platform_python_implementation != 'PyPy'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9d/af/182eb91b0df3fe75c4d9f26fe70684569566745f6ba7e5c9c73a862c5252/cryptography-50.0.2.tar.gz", hash = "sha256:7b46165bb56eb4704e2eaaf86f3c940d19154535d9b0ca7d6d590b04060e00d5", size = 880623, upload-time = "2026-09-30T15:30:04.884Z" }
 wheels = [
@@ -998,6 +1024,19 @@ wheels = [
 ]
 
 [[package]]
+name = "genai-prices"
+version = "0.3.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "httpx2" },
+    { name = "pydantic", version = "2.14.2", source = { registry = "https://pypi.org/simple" } },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/7f/ff/cb9d1191d6e24e854cc61e752f53f30613895c6d5a312712808694331fce/genai_prices-0.3.0.tar.gz", hash = "sha256:3ddd90d9bbccc0afd190eccc95056a872005d3b3544ecd2f4f278ee0859867f6", size = 178475, upload-time = "2026-12-04T11:34:09.822Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4b/54/a879a39549ff9a835110bd5ee8d8b4efa89f62be22ecde652c63ee2019ff/genai_prices-0.3.0-py3-none-any.whl", hash = "sha256:f0a70d1116f6ec0df62986daa6f0323ba72e0f7cd6fb6877d9f08855df39475e", size = 188420, upload-time = "2026-12-04T11:34:08.404Z" },
+]
+
+[[package]]
 name = "google-re2"
 version = "1.1.20251105"
 source = { registry = "https://pypi.org/simple" }
@@ -1204,8 +1243,8 @@ name = "httpcore2"
 version = "2.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "h11", marker = "python_full_version < '3.12' or sys_platform != 'emscripten' or extra == 'extra-7-alexein-crewai' or extra == 'group-7-alexein-crewai'" },
-    { name = "truststore", marker = "python_full_version < '3.12' or sys_platform != 'emscripten' or extra == 'extra-7-alexein-crewai' or extra == 'group-7-alexein-crewai'" },
+    { name = "h11", marker = "python_full_version < '3.12' or (python_full_version < '3.15' and extra == 'group-7-alexein-crewai') or (python_full_version >= '3.15' and extra != 'extra-7-alexein-openai-agents') or sys_platform != 'emscripten' or extra == 'extra-7-alexein-crewai' or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai')" },
+    { name = "truststore", marker = "python_full_version < '3.12' or (python_full_version < '3.15' and extra == 'group-7-alexein-crewai') or (python_full_version >= '3.15' and extra != 'extra-7-alexein-openai-agents') or sys_platform != 'emscripten' or extra == 'extra-7-alexein-crewai' or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/c0/61/afa9d6b7452f9eca73f73d45324eb0bb52f098fd5e6049bf6b8263be9b4e/httpcore2-2.16.0.tar.gz", hash = "sha256:c72cd0413563b17e1cd8354677dff887466f8ec2551679759e93126534428643", size = 69886, upload-time = "2026-10-21T07:09:45.31Z" }
 wheels = [
@@ -1246,12 +1285,12 @@ name = "httpx2"
 version = "2.16.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "anyio", marker = "sys_platform != 'emscripten' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
-    { name = "httpcore2", marker = "sys_platform != 'emscripten' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
-    { name = "httpx2-jsfetch", marker = "(python_full_version >= '3.12' and sys_platform == 'emscripten') or (python_full_version < '3.12' and extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (python_full_version < '3.12' and extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (python_full_version < '3.12' and extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (sys_platform != 'emscripten' and extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
+    { name = "anyio", marker = "sys_platform != 'emscripten' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai')" },
+    { name = "httpcore2", marker = "sys_platform != 'emscripten' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai')" },
+    { name = "httpx2-jsfetch", marker = "(python_full_version >= '3.12' and sys_platform == 'emscripten') or (python_full_version < '3.12' and extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (python_full_version < '3.12' and extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-pydantic-ai') or (python_full_version < '3.12' and extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (python_full_version < '3.12' and extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (python_full_version < '3.12' and extra == 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai') or (python_full_version < '3.12' and extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (sys_platform != 'emscripten' and extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-pydantic-ai') or (sys_platform != 'emscripten' and extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (sys_platform != 'emscripten' and extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (sys_platform != 'emscripten' and extra == 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai') or (sys_platform != 'emscripten' and extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai')" },
     { name = "idna" },
-    { name = "truststore", marker = "sys_platform != 'emscripten' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
+    { name = "truststore", marker = "sys_platform != 'emscripten' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/43/73/5ca2cedf5e4e50423d1c258877865a6b62793633b561c58499f8aeb33b7e/httpx2-2.16.0.tar.gz", hash = "sha256:0d54c98128e8f2ff7fbbde0fca8c359e5f032edeaaaac443cdb7f31f685bcd7f", size = 103116, upload-time = "2026-10-21T07:09:46.348Z" }
 wheels = [
@@ -1353,12 +1392,12 @@ name = "jiter"
 version = "0.14.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version == '3.13.*'",
     "python_full_version >= '3.14' and sys_platform == 'win32'",
     "python_full_version >= '3.14' and sys_platform != 'win32'",
+    "python_full_version == '3.13.*'",
     "python_full_version == '3.12.*' and sys_platform == 'win32'",
-    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version == '3.12.*' and sys_platform != 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version < '3.12' and sys_platform != 'win32'",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/6e/c1/0cddc6eb17d4c53a99840953f95dd3accdc5cfc7a337b0e9b26476276be9/jiter-0.14.0.tar.gz", hash = "sha256:e8a39e66dac7153cf3f964a12aad515afa8d74938ec5cc0018adcdae5367c79e", size = 165725, upload-time = "2026-04-10T14:28:42.01Z" }
@@ -1452,20 +1491,26 @@ name = "jiter"
 version = "0.18.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
     "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents')",
-    "python_full_version >= '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "(python_full_version < '3.12' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents')",
+    "(python_full_version < '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents')",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/63/5b/f68319f4fe624311a744a33d10fdbcac4c971991e348223cba60d31780b2/jiter-0.18.0.tar.gz", hash = "sha256:a0ca63fd9450a212e4e658d4cfe0ab4977c4f9b0003c68828b843c65e27662ff", size = 234470, upload-time = "2026-10-23T13:51:13.103Z" }
 wheels = [
@@ -1638,10 +1683,10 @@ name = "jsonschema"
 version = "4.26.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "attrs", marker = "extra == 'extra-7-alexein-crewai' or extra == 'extra-7-alexein-openai-agents' or extra == 'group-7-alexein-crewai' or extra == 'group-7-alexein-openai-agents'" },
-    { name = "jsonschema-specifications", marker = "extra == 'extra-7-alexein-crewai' or extra == 'extra-7-alexein-openai-agents' or extra == 'group-7-alexein-crewai' or extra == 'group-7-alexein-openai-agents'" },
-    { name = "referencing", marker = "extra == 'extra-7-alexein-crewai' or extra == 'extra-7-alexein-openai-agents' or extra == 'group-7-alexein-crewai' or extra == 'group-7-alexein-openai-agents'" },
-    { name = "rpds-py", marker = "extra == 'extra-7-alexein-crewai' or extra == 'extra-7-alexein-openai-agents' or extra == 'group-7-alexein-crewai' or extra == 'group-7-alexein-openai-agents'" },
+    { name = "attrs" },
+    { name = "jsonschema-specifications" },
+    { name = "referencing" },
+    { name = "rpds-py" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/b3/fc/e067678238fa451312d4c62bf6e6cf5ec56375422aee02f9cb5f909b3047/jsonschema-4.26.0.tar.gz", hash = "sha256:0c26707e2efad8aa1bfc5b7ce170f3fccc2e4918ff85989ba9ffa9facb2be326", size = 366583, upload-time = "2026-01-07T13:41:07.246Z" }
 wheels = [
@@ -1653,7 +1698,7 @@ name = "jsonschema-specifications"
 version = "2025.9.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "referencing", marker = "extra == 'extra-7-alexein-crewai' or extra == 'extra-7-alexein-openai-agents' or extra == 'group-7-alexein-crewai' or extra == 'group-7-alexein-openai-agents'" },
+    { name = "referencing" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/19/74/a633ee74eb36c44aa6d1095e7cc5569bebf04342ee146178e2d36600708b/jsonschema_specifications-2025.9.1.tar.gz", hash = "sha256:b540987f239e745613c7a9176f3edb72b832a4ac465cf02712288397832b5e8d", size = 32855, upload-time = "2025-09-08T01:34:59.186Z" }
 wheels = [
@@ -1694,8 +1739,8 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "deprecation" },
     { name = "lance-namespace" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.12' and extra == 'extra-7-alexein-crewai') or (python_full_version < '3.12' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.12' and extra == 'extra-7-alexein-crewai') or (python_full_version >= '3.12' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.12' and extra == 'extra-7-alexein-crewai') or (python_full_version < '3.12' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai')" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.12' and extra == 'extra-7-alexein-crewai') or (python_full_version >= '3.12' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai')" },
     { name = "overrides", marker = "python_full_version < '3.12'" },
     { name = "packaging" },
     { name = "pyarrow" },
@@ -1718,7 +1763,7 @@ dependencies = [
     { name = "langchain-core" },
     { name = "langgraph" },
     { name = "pydantic", version = "2.12.5", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-crewai' or extra == 'group-7-alexein-crewai'" },
-    { name = "pydantic", version = "2.14.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-openai-agents' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
+    { name = "pydantic", version = "2.14.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-openai-agents' or extra == 'extra-7-alexein-pydantic-ai' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/69/be/4804ba5dcc3fbe50c674e90f1eef5188f2227f4430b7deece7e150ef498a/langchain-1.4.8.tar.gz", hash = "sha256:66649bcf64650235032ca8e25586a263b68b77a0232bb51e87c129e6a5d8e1b2", size = 769415, upload-time = "2026-11-02T15:44:46.926Z" }
 wheels = [
@@ -1737,7 +1782,7 @@ dependencies = [
     { name = "langsmith" },
     { name = "packaging" },
     { name = "pydantic", version = "2.12.5", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-crewai' or extra == 'group-7-alexein-crewai'" },
-    { name = "pydantic", version = "2.14.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-openai-agents' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
+    { name = "pydantic", version = "2.14.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-openai-agents' or extra == 'extra-7-alexein-pydantic-ai' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
     { name = "pyyaml" },
     { name = "tenacity" },
     { name = "typing-extensions" },
@@ -1770,7 +1815,7 @@ dependencies = [
     { name = "langgraph-prebuilt" },
     { name = "langgraph-sdk" },
     { name = "pydantic", version = "2.12.5", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-crewai' or extra == 'group-7-alexein-crewai'" },
-    { name = "pydantic", version = "2.14.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-openai-agents' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
+    { name = "pydantic", version = "2.14.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-openai-agents' or extra == 'extra-7-alexein-pydantic-ai' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
     { name = "xxhash" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/ba/10/329dc49ce3fc40e36faafd407f08607fe3fab75613e709a66758b53faac2/langgraph-1.2.19.tar.gz", hash = "sha256:4a00fa1aad2b5fc2d3a789a8e9eaf993f76218ca924b434902ecf1bbaaf300f6", size = 782618, upload-time = "2026-10-30T22:23:32.962Z" }
@@ -1828,10 +1873,10 @@ dependencies = [
     { name = "anyio" },
     { name = "distro" },
     { name = "httpx2" },
-    { name = "orjson", marker = "platform_python_implementation != 'PyPy' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
+    { name = "orjson", marker = "platform_python_implementation != 'PyPy' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai')" },
     { name = "packaging" },
     { name = "pydantic", version = "2.12.5", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-crewai' or extra == 'group-7-alexein-crewai'" },
-    { name = "pydantic", version = "2.14.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-openai-agents' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
+    { name = "pydantic", version = "2.14.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-openai-agents' or extra == 'extra-7-alexein-pydantic-ai' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
     { name = "requests" },
     { name = "requests-toolbelt" },
     { name = "sniffio" },
@@ -1862,6 +1907,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/45/98/7a1a5f31fd5c7ba93e963b168e244b8e3dd705b3d2a718e3c3307583bf57/linkify_it_py-2.2.0.tar.gz", hash = "sha256:907acd2d17ac1fbb9ddb62c8957ccbd6158cac602231a15c3b0cd1e215f03cee", size = 32939, upload-time = "2026-08-29T07:07:08.305Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/13/d4/1152d1c7ab42d8b908be64fd200ddc870dc9d4925e951198702084aa1a7d/linkify_it_py-2.2.0-py3-none-any.whl", hash = "sha256:3adc40eb5af300b2605fcfdb968c24e1d780a90f1f2221af7c15e5111e94d443", size = 21971, upload-time = "2026-08-29T07:07:07.164Z" },
+]
+
+[[package]]
+name = "logfire-api"
+version = "6.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/a5/96/f88ca441df428d281080c4840afe4817c443c3bb59486b79daa3c1e8575d/logfire_api-6.2.0.tar.gz", hash = "sha256:f4583a9c818fc4638a53d43c2de8f8850eeac897272db674548db14775db97ea", size = 108904, upload-time = "2026-12-05T18:35:29.417Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/dc/89/440d6fe1818ffd220cb4b0e993f4105a8f9c91586a41365dba1951b2c4e6/logfire_api-6.2.0-py3-none-any.whl", hash = "sha256:d3dda93e1a41c21912f54a65a27a80a2f13dcc4e222fd7c6e42b2bf4d3c490e3", size = 165003, upload-time = "2026-12-05T18:35:24.992Z" },
 ]
 
 [[package]]
@@ -2014,12 +2068,12 @@ name = "mcp"
 version = "1.30.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version == '3.13.*'",
     "python_full_version >= '3.14' and sys_platform == 'win32'",
     "python_full_version >= '3.14' and sys_platform != 'win32'",
+    "python_full_version == '3.13.*'",
     "python_full_version == '3.12.*' and sys_platform == 'win32'",
-    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version == '3.12.*' and sys_platform != 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version < '3.12' and sys_platform != 'win32'",
 ]
 dependencies = [
@@ -2048,10 +2102,23 @@ name = "mcp"
 version = "2.3.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
-    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten'",
-    "(python_full_version < '3.14' and sys_platform != 'emscripten') or (python_full_version < '3.12' and sys_platform == 'emscripten')",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents')",
 ]
 dependencies = [
     { name = "anyio" },
@@ -2060,7 +2127,7 @@ dependencies = [
     { name = "mcp-types" },
     { name = "opentelemetry-api" },
     { name = "pydantic", version = "2.14.2", source = { registry = "https://pypi.org/simple" } },
-    { name = "pyjwt", extra = ["crypto"], marker = "extra == 'extra-7-alexein-openai-agents' or extra == 'group-7-alexein-openai-agents'" },
+    { name = "pyjwt", extra = ["crypto"], marker = "extra == 'extra-7-alexein-openai-agents' or extra == 'group-7-alexein-openai-agents' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai')" },
     { name = "python-multipart" },
     { name = "pywin32", marker = "sys_platform == 'win32'" },
     { name = "sse-starlette" },
@@ -2363,9 +2430,9 @@ name = "numpy"
 version = "2.5.4"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version == '3.13.*'",
     "python_full_version >= '3.14' and sys_platform == 'win32'",
     "python_full_version >= '3.14' and sys_platform != 'win32'",
+    "python_full_version == '3.13.*'",
     "python_full_version == '3.12.*' and sys_platform == 'win32'",
     "python_full_version == '3.12.*' and sys_platform != 'win32'",
 ]
@@ -2452,12 +2519,12 @@ name = "openai"
 version = "2.54.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version == '3.13.*'",
     "python_full_version >= '3.14' and sys_platform == 'win32'",
     "python_full_version >= '3.14' and sys_platform != 'win32'",
+    "python_full_version == '3.13.*'",
     "python_full_version == '3.12.*' and sys_platform == 'win32'",
-    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version == '3.12.*' and sys_platform != 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version < '3.12' and sys_platform != 'win32'",
 ]
 dependencies = [
@@ -2480,10 +2547,23 @@ name = "openai"
 version = "3.45.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
-    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten'",
-    "(python_full_version < '3.14' and sys_platform != 'emscripten') or (python_full_version < '3.12' and sys_platform == 'emscripten')",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents')",
 ]
 dependencies = [
     { name = "anyio" },
@@ -3224,12 +3304,12 @@ name = "pydantic"
 version = "2.12.5"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version == '3.13.*'",
     "python_full_version >= '3.14' and sys_platform == 'win32'",
     "python_full_version >= '3.14' and sys_platform != 'win32'",
+    "python_full_version == '3.13.*'",
     "python_full_version == '3.12.*' and sys_platform == 'win32'",
-    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version == '3.12.*' and sys_platform != 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version < '3.12' and sys_platform != 'win32'",
 ]
 dependencies = [
@@ -3248,26 +3328,32 @@ name = "pydantic"
 version = "2.14.2"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
     "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents')",
-    "python_full_version >= '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "(python_full_version < '3.12' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents')",
+    "(python_full_version < '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents')",
 ]
 dependencies = [
-    { name = "annotated-types" },
-    { name = "pydantic-core", version = "2.50.2", source = { registry = "https://pypi.org/simple" } },
-    { name = "typing-extensions" },
-    { name = "typing-inspection" },
+    { name = "annotated-types", marker = "extra == 'extra-7-alexein-openai-agents' or extra == 'extra-7-alexein-pydantic-ai' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
+    { name = "pydantic-core", version = "2.50.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-7-alexein-openai-agents' or extra == 'extra-7-alexein-pydantic-ai' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
+    { name = "typing-extensions", marker = "extra == 'extra-7-alexein-openai-agents' or extra == 'extra-7-alexein-pydantic-ai' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
+    { name = "typing-inspection", marker = "extra == 'extra-7-alexein-openai-agents' or extra == 'extra-7-alexein-pydantic-ai' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9f/d5/b4867fa7c7f04c34997d7d8aad744f64d210bb99d67cf18bf3fb1eea1aed/pydantic-2.14.2.tar.gz", hash = "sha256:fb7b2db6cefe8414dd612edeede49c4c433acb0432b0f92b95024e45f66c505d", size = 911596, upload-time = "2026-10-29T16:37:12.476Z" }
 wheels = [
@@ -3275,16 +3361,36 @@ wheels = [
 ]
 
 [[package]]
+name = "pydantic-ai-slim"
+version = "2.80.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "anyio" },
+    { name = "genai-prices" },
+    { name = "griffelib" },
+    { name = "httpx2" },
+    { name = "opentelemetry-api" },
+    { name = "pydantic", version = "2.14.2", source = { registry = "https://pypi.org/simple" } },
+    { name = "pydantic-graph" },
+    { name = "truststore", marker = "sys_platform != 'emscripten'" },
+    { name = "typing-inspection" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/9f/0c/472178103125ced0e16ebbd89a4e384a1dfb6c77579027eae2048080db32/pydantic_ai_slim-2.80.0.tar.gz", hash = "sha256:5f4978cc2d5ff31fa79ae0233067ae6d292b33eab39881ded5d028e6bde7de32", size = 3169152, upload-time = "2026-12-09T01:14:45.387Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/01/e2/9936b3a5513f26fda091d7e48029a5f55ad2d87c1091e01b831fe86b527e/pydantic_ai_slim-2.80.0-py3-none-any.whl", hash = "sha256:5489d171e4362585de0662c5056914e08dda0fbd6b35fd48b73fdbace9bb8b48", size = 3609791, upload-time = "2026-12-09T01:14:31.937Z" },
+]
+
+[[package]]
 name = "pydantic-core"
 version = "2.41.5"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version == '3.13.*'",
     "python_full_version >= '3.14' and sys_platform == 'win32'",
     "python_full_version >= '3.14' and sys_platform != 'win32'",
+    "python_full_version == '3.13.*'",
     "python_full_version == '3.12.*' and sys_platform == 'win32'",
-    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version == '3.12.*' and sys_platform != 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version < '3.12' and sys_platform != 'win32'",
 ]
 dependencies = [
@@ -3385,23 +3491,29 @@ name = "pydantic-core"
 version = "2.50.2"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.15' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents'",
-    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
-    "python_full_version >= '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
+    "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')",
     "(python_full_version < '3.14' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents')",
-    "python_full_version >= '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents'",
-    "(python_full_version < '3.12' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents')",
+    "(python_full_version < '3.15' and sys_platform != 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents') or (python_full_version < '3.12' and sys_platform == 'emscripten' and extra != 'extra-7-alexein-crewai' and extra != 'extra-7-alexein-openai-agents' and extra != 'group-7-alexein-crewai' and extra != 'group-7-alexein-openai-agents')",
 ]
 dependencies = [
-    { name = "typing-extensions" },
+    { name = "typing-extensions", marker = "extra == 'extra-7-alexein-openai-agents' or extra == 'extra-7-alexein-pydantic-ai' or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra != 'extra-7-alexein-crewai' and extra != 'group-7-alexein-crewai')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/af/8e/23ec1021834e35041fbb2f10946141e6acdfd39379c45cc4d65a4e8a1d98/pydantic_core-2.50.2.tar.gz", hash = "sha256:1b0e8dc3932cf4e9ed5727570325cacc716b9409ffc794a221c0ccc72e8eb775", size = 518711, upload-time = "2026-10-29T16:34:57.465Z" }
 wheels = [
@@ -3534,6 +3646,21 @@ wheels = [
 ]
 
 [[package]]
+name = "pydantic-graph"
+version = "2.80.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "anyio" },
+    { name = "logfire-api" },
+    { name = "pydantic", version = "2.14.2", source = { registry = "https://pypi.org/simple" } },
+    { name = "typing-inspection" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a8/d9/ef25770d8b4b5511ade892e5509d974b823059b83910c61b93915b03f9ad/pydantic_graph-2.80.0.tar.gz", hash = "sha256:61e450faf5f2239ca0bcd2b37a54a4f66d6e0502b36241e955ac2793c3d37333", size = 48466, upload-time = "2026-12-09T01:14:49.043Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3b/c5/12d34d4b1b1c1186d1de27a8ed8fce5a81fd68245121f0a51872ea0a96b6/pydantic_graph-2.80.0-py3-none-any.whl", hash = "sha256:2c8915fdb3416503296ec1fc65a44e0c704396cbe529ed043ee07dee5b45ac89", size = 55600, upload-time = "2026-12-09T01:14:36.457Z" },
+]
+
+[[package]]
 name = "pydantic-settings"
 version = "2.16.2"
 source = { registry = "https://pypi.org/simple" }
@@ -3568,7 +3695,7 @@ wheels = [
 
 [package.optional-dependencies]
 crypto = [
-    { name = "cryptography", marker = "extra == 'extra-7-alexein-crewai' or extra == 'extra-7-alexein-openai-agents' or extra == 'group-7-alexein-crewai' or extra == 'group-7-alexein-openai-agents'" },
+    { name = "cryptography" },
 ]
 
 [[package]]
@@ -3619,7 +3746,7 @@ name = "pytest"
 version = "9.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai')" },
     { name = "iniconfig" },
     { name = "packaging" },
     { name = "pluggy" },
@@ -3744,8 +3871,8 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "grpcio" },
     { name = "httpx", extra = ["http2"], marker = "extra == 'extra-7-alexein-crewai' or extra == 'group-7-alexein-crewai'" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.12' and extra == 'extra-7-alexein-crewai') or (python_full_version < '3.12' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
-    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.12' and extra == 'extra-7-alexein-crewai') or (python_full_version >= '3.12' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.12' and extra == 'extra-7-alexein-crewai') or (python_full_version < '3.12' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai')" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.12' and extra == 'extra-7-alexein-crewai') or (python_full_version >= '3.12' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'extra-7-alexein-pydantic-ai' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-pydantic-ai')" },
     { name = "portalocker" },
     { name = "protobuf" },
     { name = "pydantic", version = "2.12.5", source = { registry = "https://pypi.org/simple" } },
@@ -3761,9 +3888,9 @@ name = "referencing"
 version = "0.37.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "attrs", marker = "extra == 'extra-7-alexein-crewai' or extra == 'extra-7-alexein-openai-agents' or extra == 'group-7-alexein-crewai' or extra == 'group-7-alexein-openai-agents'" },
-    { name = "rpds-py", marker = "extra == 'extra-7-alexein-crewai' or extra == 'extra-7-alexein-openai-agents' or extra == 'group-7-alexein-crewai' or extra == 'group-7-alexein-openai-agents'" },
-    { name = "typing-extensions", marker = "(python_full_version < '3.13' and extra == 'extra-7-alexein-crewai') or (python_full_version < '3.13' and extra == 'extra-7-alexein-openai-agents') or (python_full_version < '3.13' and extra == 'group-7-alexein-crewai') or (python_full_version < '3.13' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
+    { name = "attrs" },
+    { name = "rpds-py" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/22/f5/df4e9027acead3ecc63e50fe1e36aca1523e1719559c499951bb4b53188f/referencing-0.37.0.tar.gz", hash = "sha256:44aefc3142c5b842538163acb373e24cce6632bd54bdb01b21ad5863489f50d8", size = 78036, upload-time = "2025-10-13T15:30:48.871Z" }
 wheels = [
@@ -4097,8 +4224,8 @@ name = "sse-starlette"
 version = "3.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "anyio", marker = "extra == 'extra-7-alexein-crewai' or extra == 'extra-7-alexein-openai-agents' or extra == 'group-7-alexein-crewai' or extra == 'group-7-alexein-openai-agents'" },
-    { name = "starlette", marker = "extra == 'extra-7-alexein-crewai' or extra == 'extra-7-alexein-openai-agents' or extra == 'group-7-alexein-crewai' or extra == 'group-7-alexein-openai-agents'" },
+    { name = "anyio" },
+    { name = "starlette" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/71/7f/3b8ec4f27833f7b8c270a3ef960b6d435e1065439847bc0fcd1e58ae898b/sse_starlette-3.6.0.tar.gz", hash = "sha256:623151d6c20dc0eebf1b3379c27faae91fff883bac7ab6665f16f46440a88b3a", size = 41174, upload-time = "2026-10-25T20:31:59.372Z" }
 wheels = [
@@ -4110,8 +4237,8 @@ name = "starlette"
 version = "1.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "anyio", marker = "extra == 'extra-7-alexein-crewai' or extra == 'extra-7-alexein-openai-agents' or extra == 'group-7-alexein-crewai' or extra == 'group-7-alexein-openai-agents'" },
-    { name = "typing-extensions", marker = "(python_full_version < '3.13' and extra == 'extra-7-alexein-crewai') or (python_full_version < '3.13' and extra == 'extra-7-alexein-openai-agents') or (python_full_version < '3.13' and extra == 'group-7-alexein-crewai') or (python_full_version < '3.13' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'extra-7-alexein-openai-agents') or (extra == 'extra-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents') or (extra == 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-crewai') or (extra == 'group-7-alexein-crewai' and extra == 'group-7-alexein-openai-agents')" },
+    { name = "anyio" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/48/bb/3d8757f21e9a53d9035c9eb039a777047139a16bfdbedfc7a58241c3d914/starlette-1.10.0.tar.gz", hash = "sha256:b8399098d4c1e3522734f7235dc79b1fc967f96cf139c81e0fa30479e0685f9b", size = 2734356, upload-time = "2026-10-24T15:04:12.342Z" }
 wheels = [
@@ -4362,8 +4489,8 @@ name = "uvicorn"
 version = "0.54.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "click", marker = "(python_full_version < '3.12' and extra == 'extra-7-alexein-openai-agents') or (python_full_version < '3.12' and extra == 'group-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra == 'extra-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra == 'group-7-alexein-openai-agents') or extra == 'extra-7-alexein-crewai' or extra == 'group-7-alexein-crewai'" },
-    { name = "h11", marker = "(python_full_version < '3.12' and extra == 'extra-7-alexein-openai-agents') or (python_full_version < '3.12' and extra == 'group-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra == 'extra-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra == 'group-7-alexein-openai-agents') or extra == 'extra-7-alexein-crewai' or extra == 'group-7-alexein-crewai'" },
+    { name = "click", marker = "(python_full_version < '3.12' and extra == 'extra-7-alexein-openai-agents') or (python_full_version < '3.12' and extra == 'group-7-alexein-openai-agents') or (python_full_version >= '3.15' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra == 'extra-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra == 'group-7-alexein-openai-agents') or extra == 'extra-7-alexein-crewai' or extra == 'group-7-alexein-crewai'" },
+    { name = "h11", marker = "(python_full_version < '3.12' and extra == 'extra-7-alexein-openai-agents') or (python_full_version < '3.12' and extra == 'group-7-alexein-openai-agents') or (python_full_version >= '3.15' and extra != 'extra-7-alexein-openai-agents' and extra == 'group-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra == 'extra-7-alexein-openai-agents') or (sys_platform != 'emscripten' and extra == 'group-7-alexein-openai-agents') or extra == 'extra-7-alexein-crewai' or extra == 'group-7-alexein-crewai'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/da/34/30e9280707135d2cfc589dfff3cb796bd07a3aeb1a3e415ba09dd89d7bb4/uvicorn-0.54.0.tar.gz", hash = "sha256:a2e33cbfaa0306f8e6b0c13e0cb89d7d7a2da3e62b90c66e18c33d9807b28620", size = 112283, upload-time = "2026-09-25T06:52:37.601Z" }
 wheels = [
