@@ -1,7 +1,7 @@
 {
   "name": "@alexein/sdk",
   "version": "0.3.7",
-  "description": "JavaScript and TypeScript client for Alexein: long-term memory for your users and agents, with LangGraph.js and OpenAI Agents SDK integrations.",
+  "description": "JavaScript and TypeScript client for Alexein: long-term memory for your users and agents, with LangGraph.js, LangChain, OpenAI Agents SDK, Vercel AI SDK and Mastra integrations.",
   "license": "MIT",
   "author": "Alexein AI",
   "homepage": "https://docs.alexein.ai/sdks/typescript",
@@ -20,6 +20,7 @@
     "agents",
     "ai-agents",
     "langgraph",
+    "langchain",
     "openai-agents",
     "anthropic",
     "openai",

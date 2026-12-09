@@ -1,13 +1,16 @@
 [project]
 name = "alexein"
 version = "0.3.8"
-description = "Python client for Alexein: long-term memory for your app users and agents, with LangGraph, OpenAI Agents SDK and CrewAI integrations."
+description = "Python client for Alexein: long-term memory for your app users and agents, with LangGraph, LangChain, OpenAI Agents SDK, CrewAI, Google ADK, Pydantic AI, LlamaIndex, Agno, Strands and Microsoft Agent Framework integrations."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Alexein AI" }]
-keywords = ["memory", "llm", "agents", "ai", "rag", "langgraph", "crewai", "openai-agents"]
+keywords = [
+    "memory", "llm", "agents", "ai", "rag", "langgraph", "langchain", "crewai", "openai-agents",
+    "google-adk", "pydantic-ai", "llama-index", "agno", "strands-agents", "agent-framework",
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",

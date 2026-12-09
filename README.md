@@ -1,8 +1,9 @@
 # Alexein SDK
 
 [Alexein](https://alexein.ai) is the self-evolving memory layer for your AI assistants and the agents you build.
-This repository gives each of your app's users a memory: the Python and TypeScript clients, and memory for
-LangGraph, the OpenAI Agents SDK, CrewAI, LiveKit and n8n.
+This repository gives each of your app's users a memory: the Python, TypeScript and Go clients, and memory for
+LangGraph, LangChain, the OpenAI Agents SDK, the Vercel AI SDK, CrewAI, Mastra, Google ADK, Pydantic AI, LlamaIndex,
+Agno, Strands Agents, Microsoft Agent Framework, LiveKit and n8n.
 
 ```bash
 pip install alexein          # Python 3.11+
@@ -97,11 +98,9 @@ import { alexeinMiddleware } from "@alexein/sdk/ai-sdk"; // wrapLanguageModel({ 
 
 | Folder | Package | What it is |
 | --- | --- | --- |
-| [`python`](python) | [`alexein`](https://pypi.org/project/alexein/) | The Python client, sync and async; `alexein.langgraph`, `alexein.openai_agents`, `alexein.crewai`, `alexein.google_adk`, `alexein.wrap` |
-| [`typescript`](typescript) | [`@alexein/sdk`](https://www.npmjs.com/package/@alexein/sdk) | The TypeScript client; `@alexein/sdk/langgraph`, `@alexein/sdk/openai-agents`, `@alexein/sdk/mastra`, `@alexein/sdk/wrap`, `@alexein/sdk/ai-sdk` |
+| [`python`](python) | [`alexein`](https://pypi.org/project/alexein/) | The Python client, sync and async; `alexein.langgraph`, `alexein.langchain`, `alexein.openai_agents`, `alexein.crewai`, `alexein.google_adk`, `alexein.pydantic_ai`, `alexein.llama_index`, `alexein.agno`, `alexein.strands`, `alexein.agent_framework`, `alexein.wrap` |
+| [`typescript`](typescript) | [`@alexein/sdk`](https://www.npmjs.com/package/@alexein/sdk) | The TypeScript client; `@alexein/sdk/langgraph`, `@alexein/sdk/langchain`, `@alexein/sdk/openai-agents`, `@alexein/sdk/mastra`, `@alexein/sdk/wrap`, `@alexein/sdk/ai-sdk` |
 | [`go`](go) | `github.com/Alexein-AI/sdk/go` | The Go client, standard library only |
-| [`python`](python) | [`alexein`](https://pypi.org/project/alexein/) | The Python client, sync and async; `alexein.langgraph`, `alexein.openai_agents`, `alexein.crewai`, `alexein.agno`, `alexein.strands`, `alexein.wrap` |
-| [`typescript`](typescript) | [`@alexein/sdk`](https://www.npmjs.com/package/@alexein/sdk) | The TypeScript client; `@alexein/sdk/langgraph`, `@alexein/sdk/openai-agents`, `@alexein/sdk/wrap`, `@alexein/sdk/ai-sdk` |
 | [`integrations/cli-python`](integrations/cli-python) | `alexein-cli` | `uvx alexein-cli init langgraph \| crewai \| openai-agents`, `create`, `doctor`, `import mem0 \| supermemory` |
 | [`integrations/cli-js`](integrations/cli-js) | `@alexein/cli` | `npx @alexein/cli init langgraph \| openai-agents`, `create`, `doctor`, `import mem0 \| supermemory` |
 | [`integrations/livekit`](integrations/livekit) | `alexein-livekit` | Memory for LiveKit voice agents: recalled before each reply, every turn saved |
