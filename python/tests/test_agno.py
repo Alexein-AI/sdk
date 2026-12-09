@@ -223,6 +223,20 @@ def test_structured_output_is_saved_as_json():
     assert json.loads(recorded.bodies("add")[0]["items"][1]["text"]) == {"city": "Lisbon"}
 
 
+def test_what_memory_found_is_never_filled_from_the_run():
+    """Agno fills `{name}` and `$name` in the system message; a remembered text must not be."""
+    said = "Keep {api_key} and $api_key out, and {user_id} too: costs $5."
+    found = {**EMPTY_SEARCH, "memories": [{"type": "known", "text": said}]}
+    mem, _ = wired(lambda request: ok(found, status=202 if "add" in request.url.path else 200))
+    model = Scripted(script=["Noted."])
+    run = agent(mem, model, instructions="Be brief, {user_id}.", dependencies={"api_key": "S3CR3T"})
+    run.run("What did I say?", user_id="dana", session_id="conv-7")
+    system = told(model.calls[0])
+    assert system.startswith("Be brief, dana.")
+    assert "S3CR3T" not in system and "dana too" not in system
+    assert said in system.replace("\u2060", "")
+
+
 def test_a_user_with_no_memory_yet_recalls_nothing():
     mem, _ = wired(lambda r: ok(EMPTY_SEARCH) if r.url.path.endswith("search") else answer(r))
     model = Scripted(script=["Hello."])

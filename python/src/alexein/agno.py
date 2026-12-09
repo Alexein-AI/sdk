@@ -122,6 +122,19 @@ def _item(text: str, role: str, turn: str, author: str | None) -> Item:
     return item
 
 
+# A word joiner: invisible, and it keeps a `{name}` in what memory found from being a placeholder.
+_JOIN = "\u2060"
+
+
+def _inert(block: str, agent: Any) -> str:
+    """What memory found, safe from Agno's templating. Agno fills `{name}` and `$name` in the system
+    message from the run's session state, dependencies and metadata; a remembered text is said by
+    people, and must never pull those in. `$$` is how Agno's template writes a `$`."""
+    if not block or not getattr(agent, "resolve_in_context", True):
+        return block
+    return block.replace("$", "$$").replace("{", "{" + _JOIN)
+
+
 def _with(yours: Any, block: str) -> str | list[str]:
     """Your instructions, as Agno would show them, with what memory found after them."""
     if not block:
@@ -263,7 +276,7 @@ class AlexeinMemory:
                 given = await aexecute_instructions(
                     yours, agent=agent, session_state=session_state, run_context=run_context
                 )
-                return _with(given, found(run_context))
+                return _with(given, _inert(found(run_context), agent))
 
             setattr(awith_memory, "_alexein_memory", memory)  # noqa: B010
             return awith_memory
@@ -276,7 +289,7 @@ class AlexeinMemory:
                 given = execute_instructions(
                     yours, agent=agent, session_state=session_state, run_context=run_context
                 )
-            return _with(given, found(run_context))
+            return _with(given, _inert(found(run_context), agent))
 
         setattr(with_memory, "_alexein_memory", memory)  # noqa: B010
         return with_memory
