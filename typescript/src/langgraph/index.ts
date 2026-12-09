@@ -104,6 +104,9 @@ function lastReply(messages: BaseMessage[]): BaseMessage | undefined {
 
 /** Memory for a LangGraph.js graph: nodes, a prompt block and tools, over one client. */
 export class AlexeinMemory {
+  /** The User-Agent token of the client made on first use; `@alexein/sdk/langchain` says its own. */
+  protected static readonly integration: string = "langgraph";
+
   readonly fast: boolean;
   readonly maxChars: number;
   readonly strict: boolean;
@@ -116,7 +119,7 @@ export class AlexeinMemory {
     this.fast = settings.fast ?? false;
     this.maxChars = settings.maxChars ?? 4000;
     this.strict = settings.strict ?? false;
-    this.#client = new LazyClient(given, "langgraph", this.strict, settings.timeout);
+    this.#client = new LazyClient(given, new.target.integration, this.strict, settings.timeout);
   }
 
   get client(): Memory {

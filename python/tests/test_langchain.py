@@ -141,7 +141,7 @@ def test_a_system_prompt_of_parts_gets_one_more_part():
     agent(mw, model, system_prompt=given).invoke(asked(), **RUN)
     content = cast("list[dict[str, Any]]", model.seen[0][0].content)
     assert content[0] == {"type": "text", "text": "Be brief.", "cache_control": "x"}
-    assert content[1]["text"].startswith(QUOTED)
+    assert content[1]["text"].startswith(f"\n\n{QUOTED}")
 
 
 def test_a_dynamic_prompt_before_it_keeps_memory():

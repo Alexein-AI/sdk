@@ -77,15 +77,16 @@ class _AgentMemory(AlexeinMemory):
 
 
 def _with(request: ModelRequest[Any], block: str) -> ModelRequest[Any]:
-    """`request` with `block` after its system prompt, or as one."""
+    """`request` with `block` after its system prompt (one more part, if it is in parts), or as
+    its system prompt."""
     given = request.system_message
-    if given is None:
+    if given is None or not given.text:
         return request.override(system_message=SystemMessage(block))
     content: Any = given.content
     if isinstance(content, str):
-        content = f"{content}\n\n{block}" if content else block
+        content = f"{content}\n\n{block}"
     else:
-        content = [*content, {"type": "text", "text": block}]
+        content = [*content, {"type": "text", "text": f"\n\n{block}"}]
     return request.override(system_message=given.model_copy(update={"content": content}))
 
 
