@@ -19,6 +19,16 @@
   model call, quoted and never in the messages; after the run it saves the user's message and the final answer;
   and it gives the model `memory_search`, `memory_open` and, with `write=True`, `memory_add`. The user comes from
   the run's `context`. Needs `langchain` 1.2.11 or later.
+- `alexein.agno` (`pip install "alexein[agno]"`, Agno 3): memory for Agno agents. `memory.recall` as a
+  pre-hook and `memory.instructions(...)` put what memory holds about the user's message into the run's system
+  message; `memory.remember` as a post-hook saves the user's message and the answer; `memory.tools()` is a
+  toolkit with `memory_search`, `memory_open` and, with `write=True`, `memory_add`. The app user is the run's
+  `user_id` or `AlexeinMemory(user_id=...)`, never the model's. `arecall` and `aremember` for `arun`.
+- `alexein.strands` (`pip install "alexein[strands]"`, strands-agents 1.62 or newer): memory for Strands
+  Agents. `Agent(hooks=[AlexeinHooks(user_id=...)], tools=memory.tools())`: before each invocation, what memory
+  holds about the user's message goes into the system prompt of its model calls, never into the conversation;
+  after it, the user's message and the answer are saved. The app user is set by code: the hooks, the
+  invocation's state or the agent's.
 
 ## 0.3.8 - 2026-12-07
 

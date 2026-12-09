@@ -29,6 +29,8 @@ openai-agents = ["openai-agents>=0.24"]
 crewai = ["crewai>=1.15,<1.16"]
 agent-framework = ["agent-framework-core>=1.15"]
 google-adk = ["google-adk>=1.26"]
+agno = ["agno>=3"]
+strands = ["strands-agents>=1.62"]
 
 [project.urls]
 Homepage = "https://alexein.ai"
@@ -55,6 +57,8 @@ agent-framework = ["agent-framework-core>=1.15"]
 # Google ADK installs beside either, but is tested in an environment of its own, as they are.
 google-adk = ["google-adk>=1.26"]
 langchain = ["langchain>=1.2.11", "langgraph>=1.2"]
+agno = ["agno>=3"]
+strands = ["strands-agents>=1.62"]
 
 [tool.uv]
 default-groups = ["dev", "crewai"]
