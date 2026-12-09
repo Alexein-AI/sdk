@@ -24,6 +24,7 @@ dependencies = ["httpx>=0.27,<1"]
 # imports one.
 [project.optional-dependencies]
 langgraph = ["langgraph>=1.2", "langchain>=1"]
+langchain = ["langchain>=1.2.11", "langgraph>=1.2"]
 openai-agents = ["openai-agents>=0.24"]
 crewai = ["crewai>=1.15,<1.16"]
 
@@ -46,6 +47,7 @@ dev = [
 ]
 crewai = ["crewai>=1.15,<1.16"]
 openai-agents = ["openai-agents>=0.24"]
+langchain = ["langchain>=1.2.11", "langgraph>=1.2"]
 
 [tool.uv]
 default-groups = ["dev", "crewai"]

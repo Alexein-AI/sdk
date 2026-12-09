@@ -146,6 +146,14 @@ class AlexeinMemory:
     down, where by default a turn goes on without it. A wrong key raises either way. `timeout`
     is the seconds each attempt of the client made on first use may take."""
 
+    # The User-Agent token of the client made on first use, and what to do when an AsyncMemory
+    # is run synchronously: `alexein.langchain` builds on this class and says its own.
+    _integration = "langgraph"
+    _async_hint = (
+        "this AlexeinMemory holds an AsyncMemory: add arecall and aremember as nodes and run "
+        "the graph with ainvoke, or give it a Memory"
+    )
+
     def __init__(
         self,
         client: Memory | AsyncMemory | None = None,
@@ -168,18 +176,15 @@ class AlexeinMemory:
         user_id = _user_id(context, config)  # first: a run with no user says so
         if self._sync is None:
             if self._async is not None:
-                raise TypeError(
-                    "this AlexeinMemory holds an AsyncMemory: add arecall and aremember as "
-                    "nodes and run the graph with ainvoke, or give it a Memory"
-                )
-            self._sync = shared.made("langgraph", self.strict, self.timeout)
+                raise TypeError(self._async_hint)
+            self._sync = shared.made(self._integration, self.strict, self.timeout)
         return self._sync.user(user_id)
 
     def auser(self, context: Any, config: RunnableConfig | None = None) -> AsyncUser:
         """`user`, for an `AsyncMemory`."""
         user_id = _user_id(context, config)
         if self._async is None:
-            self._async = shared.made_async("langgraph", self.strict, self.timeout)
+            self._async = shared.made_async(self._integration, self.strict, self.timeout)
         return self._async.user(user_id)
 
     # ------------------------------------------------------------------------ nodes --

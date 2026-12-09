@@ -290,6 +290,33 @@ id is the session. Tool calls and tool results are not saved. The nodes and tool
 `ainvoke`; with an `AsyncMemory`, add `memory.arecall` and `memory.aremember`. Module-level `recall`,
 `remember`, `memory_prompt` and `memory_tools` use one default memory. See `examples/langgraph_agent.py`.
 
+## LangChain agents
+
+```bash
+pip install "alexein[langchain]"
+```
+
+```python
+from langchain.agents import create_agent
+from alexein.langchain import AlexeinMiddleware, MemoryContext
+
+agent = create_agent(
+    model,
+    tools=[...],
+    middleware=[AlexeinMiddleware()],  # or AlexeinMiddleware(client, write=True, strict=False)
+    context_schema=MemoryContext,
+)
+agent.invoke(inputs, config={"configurable": {"thread_id": "t-1"}}, context={"user_id": "dana"})
+```
+
+`AlexeinMiddleware` is LangChain's own agent middleware. Once a run it searches memory with the user's latest
+message and adds what it finds to the system prompt of every model call in that run, quoted, never to the
+messages, so it is not saved in your history. After the run it saves the user's message and the final answer,
+under their message ids, in the thread's session. It also gives the model `memory_search` and `memory_open`
+(`write=True` adds `memory_add`; `tools=False`, none). The user id comes from the run's `context`, never from
+the model. List it after any middleware that sets the system prompt itself. With an `AsyncMemory`, run the agent
+with `ainvoke`. See `examples/langchain_agent.py`.
+
 ## OpenAI Agents SDK
 
 ```bash

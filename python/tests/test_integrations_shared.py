@@ -25,7 +25,12 @@ def test_importing_alexein_imports_no_framework():
 
 @pytest.mark.parametrize(
     ("module", "framework"),
-    [("langgraph", "langgraph"), ("openai_agents", "agents"), ("crewai", "crewai")],
+    [
+        ("langgraph", "langgraph"),
+        ("langchain", "langchain"),
+        ("openai_agents", "agents"),
+        ("crewai", "crewai"),
+    ],
 )
 def test_importing_an_integration_needs_no_key(module: str, framework: str):
     pytest.importorskip(framework)

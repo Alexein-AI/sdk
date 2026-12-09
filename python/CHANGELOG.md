@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `alexein.langchain` (`pip install "alexein[langchain]"`): `AlexeinMiddleware` for LangChain 1's
+  `create_agent`. Once a run it adds what memory holds for the user's latest message to the system prompt of each
+  model call, quoted and never in the messages; after the run it saves the user's message and the final answer;
+  and it gives the model `memory_search`, `memory_open` and, with `write=True`, `memory_add`. The user comes from
+  the run's `context`. Needs `langchain` 1.2.11 or later.
+
 ## 0.3.8 - 2026-12-07
 
 - Python 3.11 or newer. Python 3.10 reached its end of life in October 2026, and the fixed releases of

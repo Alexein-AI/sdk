@@ -18,6 +18,7 @@ own behaviour wins, then the docs, then this file - and this file is fixed.
 | ----------------- | ------------------------------------------------ | --------------------------------------------------------------------- |
 | Client            | `alexein` (`import alexein`)                     | `@alexein/sdk`                                                        |
 | LangGraph         | `alexein.langgraph`, extra `[langgraph]`         | `@alexein/sdk/langgraph` (peer deps)                                  |
+| LangChain agents  | `alexein.langchain`, extra `[langchain]`         | `@alexein/sdk/langchain` (`langchain` 1, optional peer)               |
 | OpenAI Agents SDK | `alexein.openai_agents`, extra `[openai-agents]` | `@alexein/sdk/openai-agents` (peer deps)                              |
 | CrewAI            | `alexein.crewai`, extra `[crewai]`               | -                                                                     |
 | Model clients     | `alexein.wrap` (no extra: duck-typed)            | `@alexein/sdk/wrap` (no dependency)                                   |
