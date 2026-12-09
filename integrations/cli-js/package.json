@@ -1,6 +1,6 @@
 {
   "name": "@alexein/cli",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "description": "Alexein memory from the command line: npx @alexein/cli connect adds Alexein AI to Claude Code, Cursor, VS Code, Copilot, Codex, Gemini CLI, OpenCode and OpenClaw; npx @alexein/cli init langgraph | langchain | openai-agents | mastra | ai-sdk writes a short memory.ts you own, on @alexein/sdk.",
   "license": "MIT",
   "author": "Alexein AI",
@@ -62,7 +62,7 @@
     "prepublishOnly": "node -e \"if (/^file:/.test(require('./package.json').dependencies['@alexein/sdk'])) { console.error('@alexein/sdk must come from npm: publish it first, then depend on it by version'); process.exit(1) }\" && npm run check && npm run build"
   },
   "dependencies": {
-    "@alexein/sdk": "file:../../typescript"
+    "@alexein/sdk": "^0.3.8"
   },
   "devDependencies": {
     "@langchain/core": "^1.3.0",
