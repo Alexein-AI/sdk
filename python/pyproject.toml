@@ -31,6 +31,8 @@ agent-framework = ["agent-framework-core>=1.15"]
 google-adk = ["google-adk>=1.26"]
 agno = ["agno>=3"]
 strands = ["strands-agents>=1.62"]
+pydantic-ai = ["pydantic-ai-slim>=2.77"]
+llama-index = ["llama-index-core>=0.14.12"]
 
 [project.urls]
 Homepage = "https://alexein.ai"
@@ -43,6 +45,8 @@ Changelog = "https://github.com/Alexein-AI/sdk/blob/main/python/CHANGELOG.md"
 # Agents SDK since 0.21 needs openai>=3, so the two are groups that never share an environment:
 # the tests run once with each (`crewai`, a default group, and `openai-agents`). The SDK's 0.24
 # for its scripted model, `agents.testing`.
+# Pydantic AI needs pydantic>=2.14 on Python 3.15 and CrewAI 1.15 pydantic<2.13, so the
+# `pydantic-ai` group never shares an environment with `crewai` either.
 # The model clients `alexein.wrap` wraps, to run it against the real ones: openai comes with both
 # framework groups.
 dev = [
@@ -59,6 +63,8 @@ google-adk = ["google-adk>=1.26"]
 langchain = ["langchain>=1.2.11", "langgraph>=1.2"]
 agno = ["agno>=3"]
 strands = ["strands-agents>=1.62"]
+pydantic-ai = ["pydantic-ai-slim>=2.77"]
+llama-index = ["llama-index-core>=0.14.12"]
 
 [tool.uv]
 default-groups = ["dev", "crewai"]
@@ -67,6 +73,10 @@ conflicts = [
     [{ extra = "crewai" }, { extra = "openai-agents" }],
     [{ extra = "crewai" }, { group = "openai-agents" }],
     [{ group = "crewai" }, { extra = "openai-agents" }],
+    [{ group = "crewai" }, { group = "pydantic-ai" }],
+    [{ extra = "crewai" }, { extra = "pydantic-ai" }],
+    [{ extra = "crewai" }, { group = "pydantic-ai" }],
+    [{ group = "crewai" }, { extra = "pydantic-ai" }],
 ]
 
 [build-system]

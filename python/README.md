@@ -10,6 +10,8 @@ Python 3.11 or newer. One dependency: `httpx`. The framework integrations are ex
 `alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`, `alexein[google-adk]`.
 `alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`, `alexein[agno]`,
 `alexein[strands]`.
+`alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`, `alexein[pydantic-ai]`,
+`alexein[llama-index]`.
 
 ## Quickstart
 
@@ -437,6 +439,47 @@ memory it is comes from the `user_id` your code runs the session with; the sessi
 `recall` searches once a turn and adds what it finds to the instructions; `remember` saves each user message and
 each agent's reply, only what it has not saved before. With several agents, give each that answers the two
 callbacks. `google-adk` 1.26 or newer.
+## Pydantic AI
+
+```bash
+pip install "alexein[pydantic-ai]"
+```
+
+```python
+from alexein.pydantic_ai import AlexeinMemory, MemoryDeps
+
+agent = Agent(model, deps_type=MemoryDeps, capabilities=[AlexeinMemory()])
+result = await agent.run("Where do I live?", deps=MemoryDeps(user_id="dana", session_id="conv-7"))
+```
+
+`AlexeinMemory` is a Pydantic AI capability (2.77 or newer). Before each run, what memory holds for the prompt goes
+to the model just before it, as data, and stays in the run's messages as a `MemoryPart`; after the run, the prompt
+and the final answer are saved under the agent's name. The model gets `memory_search` and `memory_open`, and
+`memory_add` with `AlexeinMemory(write=True)`; for the tools alone, `toolsets=[memory.toolset()]`. Any deps with a
+`user_id` will do; without a `session_id`, the run's `conversation_id` is the session. `run`, `run_sync`,
+`run_stream` and `iter` alike.
+
+## LlamaIndex
+
+```bash
+pip install "alexein[llama-index]"
+```
+
+```python
+from llama_index.core.memory import Memory
+from alexein.llama_index import AlexeinMemoryBlock
+
+block = AlexeinMemoryBlock(user_id="dana")
+memory = Memory.from_defaults(session_id="conv-7", memory_blocks=[block])
+agent = FunctionAgent(llm=llm, tools=block.tools())  # tools(write=True) adds memory_add
+await agent.run("Where do I live?", memory=memory)
+```
+
+`AlexeinMemoryBlock` is a LlamaIndex memory block (`llama-index-core` 0.14.12 or newer), so it works wherever a
+`Memory` does: agents, agent workflows, chat engines. Each time the memory is read for the model, what memory holds
+for the latest user message goes into the system message, and the conversation's messages not yet saved are saved:
+an agent's run when it ends, a chat engine's answer with the next message. Tool calls and their results are not
+saved. The block is made for one app user, and so are its tools; the memory's `session_id` is the session.
 
 In every integration, a memory outage answers the model "Memory is unavailable right now; carry on without it."
 and lets the run go on, unless `strict=True`. A wrong key raises either way. Each makes its own client on first

@@ -25,6 +25,8 @@ own behaviour wins, then the docs, then this file - and this file is fixed.
 | Google ADK        | `alexein.google_adk`, extra `[google-adk]`       | -                                                                     |
 | Agno              | `alexein.agno`, extra `[agno]`                   | -                                                                     |
 | Strands Agents    | `alexein.strands`, extra `[strands]`             | -                                                                     |
+| Pydantic AI       | `alexein.pydantic_ai`, extra `[pydantic-ai]`     | -                                                                     |
+| LlamaIndex        | `alexein.llama_index`, extra `[llama-index]`     | -                                                                     |
 | Model clients     | `alexein.wrap` (no extra: duck-typed)            | `@alexein/sdk/wrap` (no dependency)                                   |
 | AI SDK            | -                                                | `@alexein/sdk/ai-sdk` (`@ai-sdk/provider` 4 types, `ai` 7, optional peers) |
 | Mastra            | -                                                | `@alexein/sdk/mastra` (`@mastra/core` 1.11+, optional peer)           |

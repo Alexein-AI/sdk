@@ -29,6 +29,14 @@
   holds about the user's message goes into the system prompt of its model calls, never into the conversation;
   after it, the user's message and the answer are saved. The app user is set by code: the hooks, the
   invocation's state or the agent's.
+- `alexein.pydantic_ai` (`pip install "alexein[pydantic-ai]"`, Pydantic AI 2.77 or newer): memory for a Pydantic AI
+  agent as one capability, `Agent(model, capabilities=[AlexeinMemory()])`. Before a run, what memory holds for the
+  prompt goes to the model just before it, as data; after it, the prompt and the final answer are saved; the model
+  gets `memory_search`, `memory_open` and, with `write=True`, `memory_add`. The user comes from the run's `deps`.
+- `alexein.llama_index` (`pip install "alexein[llama-index]"`, `llama-index-core` 0.14.12 or newer):
+  `AlexeinMemoryBlock(user_id=...)`, a memory block for LlamaIndex's `Memory`, so any agent or chat engine
+  recalls what memory holds for the latest user message and saves the conversation's messages; `block.tools()`
+  gives an agent `memory_search`, `memory_open` and, with `write=True`, `memory_add` for that user.
 
 ## 0.3.8 - 2026-12-07
 
