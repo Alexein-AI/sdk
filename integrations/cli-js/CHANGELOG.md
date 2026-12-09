@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-12-09
 
 - `init langchain`, `init mastra` and `init ai-sdk`: memory for LangChain's `createAgent`, a Mastra
   agent and the AI SDK's `generateText` and `streamText`, as a short `memory.ts` on
