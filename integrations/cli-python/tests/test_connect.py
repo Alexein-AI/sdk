@@ -389,15 +389,29 @@ def test_asks_before_taking_anything_out(tmp_path: Path) -> None:
 
 def test_lists_the_tools_as_json_and_runs_nothing(tmp_path: Path) -> None:
     computer = Computer(tmp_path, ["claude"], {"claude mcp": "alexein:"})
-    code, said = run(computer, listing=True, as_json=True, only=["claude-code", "gemini"])
+    code, said = run(computer, listing=True, as_json=True, only=["claude-code", "gemini-cli"])
     assert code == 0
     assert computer.ran == []
     assert json.loads(said) == {
         "tools": [
             {"id": "claude-code", "name": "Claude Code", "found": True, "added": True},
-            {"id": "gemini", "name": "Gemini CLI", "found": False, "added": None},
+            {"id": "gemini-cli", "name": "Gemini CLI", "found": False, "added": None},
         ]
     }
+
+
+def test_takes_gemini_as_gemini_clis_older_id(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, ["claude", "gemini"])
+    run(computer, only=["gemini"])
+    assert computer.ran == [f"gemini mcp add --transport http --scope user {NAME} {URL}"]
+    _, listed = run(computer, listing=True, as_json=True, only=["gemini"])
+    assert [t["id"] for t in json.loads(listed)["tools"]] == ["gemini-cli"]
+
+
+def test_says_where_cursor_now_grok_builds_desktop_app_signs_in(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, []).file(".cursor/mcp.json", "{}")
+    _, said = run(computer, ["y"])
+    assert re.search(r"Cursor\s+open Customize in the sidebar and sign in to alexein there", said)
 
 
 def test_finds_nothing_on_a_bare_computer_and_points_at_the_chat_apps(tmp_path: Path) -> None:
@@ -469,3 +483,235 @@ def test_keeps_the_first_copy_of_a_settings_file(tmp_path: Path) -> None:
     first = computer.text(".cursor/mcp.json.bak")
     run(computer, force=True)
     assert computer.text(".cursor/mcp.json.bak") == first
+
+
+# ----------------------------------------------------------------- the agents added in 0.8 --
+
+KEY = "tm_secret"
+KEYED = "--header Authorization: Bearer tm_secret --header X-Alexein-User: me"
+HEADERS = {"Authorization": "Bearer tm_secret", "X-Alexein-User": "me"}
+
+
+def _sub(tmp_path: Path, name: str) -> Path:
+    (tmp_path / name).mkdir()
+    return tmp_path / name
+
+
+def test_adds_grok_cline_droid_and_qwen_with_their_own_commands(tmp_path: Path) -> None:
+    computer = Computer(_sub(tmp_path, "a"), ["grok", "cline", "droid", "qwen"])
+    code, said = run(computer, ["y", "n"])
+    assert code == 0
+    assert computer.ran == [
+        f"grok mcp add --transport http {NAME} {URL}",
+        f"cline mcp add {NAME} {URL} --transport http --yes",
+        f"droid mcp add {NAME} {URL} --type http",
+        f"qwen mcp add --scope user --transport http {NAME} {URL}",
+    ]
+    assert re.search(r"Grok Build\s+start grok: the sign-in opens in your browser", said)
+    assert re.search(r"Cline\s+run cline mcp, choose alexein and Authorize OAuth", said)
+    assert re.search(r"Factory Droid\s+run droid mcp auth", said)
+    assert re.search(r"Qwen Code\s+open /mcp in Qwen Code and sign in to alexein", said)
+
+    signing = Computer(_sub(tmp_path, "b"), ["droid"])
+    run(signing, ["y", "y"])
+    assert signing.attached == ["droid mcp auth"]
+
+
+def test_sends_the_key_in_headers_to_the_agents_whose_commands_take_them(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, ["grok", "cline", "droid", "qwen"])
+    _, said = run(computer, key=KEY)
+    assert computer.ran == [
+        f"grok mcp add --transport http {NAME} {URL} {KEYED}",
+        f"cline mcp add {NAME} {URL} --transport http {KEYED} --yes",
+        f"droid mcp add {NAME} {URL} --type http {KEYED} --no-oauth",
+        f"qwen mcp add --scope user --transport http {NAME} {URL} {KEYED}",
+    ]
+    assert KEY not in said
+
+
+def test_takes_them_out_with_their_commands_and_qwens_from_its_settings(tmp_path: Path) -> None:
+    computer = (
+        Computer(
+            tmp_path,
+            ["grok", "cline", "droid", "qwen"],
+            {"grok mcp": "alexein  http", "droid mcp": "alexein  connected"},
+        )
+        .file(
+            ".cline/data/settings/cline_mcp_settings.json",
+            json.dumps({"mcpServers": {NAME: {"type": "streamableHttp", "url": URL}}}),
+        )
+        .file(
+            ".qwen/settings.json",
+            json.dumps({"mcpServers": {NAME: {"httpUrl": URL}, "other": {"httpUrl": "x"}}}),
+        )
+    )
+    code, said = run(computer, remove=True)
+    assert code == 0
+    assert computer.ran == [
+        f"grok mcp remove {NAME}",
+        f"cline mcp remove {NAME}",
+        f"droid mcp remove {NAME}",
+    ]
+    assert computer.json(".qwen/settings.json") == {"mcpServers": {"other": {"httpUrl": "x"}}}
+    assert "removed  Qwen Code (~/.qwen/settings.json)" in said
+
+
+def test_adds_kiro_with_its_cli_and_with_a_key_or_the_ide_in_its_file(tmp_path: Path) -> None:
+    computer = Computer(_sub(tmp_path, "a"), ["kiro-cli"])
+    run(computer)
+    assert computer.ran == [f"kiro-cli mcp add --name {NAME} --url {URL} --scope global"]
+
+    keyed = Computer(_sub(tmp_path, "b"), ["kiro-cli"])
+    run(keyed, key=KEY)
+    assert keyed.ran == []
+    assert keyed.json(".kiro/settings/mcp.json") == {
+        "mcpServers": {NAME: {"url": URL, "headers": HEADERS}}
+    }
+
+    ide = Computer(_sub(tmp_path, "c"), []).file(
+        ".kiro/settings/mcp.json", json.dumps({"mcpServers": {"other": {"url": "x"}}})
+    )
+    _, said = run(ide, ["y"])
+    assert ide.json(".kiro/settings/mcp.json")["mcpServers"] == {
+        "other": {"url": "x"},
+        NAME: {"url": URL},
+    }
+    assert (ide.home / ".kiro/settings/mcp.json.bak").exists()
+    assert "added    Kiro (~/.kiro/settings/mcp.json)" in said
+
+
+def test_takes_kiros_server_out_with_its_cli_where_listed_else_from_its_file(
+    tmp_path: Path,
+) -> None:
+    cli = Computer(_sub(tmp_path, "a"), ["kiro-cli"], {"kiro-cli mcp": "alexein (global)"})
+    run(cli, remove=True)
+    assert cli.ran == [f"kiro-cli mcp remove --name {NAME} --scope global"]
+
+    ide = Computer(_sub(tmp_path, "b"), []).file(
+        ".kiro/settings/mcp.json", json.dumps({"mcpServers": {NAME: {"url": URL}}})
+    )
+    run(ide, remove=True)
+    assert ide.json(".kiro/settings/mcp.json") == {"mcpServers": {}}
+
+
+def test_writes_zeds_entry_keeping_its_comments_and_takes_it_out_again(tmp_path: Path) -> None:
+    theirs = (
+        "// Zed settings\n//\n// For information on how to configure Zed, see the docs.\n{\n"
+        '  "theme": "One Dark", // mine\n  "context_servers": {\n'
+        '    "other": { "url": "https://x.test/mcp" },\n  },\n}\n'
+    )
+    computer = Computer(tmp_path, []).file(".config/zed/settings.json", theirs)
+    code, said = run(computer)
+    assert code == 0
+    written = computer.text(".config/zed/settings.json")
+    assert "// For information on how to configure Zed, see the docs." in written
+    assert '"theme": "One Dark", // mine' in written
+    assert f'"{NAME}": {{\n      "url": "{URL}"\n    }},' in written
+    assert computer.text(".config/zed/settings.json.bak") == theirs
+    assert "added    Zed (~/.config/zed/settings.json)" in said
+
+    _, again = run(computer)
+    assert re.search(r"has\s+Zed", again)
+    run(computer, remove=True)
+    assert computer.text(".config/zed/settings.json") == theirs
+
+
+def test_refuses_a_zed_settings_file_it_cannot_read(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, ["zed"]).file(".config/zed/settings.json", '{ "theme": ')
+    code, said = run(computer)
+    assert code == 1
+    assert computer.text(".config/zed/settings.json") == '{ "theme": '
+    assert "change it by hand" in said
+
+
+def test_gives_muse_code_its_server_with_the_schema_version_it_needs(tmp_path: Path) -> None:
+    computer = Computer(_sub(tmp_path, "a"), ["muse"])
+    code, said = run(computer, ["y", "y"])
+    assert code == 0
+    assert computer.json(".config/muse/settings.json") == {
+        "schema_version": 1,
+        "mcp_servers": {NAME: {"transport": "streamable_http", "url": URL}},
+    }
+    assert computer.attached == [f"muse mcp login {NAME}"]
+    assert "added    Muse Code (~/.config/muse/settings.json)" in said
+
+    theirs = Computer(_sub(tmp_path, "b"), []).file(
+        ".config/muse/settings.json",
+        json.dumps(
+            {"schema_version": 1, "model": "x", "mcp_servers": {"other": {"transport": "stdio"}}}
+        ),
+    )
+    run(theirs, key=KEY)
+    assert theirs.json(".config/muse/settings.json") == {
+        "schema_version": 1,
+        "model": "x",
+        "mcp_servers": {
+            "other": {"transport": "stdio"},
+            NAME: {"transport": "streamable_http", "url": URL, "headers": HEADERS},
+        },
+    }
+    run(theirs, remove=True)
+    assert theirs.json(".config/muse/settings.json")["mcp_servers"] == {
+        "other": {"transport": "stdio"}
+    }
+
+
+def test_writes_amps_kilos_and_junies_settings(tmp_path: Path) -> None:
+    computer = Computer(_sub(tmp_path, "a"), ["amp", "kilo", "junie"]).file(
+        ".config/kilo/kilo.jsonc", '{\n  // mine\n  "model": "x",\n}\n'
+    )
+    code, _ = run(computer)
+    assert code == 0
+    assert computer.json(".config/amp/settings.json") == {"amp.mcpServers": {NAME: {"url": URL}}}
+    kilo = computer.text(".config/kilo/kilo.jsonc")
+    assert "// mine" in kilo and '"type": "remote"' in kilo
+    assert computer.json(".junie/mcp/mcp.json") == {"mcpServers": {NAME: {"url": URL}}}
+
+    keyed = Computer(_sub(tmp_path, "b"), ["amp", "kilo", "junie"])
+    run(keyed, key=KEY)
+    assert keyed.json(".config/amp/settings.json")["amp.mcpServers"][NAME]["headers"] == HEADERS
+    assert keyed.json(".config/kilo/kilo.jsonc")["mcp"][NAME] == {
+        "type": "remote",
+        "url": URL,
+        "headers": HEADERS,
+        "enabled": True,
+    }
+    assert keyed.json(".junie/mcp/mcp.json")["mcpServers"][NAME]["headers"] == HEADERS
+
+    run(keyed, remove=True)
+    assert keyed.json(".config/amp/settings.json") == {"amp.mcpServers": {}}
+    assert keyed.json(".config/kilo/kilo.jsonc") == {"mcp": {}}
+    assert keyed.json(".junie/mcp/mcp.json") == {"mcpServers": {}}
+
+
+def test_finds_the_agents_without_a_command_by_their_settings_folders(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, [])
+    for path in (
+        ".config/zed/settings.json",
+        ".config/muse/x",
+        ".config/amp/x",
+        ".config/kilo/kilo.json",
+        ".junie/x",
+        ".kiro/x",
+    ):
+        computer.file(path, "{}")
+    _, said = run(computer, listing=True)
+    for name in ("Zed", "Muse Code", "Amp", "Kilo Code", "Junie", "Kiro"):
+        assert re.search(rf"found\s+{name}", said)
+
+
+def test_says_what_each_new_agent_would_get_with_dry_run(tmp_path: Path) -> None:
+    commands = ["grok", "kiro-cli", "zed", "muse", "amp", "droid", "kilo", "junie", "qwen", "cline"]
+    computer = Computer(tmp_path, commands)
+    _, said = run(computer, dry_run=True)
+    assert computer.ran == []
+    assert not (computer.home / ".config").exists()
+    assert f"would    add Grok Build, with grok mcp add --transport http {NAME} {URL}" in said
+    assert (
+        f"would    add Kiro, with kiro-cli mcp add --name {NAME} --url {URL} --scope global" in said
+    )
+    assert "would    add Zed, with an alexein entry in ~/.config/zed/settings.json" in said
+    assert "would    add Muse Code, with an alexein entry in ~/.config/muse/settings.json" in said
+    assert "would    add Amp, with an alexein entry in ~/.config/amp/settings.json" in said
+    assert "would    add Kilo Code, with an alexein entry in ~/.config/kilo/kilo.jsonc" in said
+    assert "would    add Junie, with an alexein entry in ~/.junie/mcp/mcp.json" in said

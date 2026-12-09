@@ -1,5 +1,34 @@
 # Changelog
 
+## Unreleased
+
+- `connect` adds Alexein to ten more agents, each signed in through its own browser sign-in, or
+  with `--key` sent as a header:
+  - Grok Build's terminal app (`grok`): `grok mcp add --transport http alexein <url>`.
+  - Kiro: `kiro-cli mcp add --name alexein --url <url> --scope global`; with `--key`, or with the
+    Kiro IDE alone, the entry goes in `~/.kiro/settings/mcp.json`.
+  - Zed: the entry in `context_servers` of `~/.config/zed/settings.json`.
+  - Cline: `cline mcp add alexein <url> --transport http --yes`.
+  - Muse Code: the entry in `mcp_servers` of `~/.config/muse/settings.json` (`streamable_http`, with
+    `"schema_version": 1` when the file has none), Codex's memory skill in
+    `~/.agents/skills/alexein-memory/`, and the sign-in with `muse mcp login alexein`.
+  - Amp: the entry in `amp.mcpServers` of `~/.config/amp/settings.json`.
+  - Factory Droid: `droid mcp add alexein <url> --type http`, signed in with `droid mcp auth`.
+  - Kilo Code: the entry in `mcp` of `~/.config/kilo/kilo.jsonc` (or `kilo.json`, where that is the
+    one there).
+  - Junie: the entry in `~/.junie/mcp/mcp.json`.
+  - Qwen Code: `qwen mcp add --scope user --transport http alexein <url>`.
+
+  `--remove` takes each out again: by the agent's own command where it has one, else by taking the
+  `alexein` entry out of the file. Settings files that hold comments (Zed's, Kilo's) are edited in
+  their text: the comments and layout stay, and an edit that would change anything but Alexein's
+  entry is refused.
+
+- Gemini CLI's id is `gemini-cli`; `gemini` still works.
+- Cursor's sign-in line points at Customize in the sidebar, where Grok Build's desktop app (as
+  Cursor now is) manages its servers.
+- `--dry-run` names the settings file it would edit.
+
 ## 0.7.0 - 2026-12-09
 
 - `init langchain`, `init mastra` and `init ai-sdk`: memory for LangChain's `createAgent`, a Mastra

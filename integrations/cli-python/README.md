@@ -240,33 +240,41 @@ uvx alexein-cli connect
 ```
 
 It finds Claude Code, Cursor, VS Code, GitHub Copilot CLI, Codex, Gemini CLI, Antigravity, Devin
-Desktop, OpenCode and OpenClaw on this computer, says which have Alexein already, and asks before adding it to the rest.
-Each tool is told through its own command where it has one (`claude mcp add`, `code --add-mcp`,
-`codex mcp add`, `opencode mcp add --global`, `openclaw mcp set`, ...), so it writes its own settings. Cursor's `~/.cursor/mcp.json`, and Devin
-Desktop's file when its CLI is not installed, get the `alexein` entry alone, everything else kept,
-and a copy of the file beside it (`.bak`). Claude Code, Copilot CLI and Antigravity get Alexein AI's
+Desktop, OpenCode, OpenClaw, Grok Build, Kiro, Zed, Cline, Muse Code, Amp, Factory Droid, Kilo Code,
+Junie and Qwen Code on this computer, says which have Alexein already, and asks before adding it to
+the rest. Each tool is told through its own command where it has one (`claude mcp add`, `code
+--add-mcp`, `codex mcp add`, `opencode mcp add --global`, `openclaw mcp set`, `grok mcp add`,
+`kiro-cli mcp add`, `cline mcp add`, `droid mcp add`, `qwen mcp add`, ...), so it writes its own
+settings. The others get the `alexein` entry alone in their settings file, everything else kept,
+and a copy of the file beside it (`.bak`): Cursor's `~/.cursor/mcp.json`, Zed's
+`~/.config/zed/settings.json`, Muse Code's `~/.config/muse/settings.json`, Amp's
+`~/.config/amp/settings.json`, Kilo Code's `~/.config/kilo/kilo.jsonc`, Junie's
+`~/.junie/mcp/mcp.json`, and Devin Desktop's and Kiro's (`~/.kiro/settings/mcp.json`) when their CLI
+is not installed. A settings file with comments keeps them: only the `alexein` entry changes. Claude Code, Copilot CLI and Antigravity get Alexein AI's
 plugin, which adds the same server and tells the agent when to search and save; the Claude Code and
-Copilot CLI plugins sign themselves in, once, the next time the tool starts. Codex gets the server
-alone here: `npx @alexein/cli connect` also gives it Alexein's hooks, which need Node.js.
+Copilot CLI plugins sign themselves in, once, the next time the tool starts. Codex and Muse Code get
+the server alone here: `npx @alexein/cli connect` also gives Codex Alexein's hooks, which need
+Node.js, and both the memory skill.
 
 Then you sign in to Alexein from each tool, and keep **Read and save** so it can save: `connect`
 says where, and starts the sign-in itself where a tool can from the terminal (Codex, Claude Code
-without the plugin, OpenCode, OpenClaw).
+without the plugin, OpenCode, OpenClaw, Muse Code, Factory Droid).
 No key is written anywhere. claude.ai, Claude Desktop and ChatGPT are added from the app: see the
 [docs](https://docs.alexein.ai/mcp).
 
 `connect --remove` takes out what `connect` added, through each tool's own command and at the scope
 it was added at (`claude plugin uninstall`, `claude mcp remove --scope user`, `copilot plugin
 uninstall`, `codex mcp remove`, `gemini mcp remove --scope user`, `agy plugin uninstall`, `devin mcp
-remove -s user`, `openclaw mcp unset`), and by taking the `alexein` entry out of Cursor's, VS Code's and
-OpenCode's files (OpenCode has no command for it; a `.jsonc` file is left, with a line saying so), with a `.bak`
-copy kept. It leaves a server named anything but `alexein`, and a server added to Antigravity without
+remove -s user`, `openclaw mcp unset`, `grok mcp remove`, `kiro-cli mcp remove --scope global`,
+`cline mcp remove`, `droid mcp remove`), and by taking the `alexein` entry out of the files it
+edited and out of VS Code's, Qwen Code's and OpenCode's (OpenCode has no command for it; a `.jsonc`
+file is left, with a line saying so), with a `.bak` copy kept. It leaves a server named anything but `alexein`, and a server added to Antigravity without
 its plugin, and says to take those out in the tool's own settings. Your memory is untouched, and so
 is each tool's sign-in: disconnect a tool in My memory to end that too.
 
 | Flag             | What it does                                                                                        |
 | ---------------- | --------------------------------------------------------------------------------------------------- |
-| `--only <tools>` | just these: `claude-code`, `cursor`, `vscode`, `copilot`, `codex`, `gemini`, `antigravity`, `devin`, `opencode`, `openclaw` |
+| `--only <tools>` | just these: `claude-code`, `cursor`, `vscode`, `copilot`, `codex`, `gemini-cli`, `antigravity`, `devin`, `opencode`, `openclaw`, `grok`, `kiro`, `zed`, `cline`, `muse`, `amp`, `droid`, `kilo`, `junie`, `qwen` |
 | `--no-plugin`    | the server alone, not the plugin                                                                    |
 | `--list`         | which tools are here and which have Alexein; change nothing                                         |
 | `--json`         | with `--list`: the same as JSON, `{"tools": [{"id", "name", "found", "added"}]}`                    |
