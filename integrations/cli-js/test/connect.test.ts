@@ -44,20 +44,23 @@ class Computer implements Host {
 
   run(command: string, args: string[]) {
     const line = [command, ...args].join(" ");
-    const reading = ["list", "get"].includes(args[1] ?? "") || args[0] === "--version";
+    const reading = ["list", "get", "inspect"].includes(args[1] ?? "") || args[0] === "--version";
     if (!reading) this.ran.push(line);
     if (reading) {
       const out = this.listed[`${command} ${args[0]}`] ?? "";
-      return { code: args[1] === "get" && !out ? 1 : 0, out };
+      return { code: ["get", "inspect"].includes(args[1] ?? "") && !out ? 1 : 0, out };
     }
-    return this.failing.has(command)
+    // A command fails by its name, or by the start of its line: `opencode plugin`.
+    const fails = [...this.failing].some((f) => f === command || line.startsWith(`${f} `));
+    return fails
       ? { code: 1, out: "something went wrong\nError: not signed in" }
       : { code: 0, out: "" };
   }
 
   attach(command: string, args: string[]): number {
-    this.attached.push([command, ...args].join(" "));
-    return 0;
+    const line = [command, ...args].join(" ");
+    this.attached.push(line);
+    return [...this.failing].some((f) => line.startsWith(`${f} `)) ? 1 : 0;
   }
 
   file(path: string, text: string): this {
@@ -503,7 +506,7 @@ describe("connect", () => {
 
   it("adds OpenCode and OpenClaw with their own commands, and signs in from the terminal", async () => {
     const computer = new Computer(["opencode", "openclaw"]);
-    const { code } = await run(computer, {}, ["y", "y", "y"]);
+    const { code } = await run(computer, { plugins: false }, ["y", "y", "y"]);
     expect(code).toBe(0);
     expect(computer.ran).toEqual([
       `opencode mcp add --global --url ${URL} ${NAME}`,
@@ -522,7 +525,7 @@ describe("connect", () => {
 
   it("asks for OpenCode 2, whose mcp add takes its flags, and goes on with the rest", async () => {
     const computer = new Computer(["opencode", "openclaw"], { "opencode --version": "1.14.2" });
-    const { code, said } = await run(computer);
+    const { code, said } = await run(computer, { plugins: false });
     expect(code).toBe(1);
     expect(said).toContain("skipped  OpenCode: needs OpenCode 2 or newer");
     expect(computer.ran).toEqual([
@@ -565,6 +568,107 @@ describe("connect", () => {
     );
     const left = await run(jsonc, { remove: true });
     expect(left.said).toContain("skipped  OpenCode: take Alexein out in its own settings");
+  });
+
+  it("installs Alexein's plugins for OpenCode and OpenClaw, which sign themselves in", async () => {
+    const computer = new Computer(["opencode", "openclaw"]);
+    const { code, said } = await run(computer);
+    expect(code).toBe(0);
+    expect(computer.ran).toEqual([
+      "opencode plugin add @alexein/opencode",
+      "openclaw plugins install npm:@alexein/openclaw",
+    ]);
+    expect(said).toContain("added    OpenCode (the Alexein AI plugin)");
+    expect(said).toMatch(
+      /OpenCode\s+start OpenCode and allow the sign-in in your browser \(or run \/alexein-sign-in\)/,
+    );
+    expect(said).toMatch(/OpenClaw\s+send \/alexein sign-in to your agent/);
+
+    // At a terminal, OpenClaw's install runs there, for the person to review what it asks for;
+    // neither offers a sign-in of its own.
+    const asked = new Computer(["openclaw"]);
+    await run(asked, {}, ["y"]);
+    expect(asked.attached).toEqual(["openclaw plugins install npm:@alexein/openclaw"]);
+    expect(asked.ran).toEqual([]);
+  });
+
+  it("takes out the server an earlier connect added before installing the plugin", async () => {
+    const other = { type: "remote", url: "https://x.test/mcp" };
+    const computer = new Computer(["opencode", "openclaw"], {
+      "opencode mcp": "alexein  connected",
+      "openclaw mcp": "alexein",
+    }).file(
+      ".config/opencode/opencode.json",
+      JSON.stringify({ mcp: { servers: { [NAME]: { type: "remote", url: URL }, other } } }),
+    );
+    const { said } = await run(computer, { force: true });
+    expect(computer.json(".config/opencode/opencode.json")).toEqual({
+      mcp: { servers: { other } },
+    });
+    expect(computer.ran).toEqual([
+      "opencode plugin add @alexein/opencode",
+      `openclaw mcp unset ${NAME}`,
+      "openclaw plugins install npm:@alexein/openclaw",
+    ]);
+    expect(said).toContain("added    OpenClaw (the Alexein AI plugin)");
+
+    // Where the plugin is in already, there is no server of connect's to take out.
+    const again = new Computer(["openclaw"], {
+      "openclaw plugins": "alexein  loaded",
+      "openclaw mcp": "alexein (plugin)",
+    });
+    await run(again, { force: true });
+    expect(again.ran).toEqual(["openclaw plugins install npm:@alexein/openclaw"]);
+  });
+
+  it("adds the server alone where a plugin does not install, and says why", async () => {
+    const computer = new Computer(["opencode", "openclaw"]);
+    computer.failing.add("opencode plugin").add("openclaw plugins");
+    const { code, said } = await run(computer, {}, ["y", "n", "n"]);
+    expect(code).toBe(0);
+    expect(computer.ran).toEqual([
+      "opencode plugin add @alexein/opencode",
+      `opencode mcp add --global --url ${URL} ${NAME}`,
+      `openclaw mcp set ${NAME} {"url":"${URL}","transport":"streamable-http","auth":"oauth"}`,
+    ]);
+    expect(computer.attached).toContain("openclaw plugins install npm:@alexein/openclaw");
+    expect(said).toContain(
+      "added    OpenCode (opencode mcp add: the plugin did not install (Error: not signed in))",
+    );
+    expect(said).toMatch(/OpenCode\s+run opencode mcp auth alexein/);
+    expect(said).toContain("Sign in to OpenCode now?");
+    // OpenClaw's install ran in the terminal, so all there is to say is that it failed.
+    expect(said).toContain("openclaw plugins failed");
+    expect(said).toMatch(/OpenClaw\s+run openclaw mcp login alexein/);
+  });
+
+  it("takes the plugins out of OpenCode and OpenClaw with their own commands", async () => {
+    const computer = new Computer(["opencode", "openclaw"], {
+      "opencode plugin": "alexein  npm",
+      "openclaw plugins": "alexein  loaded",
+    });
+    const { code } = await run(computer, { remove: true });
+    expect(code).toBe(0);
+    expect(computer.ran).toEqual([
+      "opencode plugin remove @alexein/opencode",
+      `openclaw plugins uninstall ${NAME}`,
+    ]);
+  });
+
+  it("says what OpenCode and OpenClaw would get with --dry-run, and the fallback", async () => {
+    const computer = new Computer(["opencode", "openclaw"]).file(
+      ".config/opencode/opencode.json",
+      JSON.stringify({ mcp: { [NAME]: { type: "remote", url: URL } } }),
+    );
+    const { said } = await run(computer, { dryRun: true });
+    expect(computer.ran).toEqual([]);
+    expect(computer.json(".config/opencode/opencode.json").mcp[NAME]).toBeDefined();
+    expect(said).toContain(
+      `would    add OpenCode, with the alexein server connect added before taken out of its settings, then opencode plugin add @alexein/opencode; if that fails, opencode mcp add --global --url ${URL} ${NAME}`,
+    );
+    expect(said).toContain(
+      "would    add OpenClaw, with openclaw plugins install npm:@alexein/openclaw; if that fails, openclaw mcp set",
+    );
   });
 
   it("finds nothing on a bare computer and points at the chat apps", async () => {

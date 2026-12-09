@@ -38,18 +38,26 @@ class Computer:
         return command in self.commands
 
     def run(self, command: str, args: Sequence[str]) -> Ran:
-        reading = (len(args) > 1 and args[1] in ("list", "get")) or args[:1] == ["--version"]
+        reading = (len(args) > 1 and args[1] in ("list", "get", "inspect")) or args[:1] == [
+            "--version"
+        ]
         if reading:
             out = self.listed.get(f"{command} {args[0]}", "")
-            return Ran(1 if args[1:2] == ["get"] and not out else 0, out)
-        self.ran.append(" ".join([command, *args]))
-        if command in self.failing:
+            return Ran(1 if args[1:2] in (["get"], ["inspect"]) and not out else 0, out)
+        line = " ".join([command, *args])
+        self.ran.append(line)
+        if self.fails(line):
             return Ran(1, "something went wrong\nError: not signed in")
         return Ran(0, "")
 
+    def fails(self, line: str) -> bool:
+        """A command fails by its name, or by the start of its line: `opencode plugin`."""
+        return any(line == f or line.startswith(f"{f} ") for f in self.failing)
+
     def attach(self, command: str, args: Sequence[str]) -> int:
-        self.attached.append(" ".join([command, *args]))
-        return 0
+        line = " ".join([command, *args])
+        self.attached.append(line)
+        return 1 if any(line.startswith(f"{f} ") for f in self.failing) else 0
 
     def file(self, path: str, text: str) -> Computer:
         (self.home / path).parent.mkdir(parents=True, exist_ok=True)
@@ -230,7 +238,7 @@ def test_leaves_the_plugins_sign_in_to_the_plugin_and_signs_in_a_bare_server(
 def test_adds_opencode_and_openclaw_with_their_own_commands(tmp_path: Path) -> None:
     (tmp_path / "a").mkdir()
     computer = Computer(tmp_path / "a", ["opencode", "openclaw"])
-    code, _ = run(computer, ["y", "y", "y"])
+    code, _ = run(computer, ["y", "y", "y"], plugins=False)
     assert code == 0
     assert computer.ran == [
         f"opencode mcp add --global --url {URL} {NAME}",
@@ -468,7 +476,7 @@ def test_json_is_for_doctor_and_connect_list() -> None:
 
 def test_asks_for_opencode_2_and_goes_on_with_the_rest(tmp_path: Path) -> None:
     computer = Computer(tmp_path, ["opencode", "openclaw"], {"opencode --version": "1.14.2"})
-    code, said = run(computer)
+    code, said = run(computer, plugins=False)
     assert code == 1
     assert "OpenCode: needs OpenCode 2 or newer" in said
     assert computer.ran == [
@@ -711,7 +719,185 @@ def test_says_what_each_new_agent_would_get_with_dry_run(tmp_path: Path) -> None
         f"would    add Kiro, with kiro-cli mcp add --name {NAME} --url {URL} --scope global" in said
     )
     assert "would    add Zed, with an alexein entry in ~/.config/zed/settings.json" in said
-    assert "would    add Muse Code, with an alexein entry in ~/.config/muse/settings.json" in said
+    assert (
+        "would    add Muse Code, with Alexein's memory skill in ~/.agents/skills, then an alexein "
+        "entry in ~/.config/muse/settings.json" in said
+    )
     assert "would    add Amp, with an alexein entry in ~/.config/amp/settings.json" in said
     assert "would    add Kilo Code, with an alexein entry in ~/.config/kilo/kilo.jsonc" in said
     assert "would    add Junie, with an alexein entry in ~/.junie/mcp/mcp.json" in said
+
+
+# --------------------------------------------------- OpenCode's and OpenClaw's plugins (0.8) --
+
+
+def test_installs_the_opencode_and_openclaw_plugins_which_sign_themselves_in(
+    tmp_path: Path,
+) -> None:
+    computer = Computer(_sub(tmp_path, "a"), ["opencode", "openclaw"])
+    code, said = run(computer)
+    assert code == 0
+    assert computer.ran == [
+        "opencode plugin add @alexein/opencode",
+        "openclaw plugins install npm:@alexein/openclaw",
+    ]
+    assert "added    OpenCode (the Alexein AI plugin)" in said
+    assert re.search(
+        r"OpenCode\s+start OpenCode and allow the sign-in in your browser "
+        r"\(or run /alexein-sign-in\)",
+        said,
+    )
+    assert re.search(r"OpenClaw\s+send /alexein sign-in to your agent", said)
+
+    # At a terminal, OpenClaw's install runs there, for the person to review what it asks for.
+    asked = Computer(_sub(tmp_path, "b"), ["openclaw"])
+    run(asked, ["y"])
+    assert asked.attached == ["openclaw plugins install npm:@alexein/openclaw"]
+    assert asked.ran == []
+
+
+def test_takes_out_the_server_an_earlier_connect_added_before_the_plugin(tmp_path: Path) -> None:
+    other = {"type": "remote", "url": "https://x.test/mcp"}
+    computer = Computer(
+        _sub(tmp_path, "a"),
+        ["opencode", "openclaw"],
+        {"opencode mcp": "alexein  connected", "openclaw mcp": "alexein"},
+    ).file(
+        ".config/opencode/opencode.json",
+        json.dumps({"mcp": {"servers": {NAME: {"type": "remote", "url": URL}, "other": other}}}),
+    )
+    _, said = run(computer, force=True)
+    assert computer.json(".config/opencode/opencode.json") == {"mcp": {"servers": {"other": other}}}
+    assert computer.ran == [
+        "opencode plugin add @alexein/opencode",
+        f"openclaw mcp unset {NAME}",
+        "openclaw plugins install npm:@alexein/openclaw",
+    ]
+    assert "added    OpenClaw (the Alexein AI plugin)" in said
+
+    again = Computer(
+        _sub(tmp_path, "b"),
+        ["openclaw"],
+        {"openclaw plugins": "alexein  loaded", "openclaw mcp": "alexein (plugin)"},
+    )
+    run(again, force=True)
+    assert again.ran == ["openclaw plugins install npm:@alexein/openclaw"]
+
+
+def test_adds_the_server_alone_where_a_plugin_does_not_install(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, ["opencode", "openclaw"])
+    computer.failing.update({"opencode plugin", "openclaw plugins"})
+    code, said = run(computer, ["y", "n", "n"])
+    assert code == 0
+    assert computer.ran == [
+        "opencode plugin add @alexein/opencode",
+        f"opencode mcp add --global --url {URL} {NAME}",
+        f'openclaw mcp set {NAME} {{"url":"{URL}","transport":"streamable-http","auth":"oauth"}}',
+    ]
+    assert "openclaw plugins install npm:@alexein/openclaw" in computer.attached
+    assert (
+        "added    OpenCode (opencode mcp add: the plugin did not install (Error: not signed in))"
+        in said
+    )
+    assert re.search(r"OpenCode\s+run opencode mcp auth alexein", said)
+    assert "Sign in to OpenCode now?" in said
+    assert "openclaw plugins failed" in said
+    assert re.search(r"OpenClaw\s+run openclaw mcp login alexein", said)
+
+
+def test_takes_the_plugins_out_of_opencode_and_openclaw(tmp_path: Path) -> None:
+    computer = Computer(
+        tmp_path,
+        ["opencode", "openclaw"],
+        {"opencode plugin": "alexein  npm", "openclaw plugins": "alexein  loaded"},
+    )
+    code, _ = run(computer, remove=True)
+    assert code == 0
+    assert computer.ran == [
+        "opencode plugin remove @alexein/opencode",
+        f"openclaw plugins uninstall {NAME}",
+    ]
+
+
+def test_says_what_opencode_and_openclaw_would_get_with_dry_run(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, ["opencode", "openclaw"]).file(
+        ".config/opencode/opencode.json",
+        json.dumps({"mcp": {NAME: {"type": "remote", "url": URL}}}),
+    )
+    _, said = run(computer, dry_run=True)
+    assert computer.ran == []
+    assert NAME in computer.json(".config/opencode/opencode.json")["mcp"]
+    assert (
+        "would    add OpenCode, with the alexein server connect added before taken out of its "
+        "settings, then opencode plugin add @alexein/opencode; if that fails, opencode mcp add "
+        f"--global --url {URL} {NAME}" in said
+    )
+    assert (
+        "would    add OpenClaw, with openclaw plugins install npm:@alexein/openclaw; "
+        "if that fails, openclaw mcp set" in said
+    )
+
+
+# ------------------------------------------------------------------------ the memory skill --
+
+
+def test_ships_the_same_memory_skill_as_the_node_cli() -> None:
+    node = Path(__file__).parents[2] / "cli-js" / "hooks" / "memory-skill.md"
+    if not node.exists():
+        pytest.skip("the Node CLI is not beside this one")
+    shipped = Path(connecting.__file__).parent / "memory-skill.md"
+    assert shipped.read_text() == node.read_text()
+
+
+def test_gives_codex_the_memory_skill_named_as_codex_needs(tmp_path: Path) -> None:
+    computer = Computer(_sub(tmp_path, "a"), ["codex"])
+    run(computer)
+    skill = connecting.skill_path(computer)
+    assert skill == computer.home / ".agents" / "skills" / "alexein-memory" / "SKILL.md"
+    assert skill.read_text().startswith("---\nname: alexein-memory\ndescription: ")
+    assert skill.read_text() == connecting.skill_text()
+    assert computer.ran == [f"codex mcp add {NAME} --url {URL}"]
+
+    # An older copy is replaced; a skill of the person's own under that name is left as it is.
+    skill.write_text(connecting.skill_text().replace("Save as you go", "Save"))
+    run(computer, force=True)
+    assert skill.read_text() == connecting.skill_text()
+    skill.write_text("---\nname: alexein-memory\n---\nmine\n")
+    run(computer, force=True)
+    assert skill.read_text() == "---\nname: alexein-memory\n---\nmine\n"
+
+    _, dry = run(Computer(_sub(tmp_path, "b"), ["codex"]), dry_run=True)
+    assert "would    add Codex, with Alexein's memory skill in ~/.agents/skills, then codex" in dry
+
+    keyed = Computer(_sub(tmp_path, "c"), ["codex"])
+    run(keyed, key=KEY)
+    assert not connecting.skill_path(keyed).exists()
+
+
+def test_takes_the_skill_out_with_codex_unless_muse_code_has_alexein(tmp_path: Path) -> None:
+    computer = Computer(_sub(tmp_path, "a"), ["codex"])
+    run(computer)
+    listed = Computer(_sub(tmp_path, "b"), ["codex"], {"codex mcp": "alexein  https://..."})
+    listed.home = computer.home
+    _, said = run(listed, remove=True)
+    assert listed.ran == [f"codex mcp remove {NAME}"]
+    assert not connecting.skill_path(computer).exists()
+    assert "removed  Codex (codex mcp remove, ~/.agents/skills/alexein-memory)" in said
+
+    both = Computer(_sub(tmp_path, "c"), ["codex", "muse"], {"codex mcp": "alexein  https://..."})
+    run(both)
+    assert connecting.skill_path(both).exists()
+    run(both, remove=True, only=["codex"])
+    assert both.ran[-1] == f"codex mcp remove {NAME}"
+    assert connecting.skill_path(both).exists()
+
+
+def test_gives_muse_code_the_memory_skill_and_takes_it_out_with_it(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, ["muse"])
+    run(computer)
+    assert connecting.skill_path(computer).read_text() == connecting.skill_text()
+    _, said = run(computer, remove=True)
+    assert not connecting.skill_path(computer).exists()
+    assert (
+        "removed  Muse Code (~/.config/muse/settings.json, ~/.agents/skills/alexein-memory)" in said
+    )

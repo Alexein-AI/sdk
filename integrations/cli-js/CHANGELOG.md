@@ -24,6 +24,16 @@
   their text: the comments and layout stay, and an edit that would change anything but Alexein's
   entry is refused.
 
+- OpenCode and OpenClaw get Alexein AI's plugin, as Claude Code, Copilot CLI and Antigravity do:
+  `opencode plugin add @alexein/opencode` and `openclaw plugins install npm:@alexein/openclaw`
+  (run at the terminal, where OpenClaw asks you to review the plugin's access to your
+  conversations). Each brings the memory tools, the memory skill, recall and saving, and signs
+  itself in. A server `connect` added before goes first (OpenCode's from its `opencode.json`,
+  OpenClaw's with `openclaw mcp unset alexein`), so `connect --force --only opencode,openclaw` moves
+  an earlier setup to the plugins. With `--key` or `--no-plugin`, or where a plugin does not
+  install, each gets the server alone, as before, and `connect` says why. `--remove` runs
+  `opencode plugin remove @alexein/opencode` and `openclaw plugins uninstall alexein`.
+- `--version` says 0.7.0: it said 0.6.1 since 0.7.0. A test keeps it in step with `package.json`.
 - Gemini CLI's id is `gemini-cli`; `gemini` still works.
 - Cursor's sign-in line points at Customize in the sidebar, where Grok Build's desktop app (as
   Cursor now is) manages its servers.

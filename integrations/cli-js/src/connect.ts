@@ -95,6 +95,10 @@ export interface ConnectOptions {
 interface Plan {
   how: string;
   steps: [string, string[]][];
+  /** Run in the terminal when there is one, for what the tool asks the person to review. */
+  attach?: boolean;
+  /** What is added instead when the steps fail: the server alone, when a plugin did not install. */
+  fallback?: Plan;
 }
 
 interface Client {
@@ -117,11 +121,11 @@ interface Client {
   write?(host: Host, o: ConnectOptions): string;
   /** The settings file `write` edits, for `--dry-run` to name. */
   file?(host: Host): string;
-  /** Files put in place before `plan` or `write` runs (Codex's hooks and their script); what it
-   *  wrote. */
-  install?(host: Host, o: ConnectOptions): string;
-  /** What `install` puts in place, for `--dry-run` to say. */
-  installs?: string;
+  /** Files put in place, or taken out, before `plan` or `write` runs (Codex's hooks and their
+   *  script); what it changed. */
+  install?(host: Host, o: ConnectOptions): string | undefined;
+  /** What `install` would change, for `--dry-run` to say; undefined for nothing. */
+  installs?(host: Host, o: ConnectOptions): string | undefined;
   /** Files taken out after `removal` runs; what it changed, or undefined for nothing. */
   uninstall?(host: Host): string | undefined;
   /** What `uninstall` takes out, for `--dry-run` to say. */
@@ -375,6 +379,65 @@ function dropOpencodeServer(host: Host): string | undefined {
   writeFileSync(path, JSON.stringify(settings, null, 2) + "\n");
   return path;
 }
+
+/** The plugins `connect` installs where plugins are on and no key is given. */
+const OPENCODE_PLUGIN = "@alexein/opencode";
+const OPENCLAW_PLUGIN = "npm:@alexein/openclaw";
+const withPlugin = (o: ConnectOptions) => o.plugins && !o.key;
+
+/** Whether OpenCode's settings hold the `alexein` server, in its version 2 or version 1 place. */
+function opencodeHasServer(host: Host): boolean {
+  const mcp = (readSettings(opencodeSettings(host)) ?? {}).mcp;
+  if (typeof mcp !== "object" || mcp === null) return false;
+  const nested = (mcp as Record<string, unknown>).servers;
+  return NAME in mcp || (typeof nested === "object" && nested !== null && NAME in nested);
+}
+
+/** OpenCode's server alone, as `connect` added it before the plugin. */
+const opencodeServer = (o: ConnectOptions): Plan => ({
+  how: "opencode mcp add",
+  steps: [
+    [
+      "opencode",
+      [
+        "mcp",
+        "add",
+        "--global",
+        "--url",
+        URL,
+        ...(o.key
+          ? Object.entries(headers(o.key)).flatMap(([k, v]) => ["--header", `${k}=${v}`])
+          : []),
+        NAME,
+      ],
+    ],
+  ],
+});
+
+/** Whether OpenClaw has Alexein's plugin loaded. */
+const openclawPlugin = (host: Host) =>
+  host.run("openclaw", ["plugins", "inspect", NAME]).code === 0;
+
+/** OpenClaw's server alone: `mcp set` saves the definition as given, with no probe that would
+ *  need the sign-in first. */
+const openclawServer = (o: ConnectOptions): Plan => ({
+  how: "openclaw mcp set",
+  steps: [
+    [
+      "openclaw",
+      [
+        "mcp",
+        "set",
+        NAME,
+        JSON.stringify({
+          url: URL,
+          transport: "streamable-http",
+          ...(o.key ? { headers: headers(o.key) } : { auth: "oauth" }),
+        }),
+      ],
+    ],
+  ],
+});
 
 /** A settings file that may hold comments, as a JSON value; `{}` when it is not there, undefined
  *  when it cannot be read. */
@@ -632,7 +695,7 @@ export const CLIENTS: Client[] = [
       placeSkill(host);
       return writeCodexHooks(host);
     },
-    installs: "Alexein's hooks in its settings",
+    installs: () => "Alexein's hooks in its settings",
     login: (_o, host) => ["node", [hooksScript(host), "run", "codex", "sign-in"]],
     opens: true,
     signIn: "run /hooks in Codex and trust Alexein's hooks; its sign-in opens in your browser",
@@ -740,33 +803,41 @@ export const CLIENTS: Client[] = [
     id: "opencode",
     name: "OpenCode",
     found: (host) => host.has("opencode"),
-    present: (host) => mentions(host.run("opencode", ["mcp", "list"]).out),
+    present: (host) =>
+      mentions(host.run("opencode", ["plugin", "list"]).out) ||
+      mentions(host.run("opencode", ["mcp", "list"]).out),
     // OpenCode 1 asks its `mcp add` questions at the terminal instead of taking the flags.
     refused: (host) =>
       /^v?[01]\./.test(host.run("opencode", ["--version"]).out.trim())
         ? "needs OpenCode 2 or newer: update it, then run connect again"
         : undefined,
-    plan: (_host, o) => ({
-      how: "opencode mcp add",
-      steps: [
-        [
-          "opencode",
-          [
-            "mcp",
-            "add",
-            "--global",
-            "--url",
-            URL,
-            ...(o.key
-              ? Object.entries(headers(o.key)).flatMap(([k, v]) => ["--header", `${k}=${v}`])
-              : []),
-            NAME,
-          ],
-        ],
-      ],
-    }),
-    login: () => ["opencode", ["mcp", "auth", NAME]],
-    signIn: "run opencode mcp auth alexein",
+    plan: (_host, o) =>
+      withPlugin(o)
+        ? {
+            how: "the Alexein AI plugin",
+            steps: [["opencode", ["plugin", "add", OPENCODE_PLUGIN]]],
+            fallback: opencodeServer(o),
+          }
+        : opencodeServer(o),
+    // The server an earlier `connect` added goes first: the plugin brings its own, which signs in
+    // with its hooks. If the plugin does not install, the fallback adds the server again.
+    install: (host, o) => (withPlugin(o) ? dropOpencodeServer(host) : undefined),
+    installs: (host, o) =>
+      withPlugin(o) && opencodeHasServer(host)
+        ? "the alexein server connect added before taken out of its settings"
+        : undefined,
+    login: (o) => (withPlugin(o) ? undefined : ["opencode", ["mcp", "auth", NAME]]),
+    signIn: (o) =>
+      withPlugin(o)
+        ? "start OpenCode and allow the sign-in in your browser (or run /alexein-sign-in)"
+        : "run opencode mcp auth alexein",
+    removal: (host) =>
+      mentions(host.run("opencode", ["plugin", "list"]).out)
+        ? {
+            how: "opencode plugin remove",
+            steps: [["opencode", ["plugin", "remove", OPENCODE_PLUGIN]]],
+          }
+        : undefined,
     // OpenCode has no command that takes a server out: its global settings are edited instead.
     unwrite: (host) => dropOpencodeServer(host),
   },
@@ -774,29 +845,34 @@ export const CLIENTS: Client[] = [
     id: "openclaw",
     name: "OpenClaw",
     found: (host) => host.has("openclaw"),
-    present: (host) => mentions(host.run("openclaw", ["mcp", "list"]).out),
-    // `mcp set` saves the definition as given, with no probe that would need the sign-in first.
-    plan: (_host, o) => ({
-      how: "openclaw mcp set",
-      steps: [
-        [
-          "openclaw",
-          [
-            "mcp",
-            "set",
-            NAME,
-            JSON.stringify({
-              url: URL,
-              transport: "streamable-http",
-              ...(o.key ? { headers: headers(o.key) } : { auth: "oauth" }),
-            }),
-          ],
-        ],
-      ],
-    }),
-    login: () => ["openclaw", ["mcp", "login", NAME]],
-    signIn: "run openclaw mcp login alexein",
-    removal: () => ({ how: "openclaw mcp unset", steps: [["openclaw", ["mcp", "unset", NAME]]] }),
+    present: (host) => openclawPlugin(host) || mentions(host.run("openclaw", ["mcp", "list"]).out),
+    // The plugin's install asks the person to review its access to conversations, so it runs in
+    // the terminal where there is one. A server `connect` set before goes first: it would take the
+    // place of the plugin's.
+    plan: (host, o) =>
+      withPlugin(o)
+        ? {
+            how: "the Alexein AI plugin",
+            steps: [
+              ...(!openclawPlugin(host) && mentions(host.run("openclaw", ["mcp", "list"]).out)
+                ? [["openclaw", ["mcp", "unset", NAME]] as [string, string[]]]
+                : []),
+              ["openclaw", ["plugins", "install", OPENCLAW_PLUGIN]],
+            ],
+            attach: true,
+            fallback: openclawServer(o),
+          }
+        : openclawServer(o),
+    login: (o) => (withPlugin(o) ? undefined : ["openclaw", ["mcp", "login", NAME]]),
+    signIn: (o) =>
+      withPlugin(o) ? "send /alexein sign-in to your agent" : "run openclaw mcp login alexein",
+    removal: (host) =>
+      openclawPlugin(host)
+        ? {
+            how: "openclaw plugins uninstall",
+            steps: [["openclaw", ["plugins", "uninstall", NAME]]],
+          }
+        : { how: "openclaw mcp unset", steps: [["openclaw", ["mcp", "unset", NAME]]] },
   },
   {
     // Grok Build's terminal app, where the Cursor CLI went: user scope is its default.
@@ -916,7 +992,7 @@ export const CLIENTS: Client[] = [
       placeSkill(host);
       return codexSkill(host);
     },
-    installs: "Alexein's memory skill in ~/.agents/skills",
+    installs: () => "Alexein's memory skill in ~/.agents/skills",
     login: () => ["muse", ["mcp", "login", NAME]],
     signIn: "run muse mcp login alexein",
     unwrite: (host) => dropCommented(museSettings(host), ["mcp_servers"]),
@@ -1098,7 +1174,19 @@ export async function connect(
   }
 
   let failed = 0;
-  const signIns: Client[] = [];
+  /** Each tool to sign in to, with the options it was in the end added with. */
+  const signIns: [Client, ConnectOptions][] = [];
+  const steps = (plan: Plan) => {
+    for (const [command, args] of plan.steps) {
+      const done =
+        plan.attach && console.interactive
+          ? { code: host.attach(command, args), out: "" }
+          : host.run(command, args);
+      // A marketplace already added is fine: the install after it is what matters.
+      if (done.code !== 0 && !(args.includes("marketplace") && /already/i.test(done.out)))
+        throw new Error(lastLine(done.out) || `${command} ${args[0]} failed`);
+    }
+  };
   for (const c of todo) {
     const refused = c.refused?.(host);
     if (refused) {
@@ -1115,26 +1203,32 @@ export async function connect(
       const entry = c.file
         ? `an alexein entry in ${c.file(host).replace(host.home, "~")}`
         : "an entry in its settings";
+      const first = c.installs?.(host, o);
+      const run = (p: Plan) => p.steps.map(([cmd, args]) => shown(cmd, args, o.key)).join(" && ");
       console.step(
         "would",
-        `add ${c.name}, with ${c.installs ? `${c.installs}, then ` : ""}${plan ? plan.steps.map(([cmd, args]) => shown(cmd, args, o.key)).join(" && ") : entry}`,
+        `add ${c.name}, with ${first ? `${first}, then ` : ""}${plan ? run(plan) : entry}${plan?.fallback ? `; if that fails, ${run(plan.fallback)}` : ""}`,
       );
       continue;
     }
     try {
       let how: string;
-      if (c.install) c.install(host, o);
+      let added = o;
+      c.install?.(host, o);
       if (plan) {
-        for (const [command, args] of plan.steps) {
-          const done = host.run(command, args);
-          // A marketplace already added is fine: the install after it is what matters.
-          if (done.code !== 0 && !(args.includes("marketplace") && /already/i.test(done.out)))
-            throw new Error(lastLine(done.out) || `${command} ${args[0]} failed`);
+        try {
+          steps(plan);
+          how = plan.how;
+        } catch (error) {
+          if (!plan.fallback) throw error;
+          // The plugin did not install: the server alone instead, as with --no-plugin.
+          steps(plan.fallback);
+          how = `${plan.fallback.how}: the plugin did not install (${(error as Error).message})`;
+          added = { ...o, plugins: false };
         }
-        how = plan.how;
       } else how = c.write!(host, o).replace(host.home, "~");
       console.step("added", `${c.name} (${how})`);
-      if (!o.key) signIns.push(c);
+      if (!o.key) signIns.push([c, added]);
     } catch (error) {
       failed++;
       console.step("failed", `${c.name}: ${(error as Error).message}`);
@@ -1145,8 +1239,8 @@ export async function connect(
   if (signIns.length) {
     console.line();
     console.line("  Sign in to Alexein from each, and keep Read and save so it can save:");
-    for (const c of signIns) {
-      const login = c.login?.(o, host);
+    for (const [c, added] of signIns) {
+      const login = c.login?.(added, host);
       if (login && console.interactive && (await console.confirm(`Sign in to ${c.name} now?`))) {
         if (host.attach(...login) === 0) {
           if (!c.opens) {
@@ -1157,7 +1251,7 @@ export async function connect(
         }
       }
       console.line(
-        `  ${c.name.padEnd(WIDTH)}${typeof c.signIn === "string" ? c.signIn : c.signIn(o)}`,
+        `  ${c.name.padEnd(WIDTH)}${typeof c.signIn === "string" ? c.signIn : c.signIn(added)}`,
       );
     }
   }

@@ -10,8 +10,8 @@
   - Zed: the entry in `context_servers` of `~/.config/zed/settings.json`.
   - Cline: `cline mcp add alexein <url> --transport http --yes`.
   - Muse Code: the entry in `mcp_servers` of `~/.config/muse/settings.json` (`streamable_http`, with
-    `"schema_version": 1` when the file has none), and the sign-in with `muse mcp login alexein`.
-    `@alexein/cli` also gives it the memory skill.
+    `"schema_version": 1` when the file has none), the memory skill (below), and the sign-in with
+    `muse mcp login alexein`.
   - Amp: the entry in `amp.mcpServers` of `~/.config/amp/settings.json`.
   - Factory Droid: `droid mcp add alexein <url> --type http`, signed in with `droid mcp auth`.
   - Kilo Code: the entry in `mcp` of `~/.config/kilo/kilo.jsonc` (or `kilo.json`, where that is the
@@ -23,6 +23,19 @@
   `alexein` entry out of the file. Settings files that hold comments (Zed's, Kilo's) are edited in
   their text: the comments and layout stay, and an edit that would change anything but Alexein's
   entry is refused.
+- OpenCode and OpenClaw get Alexein AI's plugin, as Claude Code, Copilot CLI and Antigravity do:
+  `opencode plugin add @alexein/opencode` and `openclaw plugins install npm:@alexein/openclaw`
+  (run at the terminal, where OpenClaw asks you to review the plugin's access to your
+  conversations). Each brings the memory tools, the memory skill, recall and saving, and signs
+  itself in. A server `connect` added before goes first (OpenCode's from its `opencode.json`,
+  OpenClaw's with `openclaw mcp unset alexein`), so `connect --force --only opencode,openclaw` moves
+  an earlier setup to the plugins. With `--key` or `--no-plugin`, or where a plugin does not
+  install, each gets the server alone, as before, and `connect` says why. `--remove` runs
+  `opencode plugin remove @alexein/opencode` and `openclaw plugins uninstall alexein`.
+- Codex and Muse Code get the memory skill, in `~/.agents/skills/alexein-memory/SKILL.md`, as
+  `@alexein/cli` gives it: when to search, which memory tool reads what, and what to save. A skill
+  of your own under that name is left as it is; `connect --remove` takes out the one `connect` put
+  there, once neither tool has Alexein. Codex's hooks stay with `@alexein/cli`.
 - Gemini CLI's id is `gemini-cli`; `gemini` still works.
 - Cursor's sign-in line points at Customize in the sidebar, where Grok Build's desktop app (as
   Cursor now is) manages its servers.
