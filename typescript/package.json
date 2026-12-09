@@ -177,6 +177,8 @@
       "optional": true
     },
     "ai": {
+      "optional": true
+    },
     "langchain": {
       "optional": true
     },
