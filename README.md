@@ -109,10 +109,11 @@ import { alexeinMiddleware } from "@alexein/sdk/ai-sdk"; // wrapLanguageModel({ 
 ## In this repository
 
 - [`docs/DESIGN.md`](docs/DESIGN.md) - the one surface both clients and every integration implement.
-- [`contract/openapi.json`](contract/openapi.json) - the API's public contract (`/v2/openapi.json`), which both
-  clients' contract tests read. `scripts/refresh-openapi.sh [base-url]` pins it again from a running API.
+- [`contract/openapi.json`](contract/openapi.json) - the API's public contract (`/v2/openapi.json`), which every
+  client's contract tests read. `scripts/refresh-openapi.sh [base-url]` pins it again from a running API.
 - Each package has its own README, CHANGELOG, tests and CI workflow (`.github/workflows/<package>-*.yml`), and
-  releases on its own tag: `python-v*`, `typescript-v*`, `cli-python-v*`, `cli-js-v*`, `livekit-v*`, `n8n-v*`.
+  releases on its own tag: `python-v*`, `typescript-v*`, `cli-python-v*`, `cli-js-v*`, `livekit-v*`, `n8n-v*`,
+  and `go/v*` for Go, whose module proxy reads the tag itself: no workflow publishes it.
 
 This repository joins what were `twin-memory-python`, `twin-memory-js` and `twin-memory-integrations`, with
 their history.
