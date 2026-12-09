@@ -25,9 +25,10 @@ export const SDK = "@alexein/sdk";
 
 /**
  * What each framework's file needs, at least: `@alexein/sdk` 0.3, the first with
- * `@alexein/sdk/langgraph` and `@alexein/sdk/openai-agents`, and the peer dependencies those
- * import - LangGraph.js 1 and LangChain core 1; the OpenAI Agents SDK 0.21 and zod 4, which it
- * asks for.
+ * `@alexein/sdk/langgraph` and `@alexein/sdk/openai-agents`, and 0.3.8, the first with
+ * `@alexein/sdk/langchain`, `@alexein/sdk/mastra` and `alexeinTools` in `@alexein/sdk/ai-sdk`; and
+ * the peer dependencies those import - LangGraph.js 1 and LangChain core 1; the OpenAI Agents SDK
+ * 0.21 and zod 4, which it asks for; LangChain 1.2.28; Mastra 1.11; the AI SDK 7.
  */
 export const MINIMUMS: Record<string, Record<string, string>> = {
   langgraph: {
@@ -37,11 +38,35 @@ export const MINIMUMS: Record<string, Record<string, string>> = {
     zod: "3.25",
   },
   "openai-agents": { [SDK]: "0.3", "@openai/agents": "0.21", zod: "4.0" },
+  langchain: {
+    [SDK]: "0.3.8",
+    langchain: "1.2.28",
+    "@langchain/core": "1.0",
+    "@langchain/langgraph": "1.0",
+    zod: "3.25",
+  },
+  mastra: { [SDK]: "0.3.8", "@mastra/core": "1.11", zod: "3.25" },
+  "ai-sdk": { [SDK]: "0.3.8", ai: "7.0", zod: "3.25" },
 };
 /** How each is named to the developer. */
 export const NAMES: Record<string, string> = {
   langgraph: "LangGraph",
   "openai-agents": "the OpenAI Agents SDK",
+  langchain: "LangChain",
+  mastra: "Mastra",
+  "ai-sdk": "the AI SDK",
+};
+/** The frameworks `create` makes a new project for; `init` takes every one above. */
+export const CREATED = ["langgraph", "openai-agents"];
+/**
+ * What needs a key that writes, in each framework's words: the turn saved, and `memory_add`.
+ */
+const SAVING: Record<string, string> = {
+  langgraph: "memory.remember and memory_add need one that writes",
+  "openai-agents": "memory.remember and memory_add need one that writes",
+  langchain: "the middleware's saving and memory_add need one that writes",
+  mastra: "the output processor's saving and memory_add need one that writes",
+  "ai-sdk": "the middleware's saving and memory_add need one that writes",
 };
 export const PARTS = ["nodes", "tools"] as const;
 export type Part = (typeof PARTS)[number];
@@ -134,13 +159,20 @@ async function prepare(cwd: string, o: Options, console: Console): Promise<[stri
   }
   if (framework !== "langgraph" && o.graph !== undefined)
     throw new Stop(`--graph is for langgraph; ${framework} has no langgraph.json`, 2);
+  if (framework === "langchain" && !o.parts.includes("nodes")) {
+    throw new Stop(
+      "--tools-only is not for langchain, whose middleware recalls and remembers; for the " +
+        "tools alone, `npx @alexein/cli init langgraph --tools-only` gives tools createAgent takes",
+      2,
+    );
+  }
   if (!/\.[cm]?ts$/.test(o.filename))
     throw new Stop(`--file must name a TypeScript file: ${JSON.stringify(o.filename)}`, 2);
   const root = project.findRoot(cwd);
   if (!root) {
     throw new Stop(
       "no JavaScript project here (no package.json or langgraph.json at or above this directory). " +
-        `Run it from your project, or start one with \`npx @alexein/cli create ${framework} <name>\`.`,
+        `Run it from your project${orCreate(framework, "one")}.`,
     );
   }
   console.step("found", `${project.installer(root, []).name} project at ${root}`);
@@ -150,7 +182,7 @@ async function prepare(cwd: string, o: Options, console: Console): Promise<[stri
     ? resolve(cwd, o.directory)
     : framework === "langgraph"
       ? await graphDir(root, o, console)
-      : await agentDir(root, console);
+      : await agentDir(root, framework, console);
   const written = join(target, o.filename);
   if (existsSync(written) && !o.force) {
     throw new Stop(`${shown(written, root)} exists; --force replaces it. Nothing changed.`);
@@ -164,10 +196,16 @@ async function requireFramework(root: string, framework: string, console: Consol
   console.step("note", `this project does not use ${name} yet`);
   if (!(await console.confirm(`Add ${name} to it and go on?`))) {
     throw new Stop(
-      `this project does not use ${name}; run again with --yes to add it, or start a new one ` +
-        `with \`npx @alexein/cli create ${framework} <name>\`. Nothing changed.`,
+      `this project does not use ${name}; run again with --yes to add it` +
+        `${orCreate(framework, "a new one")}. Nothing changed.`,
     );
   }
+}
+
+/** How to start a project for the framework instead, where `create` makes one. */
+function orCreate(framework: string, what: string): string {
+  if (!CREATED.includes(framework)) return "";
+  return `, or start ${what} with \`npx @alexein/cli create ${framework} <name>\``;
 }
 
 function requireVersions(root: string, framework: string): void {
@@ -207,11 +245,12 @@ async function graphDir(root: string, o: Options, console: Console): Promise<str
   return found[chosen]!;
 }
 
-/** Beside the code that builds an `Agent`; with none found, `src/` or the root. */
-async function agentDir(root: string, console: Console): Promise<string> {
-  const found = project.agentDirs(root);
+/** Beside the code that builds the framework's agent; with none found, `src/` or the root. */
+async function agentDir(root: string, framework: string, console: Console): Promise<string> {
+  const found = project.agentDirs(root, framework);
+  const built = project.BUILT[framework]!;
   if (!found.length) {
-    console.step("note", "found no file that builds an Agent; writing to src/ or the root");
+    console.step("note", `found no file that builds ${built}; writing to src/ or the root`);
     return project.targetDir(root);
   }
   if (found.length === 1) return found[0]!;
@@ -219,7 +258,7 @@ async function agentDir(root: string, console: Console): Promise<string> {
   const chosen = await console.choose("Which agent is memory for?", named);
   if (chosen === undefined) {
     throw new Stop(
-      `${found.length} directories build an Agent (${named.join(", ")}); name one with --dir. ` +
+      `${found.length} directories build ${built} (${named.join(", ")}); name one with --dir. ` +
         "Nothing changed.",
     );
   }
@@ -338,10 +377,7 @@ export async function setupKey(root: string, o: Options, console: Console): Prom
   }
   console.step("checked", `key: ${checked.detail}`);
   if (checked.writes === false && o.parts.includes("nodes")) {
-    console.step(
-      "warning",
-      "this key only reads: memory.remember and memory_add need one that writes",
-    );
+    console.step("warning", `this key only reads: ${SAVING[o.framework]}`);
   }
 }
 

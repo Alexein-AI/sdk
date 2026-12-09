@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `init langchain`, `init mastra` and `init ai-sdk`: memory for LangChain's `createAgent`, a Mastra
+  agent and the AI SDK's `generateText` and `streamText`, as a short `memory.ts` on
+  `@alexein/sdk/langchain`, `@alexein/sdk/mastra` and `@alexein/sdk/ai-sdk`. Each is found from the
+  project's dependencies or imports, its file goes beside the code that builds the agent (or calls
+  the model), and `doctor` checks its packages and versions. The files need `@alexein/sdk` 0.3.8,
+  which `init` adds. `create` stays LangGraph's and the OpenAI Agents SDK's; for the others it says
+  to `init` a project you have.
+- `doctor` with no memory file names `init` for the frameworks the project uses, and counts a
+  middleware or Mastra's output processors as code that saves, for a key that only reads.
+
 ## 0.6.2 - 2026-12-08
 
 - Codex's hooks start each session with what memory always holds about the person, its profile at

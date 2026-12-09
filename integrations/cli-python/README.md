@@ -1,14 +1,17 @@
 # alexein-cli
 
-Memory from [Alexein](https://alexein.ai) in a LangGraph project, a CrewAI crew or an OpenAI
-Agents SDK agent, as a short file you own: one command writes `memory.py` - your settings and one
-configured `AlexeinMemory`, wired from the [`alexein`](https://docs.alexein.ai/sdks/python)
-client's integration for your framework - and adds `alexein[<framework>]` to your project.
+Memory from [Alexein](https://alexein.ai) in a LangGraph, LangChain, CrewAI, OpenAI Agents SDK,
+Google ADK, Pydantic AI, LlamaIndex, Agno, Strands Agents or Microsoft Agent Framework project, as a
+short file you own: one command writes `memory.py` - your settings and the memory, configured,
+wired from the [`alexein`](https://docs.alexein.ai/sdks/python) client's integration for your
+framework - and adds `alexein[<framework>]` to your project.
 
 ```bash
 uvx alexein-cli init langgraph                 # a LangGraph project you have
 uvx alexein-cli init crewai                    # a crew you have
 uvx alexein-cli init openai-agents             # an OpenAI Agents SDK project you have
+uvx alexein-cli init langchain                 # ... or langchain, google-adk, pydantic-ai,
+                                               # llama-index, agno, strands, agent-framework
 uvx alexein-cli create langgraph my-agent      # a new one, with memory wired in
 uvx alexein-cli create crewai my-crew
 uvx alexein-cli create openai-agents my-agent
@@ -23,8 +26,8 @@ uvx alexein-cli install                        # alexein on your PATH: type alex
 The command it installs is `alexein-cli`, also called `alexein`.
 
 The file is yours: edit the settings, rename things, move it. What it imports - recall, saving,
-the tools, failing open - comes from `alexein.langgraph`, `alexein.openai_agents` or
-`alexein.crewai`, and an upgrade of `alexein` reaches it. Importing it needs no key: the client
+the tools, failing open - comes from the client's module for the framework (`alexein.langgraph`,
+`alexein.openai_agents`, `alexein.crewai`, ...), and an upgrade of `alexein` reaches it. Importing it needs no key: the client
 is made on the first call to memory, from `ALEXEIN_API_KEY` and `ALEXEIN_API_URL`.
 
 ## `init`
@@ -32,12 +35,14 @@ is made on the first call to memory, from `ALEXEIN_API_KEY` and `ALEXEIN_API_URL
 Before it writes anything, `init` checks that it is in a Python project, that the project uses
 the framework (it asks before going on in one that does not; `--yes` goes on without asking),
 that what is installed is new enough (LangGraph 1.2, LangChain 1.0, the OpenAI Agents SDK 0.24,
-CrewAI 1.15), and where the file goes: beside the graph `langgraph.json` names (asking when there
-are several, or `--graph NAME`), beside the file that builds your `Agent`, or beside your crew.
+CrewAI 1.15; and for the others, below, what the client's extra for each needs), and where the
+file goes: beside the graph `langgraph.json` names (asking when there are several, or
+`--graph NAME`), beside the file that builds your agent, or beside your crew.
 Any of these can stop it, and then nothing has changed. An existing `memory.py` is replaced only
 with `--force`.
 
-Then it writes `memory.py`, adds `alexein[langgraph]>=0.3` (or `[openai-agents]`, `[crewai]`)
+Then it writes `memory.py`, adds `alexein[langgraph]>=0.3` (or `[openai-agents]`, `[crewai]`;
+`alexein[<framework>]>=0.3.9` for the others)
 where the project does not depend on it with that extra yet - with the project's own tool: uv,
 poetry, pdm, or a line in `requirements.txt` - and sets up the key: `--key ax_...`, or asked for
 at a terminal. Enter skips it, and an empty `ALEXEIN_API_KEY=` waits in `.env`. `--key -` reads it
@@ -163,10 +168,43 @@ checked at kickoff, once per process. `whose` is a function in the file rather t
 checkpoint. Without CrewAI's memory: `Agent(..., tools=alexein_memory.tools("dana"))`, and
 `alexein_memory.save_result("dana", output)` after the run.
 
+### LangChain, Google ADK, Pydantic AI, LlamaIndex, Agno, Strands and Agent Framework
+
+`init <framework>` finds the framework from the project's dependencies or imports, checks what is
+installed against what `alexein[<framework>]` needs, and writes `memory.py` beside the file that
+builds the agent (asking when there are several, or `--dir`; with none, into the project's
+package). Whose memory is read is always your code's choice, never the model's.
+
+- `init langchain` (`langchain` 1.2.11): `memory`, an `AlexeinMiddleware`, and `MemoryContext`.
+  `create_agent(model, middleware=[memory], context_schema=MemoryContext)`, run with
+  `context={"user_id": "dana"}`.
+- `init google-adk` (`google-adk` 1.26): `memory`, ADK's own memory service.
+  `LlmAgent(before_model_callback=memory.recall, after_agent_callback=memory.remember)` and
+  `Runner(..., memory_service=memory)`; the user is the one the session runs for.
+- `init pydantic-ai` (`pydantic-ai-slim` 2.77): `memory`, a capability, and `MemoryDeps`.
+  `Agent(model, deps_type=MemoryDeps, capabilities=[memory])`, run with
+  `deps=MemoryDeps(user_id="dana")`.
+- `init llama-index` (`llama-index-core` 0.14.12): `memory_block(user_id)`, a memory block for
+  one app user. `Memory.from_defaults(memory_blocks=[block])` and
+  `FunctionAgent(..., tools=block.tools())`.
+- `init agno` (`agno` 3): `memory`. `Agent(instructions=memory.instructions("..."),
+  tools=[memory.tools()], pre_hooks=[memory.recall], post_hooks=[memory.remember])`, run with
+  `user_id="dana"`.
+- `init strands` (`strands-agents` 1.62): `memory`, hooks. `Agent(hooks=[memory],
+  tools=memory.tools())`, invoked with `invocation_state={"user_id": "dana"}`.
+- `init agent-framework` (`agent-framework-core` 1.15): `memory`, a context provider.
+  `Agent(client, context_providers=[memory], tools=memory.tools())`, with
+  `session.state["user_id"]` set on each user's session.
+
+Each recalls what memory holds for the user's message before the model, saves the turn after it,
+and gives the model `memory_search` and `memory_open` (and `memory_add` with `write=True`). The
+file's docstring shows the wiring, and `init` prints it.
+
 ## `create`
 
 `create <framework> <name>` makes a uv project with memory wired in, and `memory.py` as `init`
-writes it:
+writes it, for LangGraph, the OpenAI Agents SDK and CrewAI (for the others, `init` a project you
+have):
 
 - `create langgraph` - a graph that recalls, searches and remembers, a terminal chat
   (`uv run -m <package>.chat --user dana`, where `<package>` is the name in lower case with `-`

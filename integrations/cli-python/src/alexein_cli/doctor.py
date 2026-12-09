@@ -48,7 +48,7 @@ def doctor(cwd: Path, console: Console, *, as_json: bool = False) -> int:
     found = project.crew(root)
     if found is not None and found.kind == "flow":
         return stop("this is a CrewAI Flow; Flows are not supported yet.")
-    used = (f for f in ("langgraph", "openai-agents") if project.uses(root, f))
+    used = (f for f in MINIMUMS if f != "crewai" and project.uses(root, f))
     framework = "crewai" if found is not None else next(used, "langgraph")
     written = _written(root, framework, report)
     frameworks = sorted({f for _, f in written} or {framework})

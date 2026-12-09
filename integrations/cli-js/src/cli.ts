@@ -5,6 +5,7 @@
  *
  *     npx @alexein/cli init langgraph          memory for a LangGraph.js project you have
  *     npx @alexein/cli init openai-agents      ... or an OpenAI Agents SDK one
+ *     npx @alexein/cli init langchain          ... or a LangChain, Mastra or AI SDK one
  *     npx @alexein/cli create <framework> X    a new project with memory wired in
  *     npx @alexein/cli doctor                  whether a project is set up for memory
  *     npx @alexein/cli connect                 Alexein AI in the AI tools on this computer
@@ -27,14 +28,15 @@ import { ABOUT as IMPORT, importMain } from "./import.js";
 import { install, offerInstall } from "./install.js";
 import { memoryMain, NAMES, summaries } from "./memory.js";
 import { TEMPLATES } from "./render.js";
-import { init, MINIMUMS, options, PARTS, type Part } from "./scaffold.js";
+import { CREATED, init, MINIMUMS, options, PARTS, type Part } from "./scaffold.js";
 import { Console } from "./ui.js";
 import { VERSION } from "./version.js";
 
 export { keyFrom };
 
-const HELP = `@alexein/cli ${VERSION} - memory from Alexein for LangGraph.js and the
-OpenAI Agents SDK, wired in as code you own; in the AI tools on this computer; and from here
+const HELP = `@alexein/cli ${VERSION} - memory from Alexein for LangGraph.js, LangChain, the
+OpenAI Agents SDK, Mastra and the AI SDK, wired in as code you own; in the AI tools on this
+computer; and from here
 
 Usage:
   npx @alexein/cli init <framework> [options]          write memory.ts into this project
@@ -48,7 +50,8 @@ Usage:
                                                        type alexein ... from then on (login,
                                                        connect, init and create offer it once)
 
-  <framework> is langgraph or openai-agents.
+  <framework> is langgraph, langchain, openai-agents, mastra or ai-sdk for init; langgraph or
+  openai-agents for create.
 
 connect only:
   --only <tools>        just these, comma-separated: claude-code, cursor, vscode, copilot,
@@ -63,7 +66,7 @@ connect only:
 
 What the wiring uses:
   --nodes-only          recall and remember, no tools
-  --tools-only          tools for the model, no recall or remember
+  --tools-only          tools for the model, no recall or remember (not for langchain)
   --fast                searches skip the relevance check: free and quicker
 
 The key (all of it can be skipped, and done later):
@@ -227,9 +230,13 @@ export async function main(
   });
   if (command === "init") return offered(await init(cwd, o, console), console, !v["dry-run"]);
   if (command === "create") {
-    if (!framework || !(framework in MINIMUMS)) {
-      const known = Object.keys(MINIMUMS).join(", ");
-      console.fail(`no template for ${JSON.stringify(framework ?? "")}; there is: ${known}`);
+    if (!framework || !CREATED.includes(framework)) {
+      const known = CREATED.join(", ");
+      console.fail(
+        `no project template for ${JSON.stringify(framework ?? "")}; there is: ${known}`,
+      );
+      if (framework && framework in MINIMUMS)
+        console.line(`  For a project you have: npx @alexein/cli init ${framework}`);
       return 2;
     }
     if (!name) {
