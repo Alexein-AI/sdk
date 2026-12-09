@@ -1,6 +1,6 @@
 [project]
 name = "alexein-cli"
-version = "0.6.0"
+version = "0.7.0"
 description = "Add memory from Alexein to a LangGraph, LangChain, CrewAI, OpenAI Agents SDK, Google ADK, Pydantic AI, LlamaIndex, Agno, Strands or Microsoft Agent Framework project, as a short file you own: uvx alexein-cli init <framework>. And to Claude Code, Cursor, VS Code and other AI tools: uvx alexein-cli connect."
 readme = "README.md"
 license = "MIT"

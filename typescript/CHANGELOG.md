@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.8 - 2026-12-09
 
 - `@alexein/sdk/mastra`: `AlexeinMemory`, memory for Mastra agents. Put it in an agent's `inputProcessors` and
   `outputProcessors`: before the model, what memory holds for the user's latest message is added as a system

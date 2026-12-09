@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-12-09
+
+The first release on PyPI since 0.5.0: it carries 0.6.0 below, which was not published on its own.
 
 - `init langchain`, `init google-adk`, `init pydantic-ai`, `init llama-index`, `init agno`,
   `init strands` and `init agent-framework`: memory for LangChain's `create_agent`, Google ADK,

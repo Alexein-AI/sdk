@@ -201,7 +201,7 @@ wheels = [
 
 [[package]]
 name = "alexein"
-version = "0.3.8"
+version = "0.3.9"
 source = { editable = "../../python" }
 dependencies = [
     { name = "httpx" },
@@ -209,15 +209,25 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "agent-framework-core", marker = "extra == 'agent-framework'", specifier = ">=1.15" },
+    { name = "agno", marker = "extra == 'agno'", specifier = ">=3" },
     { name = "crewai", marker = "extra == 'crewai'", specifier = ">=1.15,<1.16" },
+    { name = "google-adk", marker = "extra == 'google-adk'", specifier = ">=1.26" },
     { name = "httpx", specifier = ">=0.27,<1" },
+    { name = "langchain", marker = "extra == 'langchain'", specifier = ">=1.2.11" },
     { name = "langchain", marker = "extra == 'langgraph'", specifier = ">=1" },
+    { name = "langgraph", marker = "extra == 'langchain'", specifier = ">=1.2" },
     { name = "langgraph", marker = "extra == 'langgraph'", specifier = ">=1.2" },
+    { name = "llama-index-core", marker = "extra == 'llama-index'", specifier = ">=0.14.12" },
     { name = "openai-agents", marker = "extra == 'openai-agents'", specifier = ">=0.24" },
+    { name = "pydantic-ai-slim", marker = "extra == 'pydantic-ai'", specifier = ">=2.77" },
+    { name = "strands-agents", marker = "extra == 'strands'", specifier = ">=1.62" },
 ]
-provides-extras = ["langgraph", "openai-agents", "crewai"]
+provides-extras = ["langgraph", "langchain", "openai-agents", "crewai", "agent-framework", "google-adk", "agno", "strands", "pydantic-ai", "llama-index"]
 
 [package.metadata.requires-dev]
+agent-framework = [{ name = "agent-framework-core", specifier = ">=1.15" }]
+agno = [{ name = "agno", specifier = ">=3" }]
 crewai = [{ name = "crewai", specifier = ">=1.15,<1.16" }]
 dev = [
     { name = "anthropic", specifier = ">=2.14" },
@@ -228,7 +238,15 @@ dev = [
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.6" },
 ]
+google-adk = [{ name = "google-adk", specifier = ">=1.26" }]
+langchain = [
+    { name = "langchain", specifier = ">=1.2.11" },
+    { name = "langgraph", specifier = ">=1.2" },
+]
+llama-index = [{ name = "llama-index-core", specifier = ">=0.14.12" }]
 openai-agents = [{ name = "openai-agents", specifier = ">=0.24" }]
+pydantic-ai = [{ name = "pydantic-ai-slim", specifier = ">=2.77" }]
+strands = [{ name = "strands-agents", specifier = ">=1.62" }]
 
 [[package]]
 name = "alexein-livekit"

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.9 - 2026-12-09
+
+The first release on PyPI since 0.3.7: it carries 0.3.8 below, which was not published on its own.
 
 - `alexein.agent_framework`: memory for Microsoft Agent Framework (`pip install "alexein[agent-framework]"`,
   `agent-framework-core` 1.15 or newer). `AlexeinContextProvider(user_id="dana")` goes in an agent's

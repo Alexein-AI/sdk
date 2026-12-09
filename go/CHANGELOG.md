@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 - Unreleased
+## 0.3.0 - 2026-12-09
 
 The first release of the Go client, `github.com/Alexein-AI/sdk/go`: the same client as `alexein` on PyPI and
 `@alexein/sdk` on npm, speaking API 0.3. Go 1.22 or newer, the standard library only.
