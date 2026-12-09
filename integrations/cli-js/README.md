@@ -1,13 +1,16 @@
 # @alexein/cli
 
-Memory from [Alexein](https://alexein.ai) in a LangGraph.js or OpenAI Agents SDK project, wired in
-as code you own: one command writes a short `memory.ts` - your settings and one configured
-`AlexeinMemory` - and adds [`@alexein/sdk`](https://docs.alexein.ai/sdks/typescript), which does
-the rest.
+Memory from [Alexein](https://alexein.ai) in a LangGraph.js, LangChain, OpenAI Agents SDK, Mastra
+or AI SDK project, wired in as code you own: one command writes a short `memory.ts` - your settings
+and the memory, configured - and adds [`@alexein/sdk`](https://docs.alexein.ai/sdks/typescript),
+which does the rest.
 
 ```bash
 npx @alexein/cli init langgraph                 # a LangGraph.js project you have
 npx @alexein/cli init openai-agents             # ... or an OpenAI Agents SDK one
+npx @alexein/cli init langchain                 # ... or LangChain's createAgent
+npx @alexein/cli init mastra                    # ... or a Mastra agent
+npx @alexein/cli init ai-sdk                    # ... or the AI SDK's generateText and streamText
 npx @alexein/cli create langgraph my-agent      # a new one, with memory wired in
 npx @alexein/cli doctor                         # is it all set up?
 npx @alexein/cli connect                        # Alexein AI in Claude Code, Cursor, Codex, ...
@@ -19,10 +22,11 @@ npx @alexein/cli install                        # alexein on your PATH: type ale
 
 The command it installs is `alexein-cli`, also called `alexein`.
 
-Node 20 or newer; LangGraph.js 1.0 or newer, or `@openai/agents` 0.21 or newer. For Python, see the
-[docs](https://docs.alexein.ai/integrations/langgraph). The OpenAI Agents SDK has its own section,
-[below](#the-openai-agents-sdk); everything up to it is LangGraph's, and what the two share - the
-key, the presets, `doctor` - works the same for both.
+Node 20 or newer; LangGraph.js 1.0 or newer, `@openai/agents` 0.21, `langchain` 1.2.28, `@mastra/core`
+1.11 (Node 22.13) or `ai` 7 (Node 22). For Python, see the
+[docs](https://docs.alexein.ai/integrations/langgraph). The OpenAI Agents SDK, LangChain, Mastra and
+the AI SDK have their own sections, [below](#the-openai-agents-sdk); everything up to them is
+LangGraph's, and what they share - the key, the presets, `doctor` - works the same for each.
 
 ## `connect`
 
@@ -195,7 +199,7 @@ given is checked, and a key that only reads is called out when the wiring saves.
 
 | Flag                           | What it does                                                 |
 | ------------------------------ | ------------------------------------------------------------ |
-| `--nodes-only`, `--tools-only` | the wiring it shows uses only the nodes, or only the tools   |
+| `--nodes-only`, `--tools-only` | the wiring uses only recall and remember, or only the tools  |
 | `--fast`                       | `FAST = true`: searches skip the relevance check             |
 | `--key`, `--base-url`          | `ALEXEIN_API_KEY` and `ALEXEIN_API_URL`, written into `.env` |
 | `--key -`                      | the key from stdin, kept out of your shell's history         |
@@ -258,7 +262,8 @@ is logged. A wrong key still throws - that is a mistake to fix.
 
 ## `create`
 
-`create langgraph <name>` makes an npm project in TypeScript with a graph, a terminal chat
+`create` makes a new project for LangGraph.js and the OpenAI Agents SDK; for the others, `init` one
+you have. `create langgraph <name>` makes an npm project in TypeScript with a graph, a terminal chat
 (`npm run chat -- --user dana`), `langgraph.json` for `npm run dev`, and `memory.ts` as `init`
 writes it, wired in. It takes `init`'s presets and key flags, and `--model` for the model, by
 `initChatModel`'s name (default `anthropic:claude-sonnet-5-5`), whose LangChain package it adds.
@@ -309,6 +314,71 @@ it too. A wrong key throws.
 `create openai-agents <name>` makes an npm project in TypeScript with `src/agent.ts`, a terminal
 chat and `memory.ts`. `--model` names the model (`MODEL` in `.env`); without it, the agent uses the
 SDK's default.
+
+## LangChain
+
+`init langchain` writes `memory.ts` beside the file that calls `createAgent` (asking when there are
+several, or `--dir`; with none, into `src/` or the root), once `langchain` is a dependency or
+imported, 1.2.28 or newer. It adds `@alexein/sdk`, `@langchain/core`, `@langchain/langgraph` and
+`zod` where they are missing. `memory` is `alexeinMiddleware()` from `@alexein/sdk/langchain`, made
+with the settings, beside the `MemoryContext` schema:
+
+```ts
+import { memory, MemoryContext } from "./memory.js";
+
+const agent = createAgent({ model, tools, middleware: [memory], contextSchema: MemoryContext });
+await agent.invoke(inputs, { context: { user_id: "dana" }, configurable: { thread_id: "t-1" } });
+```
+
+Once a run, what memory holds for the user's latest message goes into the system prompt of every
+model call, never into the messages; after the run, the user's message and the final answer are
+saved. The model gets `memory_search` and `memory_open` (add `write: true` in the file for
+`memory_add`); `--nodes-only` writes `tools: false`. `--tools-only` is refused: for the tools alone,
+`init langgraph --tools-only` gives tools `createAgent` takes.
+
+## Mastra
+
+`init mastra` writes `memory.ts` beside the file that builds your `new Agent(...)`, once
+`@mastra/core` is a dependency or imported, 1.11 or newer. It adds `@alexein/sdk` and `zod` where
+they are missing. `memory` is an `AlexeinMemory` from `@alexein/sdk/mastra`, made with the settings:
+
+```ts
+import { memory } from "./memory.js";
+
+const agent = new Agent({
+  id: "assistant",
+  name: "Assistant",
+  instructions: "Be brief.",
+  model,
+  inputProcessors: [memory], // recall, before the model
+  outputProcessors: [memory], // remember, after the turn
+  tools: memory.tools(), // memory_search, memory_open; { write: true } adds memory_add
+});
+await agent.generate(message, { memory: { resource: "dana", thread: "conv-7" } });
+```
+
+Whose memory is read is the call's resource (or the one your middleware sets in the request
+context), never the model's; its thread is the session.
+
+## The AI SDK
+
+`init ai-sdk` writes `memory.ts` beside the file that calls `generateText` or `streamText` (or
+builds a `ToolLoopAgent`), once `ai` is a dependency or imported, 7 or newer. It adds `@alexein/sdk`
+and `zod` where they are missing. The file makes one client for the process, on first use, and
+gives two functions of the app user and the conversation, to call per request:
+
+```ts
+import { memoryMiddleware, memoryTools } from "./memory.js";
+
+const model = wrapLanguageModel({ model: yourModel, middleware: memoryMiddleware(userId, chatId) });
+const tools = memoryTools(userId, chatId); // memory_search, memory_open
+await generateText({ model, tools, messages });
+```
+
+`memoryMiddleware` reads memory before each call, within a short budget, and saves the exchange
+after it, in the background (in a serverless function, `await middleware.alexein.flush()` before it
+returns); it never throws. `memoryTools` takes `FAST`, `MAX_CHARS` and `STRICT`. `--nodes-only`
+writes the middleware alone, `--tools-only` the tools alone, with `memory_add`.
 
 ## License
 

@@ -8,8 +8,8 @@ npm install @alexein/sdk
 ```
 
 Node 20 or newer, or any runtime with `fetch`: Bun, Deno, edge runtimes. No dependencies. ESM and
-CommonJS, with types. LangGraph.js and the OpenAI Agents SDK are built in, as their own entry
-points.
+CommonJS, with types. LangGraph.js, the OpenAI Agents SDK, Mastra and the AI SDK are built in, as
+their own entry points.
 
 The full guide is at [docs.alexein.ai](https://docs.alexein.ai/sdks/typescript).
 
@@ -262,6 +262,24 @@ memoryOf(client).flush()` (`await middleware.alexein.flush()` for the AI SDK) be
 `ALEXEIN_API_KEY`. The AI SDK middleware is for AI SDK 7 (`@ai-sdk/provider` 4). See
 `examples/wrapped-client.ts`.
 
+For a model that decides when to look, as well or instead, `alexeinTools` gives the AI SDK `tool()`s for one
+app user: `memory_search` and `memory_open`, and with `write: true`, `memory_add`.
+
+```ts
+import { alexeinTools } from "@alexein/sdk/ai-sdk";
+
+const { text } = await generateText({
+  model,
+  tools: { ...alexeinTools(memory, { userId, session: conversationId, write: true }), ...yours },
+  stopWhen: isStepCount(5),
+  messages,
+});
+```
+
+No tool takes a user: whose memory they read is the `userId` your code passes. When memory is down, a tool tells
+the model so; with `strict: true` it throws, which the AI SDK hands the model as the tool's error. Options:
+`session` (what `memory_add` saves under), `write`, `fast`, `maxChars`, `strict`, `timeout`.
+
 ## LangGraph.js
 
 ```bash
@@ -308,6 +326,32 @@ open, with a 10 s timeout. An outage then costs a turn its memory, and a tool an
 For the five-line case, `recall`, `remember`, `memoryPrompt` and `memoryTools` are exported too,
 over one default `AlexeinMemory`. `MemoryState` is the same state as a `StateSchema`.
 
+## LangChain agents
+
+```bash
+npm install @alexein/sdk langchain @langchain/core zod
+```
+
+```ts
+import { createAgent } from "langchain";
+import { alexeinMiddleware } from "@alexein/sdk/langchain";
+
+const agent = createAgent({
+  model,
+  tools,
+  middleware: [alexeinMiddleware()], // or alexeinMiddleware(client, { write, fast, maxChars, strict })
+});
+await agent.invoke(inputs, { context: { user_id: "dana" }, configurable: { thread_id: "t-1" } });
+```
+
+`alexeinMiddleware` is LangChain's own agent middleware. Once a run it searches memory with the
+user's latest message and adds what it finds to the system prompt of every model call in that run,
+quoted, never to the messages, so it is not saved in your history. After the run it saves the user's
+message and the final answer, under their message ids, in the thread's session. It also gives the
+model `memory_search` and `memory_open` (`write: true` adds `memory_add`; `tools: false`, none).
+Whose memory is read comes from the run's `context.user_id`, never from the model. List it after any
+middleware that sets the system prompt itself. The fail-open behaviour is as for LangGraph.js.
+
 ## OpenAI Agents SDK
 
 ```bash
@@ -334,6 +378,41 @@ instructions of every model call in that turn, so it never lands in your session
 `sessionId`; saving the same result again edits rather than copies, and a run paused for an
 approval saves nothing. The tools and the fail-open behaviour are as for LangGraph.js; module-level
 `recall`, `remember` and `memoryTools` use one default `AlexeinMemory`.
+
+## Mastra
+
+```bash
+npm install @alexein/sdk @mastra/core zod
+```
+
+```ts
+import { Agent } from "@mastra/core/agent";
+import { AlexeinMemory } from "@alexein/sdk/mastra";
+
+const memory = new AlexeinMemory(); // or new AlexeinMemory(client, { fast, maxChars, strict })
+
+const agent = new Agent({
+  id: "assistant",
+  name: "Assistant",
+  instructions: "Be brief.",
+  model,
+  inputProcessors: [memory], // recall, before the model
+  outputProcessors: [memory], // remember, after the turn
+  tools: memory.tools(), // memory_search and memory_open; { write: true } adds memory_add
+});
+
+await agent.generate(message, { memory: { resource: "dana", thread: "conv-7" } });
+```
+
+`AlexeinMemory` is a Mastra processor. As an input processor it searches once a turn with the user's latest
+message and adds what it finds as a system message of its own, which every model call of the turn sees and which
+is never saved to the thread. As an output processor it saves the user's message and the final answer, under the
+agent's name, in the thread's session, once the turn is done (a stream's once it has finished); a turn that
+failed or paused for an approval saves nothing. Whose memory is read is decided by your code, never by a model:
+`MASTRA_RESOURCE_ID_KEY` in the request context when your middleware sets it, else the call's `memory.resource`.
+It works with or without a Mastra `Memory` on the agent. An error from memory reaches you as Mastra's own error,
+with Alexein's at the end of its `cause` chain. The tools and the fail-open behaviour are as for LangGraph.js;
+`memoryTools` uses one default `AlexeinMemory`. Needs `@mastra/core` 1.11 or later.
 
 ## License
 

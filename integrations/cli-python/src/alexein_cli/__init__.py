@@ -6,6 +6,8 @@ into it.
     alexein-cli init langgraph            memory for a LangGraph project you have
     alexein-cli init openai-agents        ... or an OpenAI Agents SDK one
     alexein-cli init crewai               ... or a CrewAI crew
+    alexein-cli init langchain            ... or LangChain, Google ADK, Pydantic AI,
+                                          LlamaIndex, Agno, Strands, Agent Framework
     alexein-cli create <framework> X      a new project with memory wired in
     alexein-cli doctor                    whether a project is set up for memory
     alexein-cli connect                   Alexein AI in the AI tools on this computer
@@ -35,7 +37,7 @@ from alexein_cli import install as installing
 from alexein_cli._version import __version__
 from alexein_cli.credentials import key_from
 from alexein_cli.render import TEMPLATES
-from alexein_cli.scaffold import MINIMUMS, Options, init
+from alexein_cli.scaffold import CREATED, MINIMUMS, Options, init
 from alexein_cli.ui import Console
 
 # What `alexein skill` prints: the same file as `@alexein/cli skill`'s.
@@ -73,14 +75,15 @@ def _setup_flags(parser: argparse.ArgumentParser) -> None:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="alexein-cli",
-        description="Memory from Alexein for LangGraph, CrewAI and the OpenAI Agents SDK, "
+        description="Memory from Alexein for LangGraph, LangChain, CrewAI, the OpenAI Agents "
+        "SDK, Google ADK, Pydantic AI, LlamaIndex, Agno, Strands and Microsoft Agent Framework, "
         "as code you own; in the AI tools on this computer; and from here.",
     )
     parser.add_argument("--version", action="version", version=f"alexein-cli {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
 
     start = commands.add_parser("init", help="write memory into this project, as code you own")
-    start.add_argument("framework", help="langgraph, openai-agents or crewai")
+    start.add_argument("framework", help=", ".join(MINIMUMS))
     start.add_argument("--dir", type=Path, help="where to write the file (default: found)")
     start.add_argument("--file", default="memory.py", help="the file's name (default: memory.py)")
     start.add_argument("--graph", help="which graph in langgraph.json it is for (langgraph)")
@@ -88,7 +91,7 @@ def _parser() -> argparse.ArgumentParser:
     _setup_flags(start)
 
     new = commands.add_parser("create", help="a new project with memory wired in")
-    new.add_argument("framework", help="langgraph, openai-agents or crewai")
+    new.add_argument("framework", help=", ".join(CREATED))
     new.add_argument("name", help="the project's directory and name")
     new.add_argument(
         "--model",
@@ -228,8 +231,11 @@ def main(
         quiet = args.list or args.json or args.dry_run or args.remove
         return _offered(_connect(args, console), console, not quiet)
     if args.command == "create":
-        if args.framework not in MINIMUMS:
-            console.fail(f"no template for {args.framework!r}; there is: {', '.join(MINIMUMS)}")
+        if args.framework not in CREATED:
+            known = ", ".join(CREATED)
+            console.fail(f"no project template for {args.framework!r}; there is: {known}")
+            if args.framework in MINIMUMS:
+                console.line(f"  For a project you have: alexein-cli init {args.framework}")
             return 2
         if args.framework == "crewai":
             model = args.model or create_crewai.DEFAULT_MODEL

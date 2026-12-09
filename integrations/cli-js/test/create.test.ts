@@ -393,7 +393,7 @@ describe("doctor", () => {
     const text = said(console);
     expect(text).toContain("✗ no memory file");
     expect(text).toContain(
-      "run `npx @alexein/cli init langgraph` or `npx @alexein/cli init openai-agents`",
+      "run `npx @alexein/cli init <framework>`: langgraph, openai-agents, langchain, mastra, ai-sdk",
     );
     expect(text).toContain(
       "✗ not dependencies: @alexein/sdk, @langchain/langgraph, @langchain/core, zod",

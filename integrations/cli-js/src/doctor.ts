@@ -88,16 +88,22 @@ function memoryFiles(root: string, report: Report): [string, string][] {
     }
   }
   if (!found.length) {
-    const commands = Object.keys(MINIMUMS).map((f) => `\`npx @alexein/cli init ${f}\``);
-    mark(report, false, "no memory file", `run ${commands.join(" or ")}`);
+    const used = Object.keys(MINIMUMS).filter((f) => project.uses(root, f));
+    const fix = used.length
+      ? `run ${used.map((f) => `\`npx @alexein/cli init ${f}\``).join(" or ")}`
+      : `run \`npx @alexein/cli init <framework>\`: ${Object.keys(MINIMUMS).join(", ")}`;
+    mark(report, false, "no memory file", fix);
   }
   return found;
 }
 
 /** Comments, which show wiring without doing it. */
 const COMMENTS = /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm;
-/** Code that saves: `memory.remember`, or tools given `write: true` (which adds `memory_add`). */
-const SAVING = /\.remember\b|\bremember\(|write:\s*true/;
+/**
+ * Code that saves: `memory.remember`, tools given `write: true` (which adds `memory_add`), a
+ * middleware (LangChain's and the AI SDK's save every turn), or Mastra's output processors.
+ */
+const SAVING = /\.remember\b|\bremember\(|write:\s*true|\balexeinMiddleware\(|\boutputProcessors\b/;
 
 /** Whether the project's own code - not its comments - saves to memory. */
 function saves(root: string): boolean {

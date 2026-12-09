@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.3.9 - 2026-12-09
+
+The first release on PyPI since 0.3.7: it carries 0.3.8 below, which was not published on its own.
+
+- `alexein.agent_framework`: memory for Microsoft Agent Framework (`pip install "alexein[agent-framework]"`,
+  `agent-framework-core` 1.15 or newer). `AlexeinContextProvider(user_id="dana")` goes in an agent's
+  `context_providers`: before each run what memory holds for the user's message is added to the run's
+  instructions, and after it the message and the final answer are saved in the session. `memory.tools()` gives
+  the model `memory_search` and `memory_open`, and `memory_add` with `write=True`. Without a `user_id`, each run
+  reads `session.state["user_id"]`, so one agent serves every user.
+- `alexein.google_adk` (`pip install "alexein[google-adk]"`, `google-adk` 1.26 or newer): `AlexeinMemoryService`, ADK's
+  own memory service, kept in Alexein. Given to a `Runner` as `memory_service`, ADK's `load_memory` and
+  `preload_memory` tools and a callback's `search_memory`, `add_session_to_memory`, `add_memory` and
+  `delete_memory` reach the app user the session runs for. `recall` as a `before_model_callback` searches once a
+  turn and adds what it finds to the instructions, `remember` as an `after_agent_callback` saves what is new in
+  the session, and `tools(write=False)` gives `memory_search`, `memory_open` and `memory_add`.
+- `alexein.langchain` (`pip install "alexein[langchain]"`): `AlexeinMiddleware` for LangChain 1's
+  `create_agent`. Once a run it adds what memory holds for the user's latest message to the system prompt of each
+  model call, quoted and never in the messages; after the run it saves the user's message and the final answer;
+  and it gives the model `memory_search`, `memory_open` and, with `write=True`, `memory_add`. The user comes from
+  the run's `context`. Needs `langchain` 1.2.11 or later.
+- `alexein.agno` (`pip install "alexein[agno]"`, Agno 3): memory for Agno agents. `memory.recall` as a
+  pre-hook and `memory.instructions(...)` put what memory holds about the user's message into the run's system
+  message; `memory.remember` as a post-hook saves the user's message and the answer; `memory.tools()` is a
+  toolkit with `memory_search`, `memory_open` and, with `write=True`, `memory_add`. The app user is the run's
+  `user_id` or `AlexeinMemory(user_id=...)`, never the model's. `arecall` and `aremember` for `arun`.
+- `alexein.strands` (`pip install "alexein[strands]"`, strands-agents 1.62 or newer): memory for Strands
+  Agents. `Agent(hooks=[AlexeinHooks(user_id=...)], tools=memory.tools())`: before each invocation, what memory
+  holds about the user's message goes into the system prompt of its model calls, never into the conversation;
+  after it, the user's message and the answer are saved. The app user is set by code: the hooks, the
+  invocation's state or the agent's.
+- `alexein.pydantic_ai` (`pip install "alexein[pydantic-ai]"`, Pydantic AI 2.77 or newer): memory for a Pydantic AI
+  agent as one capability, `Agent(model, capabilities=[AlexeinMemory()])`. Before a run, what memory holds for the
+  prompt goes to the model just before it, as data; after it, the prompt and the final answer are saved; the model
+  gets `memory_search`, `memory_open` and, with `write=True`, `memory_add`. The user comes from the run's `deps`.
+- `alexein.llama_index` (`pip install "alexein[llama-index]"`, `llama-index-core` 0.14.12 or newer):
+  `AlexeinMemoryBlock(user_id=...)`, a memory block for LlamaIndex's `Memory`, so any agent or chat engine
+  recalls what memory holds for the latest user message and saves the conversation's messages; `block.tools()`
+  gives an agent `memory_search`, `memory_open` and, with `write=True`, `memory_add` for that user.
+
 ## 0.3.8 - 2026-12-07
 
 - Python 3.11 or newer. Python 3.10 reached its end of life in October 2026, and the fixed releases of

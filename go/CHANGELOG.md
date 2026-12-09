@@ -1,0 +1,18 @@
+# Changelog
+
+## 0.3.0 - 2026-12-09
+
+The first release of the Go client, `github.com/Alexein-AI/sdk/go`: the same client as `alexein` on PyPI and
+`@alexein/sdk` on npm, speaking API 0.3. Go 1.22 or newer, the standard library only.
+
+- `alexein.New(opts...)` with `WithAPIKey`, `WithBaseURL`, `WithTimeout`, `WithMaxRetries`, `WithFailOpen`,
+  `WithIntegration`, `WithLogger` and `WithHTTPClient`; `ALEXEIN_API_KEY` and `ALEXEIN_API_URL` from the
+  environment. `client.Me`, `client.Users` / `IterUsers`, and `client.User(id)` for one app user's memory.
+- Every route the other clients have, each taking a `context.Context` first: `Add` / `AddItems` (batches of
+  500, an `Idempotency-Key` per batch, `Wait`, `Redact`), `Search` with `Context()`, `Grep`, `Latest`,
+  `Around`, `Open`, `Subject`, `Related`, `HowTheyWork`, `Lessons`, `History`, `Summary`, `Profile`, `Facts`,
+  `OpenItems`, `Sources`, `Items`, `Item`, `Status`, `Forget`, `Correct`, `Feedback`, `Refresh`, `Versions`,
+  `Export` and `Delete`; `IterFacts`, `IterItems` and `IterExport` across pages.
+- Typed results that keep the API's JSON as `Raw`; error types for `errors.As`, each unwrapping to
+  `*AlexeinError`; retries of 429, 503, timeouts and unreached connections, after `Retry-After` or with
+  backoff; failing open for `Search` and `Add`.

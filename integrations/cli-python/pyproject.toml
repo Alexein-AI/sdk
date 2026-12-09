@@ -1,13 +1,17 @@
 [project]
 name = "alexein-cli"
-version = "0.6.0"
-description = "Add memory from Alexein to a LangGraph project, a CrewAI crew or an OpenAI Agents SDK agent, as a short file you own: uvx alexein-cli init langgraph | crewai | openai-agents. And to Claude Code, Cursor, VS Code and other AI tools: uvx alexein-cli connect."
+version = "0.7.0"
+description = "Add memory from Alexein to a LangGraph, LangChain, CrewAI, OpenAI Agents SDK, Google ADK, Pydantic AI, LlamaIndex, Agno, Strands or Microsoft Agent Framework project, as a short file you own: uvx alexein-cli init <framework>. And to Claude Code, Cursor, VS Code and other AI tools: uvx alexein-cli connect."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "Alexein AI" }]
-keywords = ["memory", "llm", "agents", "langgraph", "crewai", "openai-agents", "cli", "mcp", "claude-code", "cursor"]
+keywords = [
+    "memory", "llm", "agents", "langgraph", "langchain", "crewai", "openai-agents", "google-adk",
+    "pydantic-ai", "llama-index", "agno", "strands-agents", "agent-framework", "cli", "mcp",
+    "claude-code", "cursor",
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
@@ -39,13 +43,30 @@ Changelog = "https://github.com/Alexein-AI/sdk/blob/main/integrations/cli-python
 # needs openai<3 and the OpenAI Agents SDK since 0.21 needs openai>=3, so the two are groups that
 # never share an environment: CI runs the tests once with each (`--group crewai`, `--group
 # openai-agents`). The SDK's 0.24 for its scripted model, `agents.testing`.
-dev = ["pytest>=8", "anyio>=4", "ruff>=0.6", "pyright>=1.1.380", "langgraph>=1", "langchain>=1"]
+# python-dotenv, which the projects `create` makes load .env with: the framework groups bring it
+# to some environments, not all.
+dev = [
+    "pytest>=8", "anyio>=4", "ruff>=0.6", "pyright>=1.1.380", "langgraph>=1", "langchain>=1",
+    "python-dotenv>=1",
+]
 crewai = ["crewai>=1.15,<1.16"]
 openai-agents = ["openai-agents>=0.24"]
+# The frameworks the client's later integrations are for, each in an environment of its own, as
+# the client's tests run them. Pydantic AI needs a newer pydantic than CrewAI 1.15.
+langchain = ["langchain>=1.2.11", "langgraph>=1.2"]
+google-adk = ["google-adk>=1.26"]
+pydantic-ai = ["pydantic-ai-slim>=2.77"]
+llama-index = ["llama-index-core>=0.14.12"]
+agno = ["agno>=3"]
+strands = ["strands-agents>=1.62"]
+agent-framework = ["agent-framework-core>=1.15"]
 
 [tool.uv]
 default-groups = ["dev", "crewai"]
-conflicts = [[{ group = "crewai" }, { group = "openai-agents" }]]
+conflicts = [
+    [{ group = "crewai" }, { group = "openai-agents" }],
+    [{ group = "crewai" }, { group = "pydantic-ai" }],
+]
 
 # The client from this repository while developing, so the CLI is tested against the alexein
 # it ships beside. A published build depends on alexein from PyPI, as `dependencies` says.

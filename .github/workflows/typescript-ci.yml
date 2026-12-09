@@ -41,5 +41,11 @@ jobs:
           node -e "const { AlexeinMemory } = require('./dist/openai-agents.cjs'); new AlexeinMemory()"
           node --input-type=module -e "import { wrapOpenAI } from './dist/wrap.js'; import { alexeinMiddleware } from './dist/ai-sdk.js'; wrapOpenAI({}, { userId: 'x' }); alexeinMiddleware({ userId: 'x' })"
           node -e "const { wrapAnthropic } = require('./dist/wrap.cjs'); wrapAnthropic({}, { userId: 'x' })"
-          if grep -lE "@langchain|@openai|@anthropic-ai|@ai-sdk|zod" dist/index.js dist/index.cjs dist/wrap.js dist/wrap.cjs; then exit 1; fi
+          node --input-type=module -e "import { alexeinMiddleware } from './dist/langchain.js'; alexeinMiddleware()"
+          node -e "const { alexeinTools } = require('./dist/ai-sdk.cjs'); alexeinTools({ userId: 'x' })"
+          # Mastra needs Node 22.13 or newer.
+          if [ "${{ matrix.node }}" != "20" ]; then
+            node --input-type=module -e "import { AlexeinMemory } from './dist/mastra.js'; new AlexeinMemory()"
+          fi
+          if grep -lE "@langchain|\"langchain\"|@openai|@anthropic-ai|@ai-sdk|@mastra|\"ai\"|zod" dist/index.js dist/index.cjs dist/wrap.js dist/wrap.cjs; then exit 1; fi
       - run: npm pack --dry-run
