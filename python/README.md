@@ -7,7 +7,7 @@ pip install alexein
 ```
 
 Python 3.11 or newer. One dependency: `httpx`. The framework integrations are extras:
-`alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`.
+`alexein[langgraph]`, `alexein[openai-agents]`, `alexein[crewai]`, `alexein[google-adk]`.
 
 ## Quickstart
 
@@ -332,6 +332,33 @@ crew.kickoff(inputs={"user_id": "dana", "city": "Porto"})
 saves what each task found. `whose` takes the user from the kickoff's inputs and checks the key once; a run
 that names no user stops before any task. For tools with the user fixed by your code,
 `Agent(..., tools=memory.tools("dana"))`, and `memory.save_result("dana", output)` after a run.
+
+## Google ADK
+
+```bash
+pip install "alexein[google-adk]"
+```
+
+```python
+from alexein.google_adk import AlexeinMemoryService
+
+memory = AlexeinMemoryService()
+agent = LlmAgent(
+    name="assistant",
+    model=...,
+    before_model_callback=memory.recall,  # what memory holds for the user's message
+    after_agent_callback=memory.remember,  # save the turn
+    tools=memory.tools(),  # memory_search and memory_open
+)
+runner = Runner(agent=agent, app_name="app", session_service=sessions, memory_service=memory)
+```
+
+`AlexeinMemoryService` is ADK's own memory service, so ADK's `load_memory` and `preload_memory` tools, and a
+callback's `search_memory`, `add_session_to_memory` and `add_memory`, read and write the user's memory too. Whose
+memory it is comes from the `user_id` your code runs the session with; the session id groups what is saved.
+`recall` searches once a turn and adds what it finds to the instructions; `remember` saves each user message and
+each agent's reply, only what it has not saved before. With several agents, give each that answers the two
+callbacks. `google-adk` 1.26 or newer.
 
 In every integration, a memory outage answers the model "Memory is unavailable right now; carry on without it."
 and lets the run go on, unless `strict=True`. A wrong key raises either way. Each makes its own client on first

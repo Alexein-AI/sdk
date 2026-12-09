@@ -8,6 +8,12 @@
   instructions, and after it the message and the final answer are saved in the session. `memory.tools()` gives
   the model `memory_search` and `memory_open`, and `memory_add` with `write=True`. Without a `user_id`, each run
   reads `session.state["user_id"]`, so one agent serves every user.
+- `alexein.google_adk` (`pip install "alexein[google-adk]"`, `google-adk` 1.26 or newer): `AlexeinMemoryService`, ADK's
+  own memory service, kept in Alexein. Given to a `Runner` as `memory_service`, ADK's `load_memory` and
+  `preload_memory` tools and a callback's `search_memory`, `add_session_to_memory`, `add_memory` and
+  `delete_memory` reach the app user the session runs for. `recall` as a `before_model_callback` searches once a
+  turn and adds what it finds to the instructions, `remember` as an `after_agent_callback` saves what is new in
+  the session, and `tools(write=False)` gives `memory_search`, `memory_open` and `memory_add`.
 
 ## 0.3.8 - 2026-12-07
 

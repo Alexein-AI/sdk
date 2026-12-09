@@ -27,6 +27,7 @@ langgraph = ["langgraph>=1.2", "langchain>=1"]
 openai-agents = ["openai-agents>=0.24"]
 crewai = ["crewai>=1.15,<1.16"]
 agent-framework = ["agent-framework-core>=1.15"]
+google-adk = ["google-adk>=1.26"]
 
 [project.urls]
 Homepage = "https://alexein.ai"
@@ -50,6 +51,8 @@ openai-agents = ["openai-agents>=0.24"]
 # Microsoft Agent Framework: its core alone, which holds the agent, the context provider and the
 # tools; the tests drive it with a scripted chat client of their own.
 agent-framework = ["agent-framework-core>=1.15"]
+# Google ADK installs beside either, but is tested in an environment of its own, as they are.
+google-adk = ["google-adk>=1.26"]
 
 [tool.uv]
 default-groups = ["dev", "crewai"]
