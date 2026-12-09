@@ -6,7 +6,11 @@
 
 import { Agent } from "@mastra/core/agent";
 import { MockMemory } from "@mastra/core/memory";
-import { MASTRA_RESOURCE_ID_KEY, RequestContext } from "@mastra/core/request-context";
+import {
+  MASTRA_RESOURCE_ID_KEY,
+  MASTRA_THREAD_ID_KEY,
+  RequestContext,
+} from "@mastra/core/request-context";
 import { createTool } from "@mastra/core/tools";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -102,6 +106,20 @@ describe("in a run", () => {
     await agent(m, scripted(says("Hi."))).generate("Hi", { requestContext });
     expect(users(sent)).toEqual(new Set(["signed-in"]));
     expect(bodies(sent, "add")[0]!.items[0].session).toBeUndefined();
+  });
+
+  it("takes the conversation from the request context too, as server code sets both", async () => {
+    const { m, sent } = load();
+    const requestContext = new RequestContext([
+      [MASTRA_RESOURCE_ID_KEY, "signed-in"],
+      [MASTRA_THREAD_ID_KEY, "conv-9"],
+    ]);
+    await agent(m, scripted(says("Hi."))).generate("Hi", { requestContext });
+    expect(users(sent)).toEqual(new Set(["signed-in"]));
+    expect(bodies(sent, "add")[0]!.items.map((i: { session?: string }) => i.session)).toEqual([
+      "conv-9",
+      "conv-9",
+    ]);
   });
 
   it("must know whose memory it is, and asks nothing until it does", async () => {
