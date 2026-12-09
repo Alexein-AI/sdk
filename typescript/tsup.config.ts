@@ -21,5 +21,5 @@ export default defineConfig({
   clean: true,
   sourcemap: false,
   target: "node20",
-  external: [/^@langchain\//, /^@openai\//, /^@ai-sdk\//, /^@mastra\//, "zod"],
+  external: [/^@langchain\//, /^@openai\//, /^@ai-sdk\//, /^@mastra\//, "ai", "zod"],
 });

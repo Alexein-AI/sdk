@@ -1,11 +1,11 @@
 /**
- * Memory for any model of the Vercel AI SDK, with no tool for the model to call: a language model
- * middleware.
+ * Memory for any model of the Vercel AI SDK: a language model middleware that reads and saves
+ * memory around every call, and tools the model calls when it decides to.
  *
  * ```ts
  * import { generateText, wrapLanguageModel } from "ai";
  * import { Memory } from "@alexein/sdk";
- * import { alexeinMiddleware } from "@alexein/sdk/ai-sdk";
+ * import { alexeinMiddleware, alexeinTools } from "@alexein/sdk/ai-sdk";
  *
  * const memory = new Memory(); // one for the process
  * const model = wrapLanguageModel({
@@ -13,11 +13,15 @@
  *   middleware: alexeinMiddleware(memory, { userId: "dana", session: "conv-7" }),
  * });
  * await generateText({ model, messages });
+ * // and, if you like, tools: memory_search, memory_open and, with `write`, memory_add
+ * const tools = alexeinTools(memory, { userId: "dana", session: "conv-7", write: true });
+ * await generateText({ model, tools, messages });
  * ```
  *
- * Before each call, what memory holds about the user's latest message is added to the system
- * prompt, as quoted data; after it, the user's message and the final reply are saved, a stream's
- * once it ends. Memory never throws, and never holds a call up longer than `budget`.
+ * With the middleware, before each call, what memory holds about the user's latest message is
+ * added to the system prompt, as quoted data; after it, the user's message and the final reply are
+ * saved, a stream's once it ends. The middleware never throws, and never holds a call up longer
+ * than `budget`. The tools are in `./tools.ts`.
  */
 
 import type {
@@ -34,8 +38,15 @@ import {
   latestAsked,
 } from "../wrap/memory.js";
 
+export { NOTHING_FOUND, NOTHING_YET, UNAVAILABLE } from "../integrations/shared.js";
 export { AutoMemory, HEADER } from "../wrap/memory.js";
 export type { AutoMemoryOptions, RecallInfo } from "../wrap/memory.js";
+export {
+  type AlexeinReadTools,
+  type AlexeinTools,
+  type AlexeinToolsOptions,
+  alexeinTools,
+} from "./tools.js";
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
 

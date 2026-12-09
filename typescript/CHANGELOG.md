@@ -9,6 +9,9 @@
   `memory_open` (`{ write: true }` adds `memory_add`) as Mastra tools. Whose memory is read is the run's
   resource: `MASTRA_RESOURCE_ID_KEY` in the request context, else the call's `memory.resource`. Fails open unless
   `strict`. Needs `@mastra/core` 1.11 or later, an optional peer dependency.
+- `@alexein/sdk/ai-sdk`: `alexeinTools(memory, { userId })`, the same three tools as AI SDK `tool()`s for
+  `generateText`, `streamText` or a `ToolLoopAgent`, for the `userId` your code passes (`memory_add` with
+  `write: true`). `ai` 7 is now an optional peer dependency of this entry point, which imports `tool` from it.
 
 ## 0.3.7 - 2026-12-02
 

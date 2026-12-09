@@ -21,7 +21,7 @@ own behaviour wins, then the docs, then this file - and this file is fixed.
 | OpenAI Agents SDK | `alexein.openai_agents`, extra `[openai-agents]` | `@alexein/sdk/openai-agents` (peer deps)                              |
 | CrewAI            | `alexein.crewai`, extra `[crewai]`               | -                                                                     |
 | Model clients     | `alexein.wrap` (no extra: duck-typed)            | `@alexein/sdk/wrap` (no dependency)                                   |
-| AI SDK            | -                                                | `@alexein/sdk/ai-sdk` (`@ai-sdk/provider` 4 types, optional peer)     |
+| AI SDK            | -                                                | `@alexein/sdk/ai-sdk` (`@ai-sdk/provider` 4 types, `ai` 7, optional peers) |
 | Mastra            | -                                                | `@alexein/sdk/mastra` (`@mastra/core` 1.11+, optional peer)           |
 | Scaffolding CLI   | `alexein-cli` (`uvx alexein-cli init langgraph`) | `@alexein/cli` (`npx @alexein/cli init langgraph`)                    |
 | LiveKit           | `alexein-livekit` (`import alexein_livekit`)     | -                                                                     |

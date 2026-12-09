@@ -8,8 +8,8 @@ npm install @alexein/sdk
 ```
 
 Node 20 or newer, or any runtime with `fetch`: Bun, Deno, edge runtimes. No dependencies. ESM and
-CommonJS, with types. LangGraph.js, the OpenAI Agents SDK and Mastra are built in, as their own
-entry points.
+CommonJS, with types. LangGraph.js, the OpenAI Agents SDK, Mastra and the AI SDK are built in, as
+their own entry points.
 
 The full guide is at [docs.alexein.ai](https://docs.alexein.ai/sdks/typescript).
 
@@ -261,6 +261,24 @@ const { text } = await generateText({ model, messages });
 memoryOf(client).flush()` (`await middleware.alexein.flush()` for the AI SDK) before it returns. Without a `memory`, a client for the process is made from
 `ALEXEIN_API_KEY`. The AI SDK middleware is for AI SDK 7 (`@ai-sdk/provider` 4). See
 `examples/wrapped-client.ts`.
+
+For a model that decides when to look, as well or instead, `alexeinTools` gives the AI SDK `tool()`s for one
+app user: `memory_search` and `memory_open`, and with `write: true`, `memory_add`.
+
+```ts
+import { alexeinTools } from "@alexein/sdk/ai-sdk";
+
+const { text } = await generateText({
+  model,
+  tools: { ...alexeinTools(memory, { userId, session: conversationId, write: true }), ...yours },
+  stopWhen: isStepCount(5),
+  messages,
+});
+```
+
+No tool takes a user: whose memory they read is the `userId` your code passes. When memory is down, a tool tells
+the model so; with `strict: true` it throws, which the AI SDK hands the model as the tool's error. Options:
+`session` (what `memory_add` saves under), `write`, `fast`, `maxChars`, `strict`, `timeout`.
 
 ## LangGraph.js
 
