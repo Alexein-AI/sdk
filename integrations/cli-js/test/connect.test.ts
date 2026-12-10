@@ -194,11 +194,31 @@ describe("connect", () => {
     });
   });
 
+  it("takes Claude Code's server out first when --force gives it a new key", async () => {
+    const computer = new Computer(["claude"], {
+      "claude mcp": "alexein:\n  Scope: User config (available in all your projects)",
+    });
+    await run(computer, { key: "tm_new", force: true });
+    expect(computer.ran).toEqual([
+      `claude mcp remove --scope user ${NAME}`,
+      `claude mcp add --transport http --scope user ${NAME} ${URL} --header Authorization: Bearer tm_new --header X-Alexein-User: me`,
+    ]);
+  });
+
+  it("puts Copilot's headers after its name and address", async () => {
+    // Copilot's --header, like Claude Code's, takes every value after it.
+    const computer = new Computer(["copilot"]);
+    await run(computer, { key: "tm_secret" });
+    expect(computer.ran).toEqual([
+      `copilot mcp add --transport http ${NAME} ${URL} --header Authorization: Bearer tm_secret --header X-Alexein-User: me`,
+    ]);
+  });
+
   it("sends a key in headers with --key, installs no plugin, and skips Codex", async () => {
     const computer = new Computer(["claude", "codex"]).file(".cursor/mcp.json", "{}");
     const { said } = await run(computer, { key: "tm_secret" });
     expect(computer.ran).toEqual([
-      `claude mcp add --transport http --scope user --header Authorization: Bearer tm_secret --header X-Alexein-User: me ${NAME} ${URL}`,
+      `claude mcp add --transport http --scope user ${NAME} ${URL} --header Authorization: Bearer tm_secret --header X-Alexein-User: me`,
     ]);
     expect(computer.json(".cursor/mcp.json").mcpServers[NAME].headers).toEqual({
       Authorization: "Bearer tm_secret",

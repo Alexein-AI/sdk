@@ -605,7 +605,7 @@ export const CLIENTS: Client[] = [
     present: (host) =>
       host.run("claude", ["mcp", "get", NAME]).code === 0 ||
       /alexein@alexein/.test(host.run("claude", ["plugin", "list"]).out),
-    plan: (_host, o) =>
+    plan: (host, o) =>
       o.plugins && !o.key
         ? {
             how: "the Alexein AI plugin",
@@ -617,6 +617,11 @@ export const CLIENTS: Client[] = [
         : {
             how: "claude mcp add",
             steps: [
+              // With --force, the server already at the user scope goes first: Claude Code will not
+              // add a name it holds, so a new key could not take the old one's place.
+              ...(/Scope: User/.test(host.run("claude", ["mcp", "get", NAME]).out)
+                ? [["claude", ["mcp", "remove", "--scope", "user", NAME]] as [string, string[]]]
+                : []),
               [
                 "claude",
                 [
@@ -626,9 +631,10 @@ export const CLIENTS: Client[] = [
                   "http",
                   "--scope",
                   "user",
-                  ...(o.key ? headerFlags("--header", o.key) : []),
                   NAME,
                   URL,
+                  // After the name and address: Claude Code's --header takes every value after it.
+                  ...(o.key ? headerFlags("--header", o.key) : []),
                 ],
               ],
             ],
@@ -718,9 +724,10 @@ export const CLIENTS: Client[] = [
                   "add",
                   "--transport",
                   "http",
-                  ...(o.key ? headerFlags("--header", o.key) : []),
                   NAME,
                   URL,
+                  // After the name and address, as for Claude Code: --header takes every value after it.
+                  ...(o.key ? headerFlags("--header", o.key) : []),
                 ],
               ],
             ],

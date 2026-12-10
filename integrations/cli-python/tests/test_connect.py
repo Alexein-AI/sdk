@@ -163,12 +163,33 @@ def test_writes_devin_desktops_file_when_its_cli_is_not_installed(tmp_path: Path
     }
 
 
+def test_takes_claude_codes_server_out_first_when_force_gives_it_a_new_key(tmp_path: Path) -> None:
+    listed = {"claude mcp": "alexein:\n  Scope: User config (available in all your projects)"}
+    computer = Computer(tmp_path, ["claude"], listed)
+    run(computer, key="tm_new", force=True)
+    assert computer.ran == [
+        f"claude mcp remove --scope user {NAME}",
+        f"claude mcp add --transport http --scope user {NAME} {URL} "
+        "--header Authorization: Bearer tm_new --header X-Alexein-User: me",
+    ]
+
+
+def test_puts_copilots_headers_after_its_name_and_address(tmp_path: Path) -> None:
+    # Copilot's --header, like Claude Code's, takes every value after it.
+    computer = Computer(tmp_path, ["copilot"])
+    run(computer, key="tm_secret")
+    assert computer.ran == [
+        f"copilot mcp add --transport http {NAME} {URL} "
+        "--header Authorization: Bearer tm_secret --header X-Alexein-User: me"
+    ]
+
+
 def test_sends_a_key_in_headers_installs_no_plugin_and_skips_codex(tmp_path: Path) -> None:
     computer = Computer(tmp_path, ["claude", "codex"]).file(".cursor/mcp.json", "{}")
     _, said = run(computer, key="tm_secret")
     assert computer.ran == [
-        "claude mcp add --transport http --scope user --header Authorization: Bearer tm_secret "
-        f"--header X-Alexein-User: me {NAME} {URL}"
+        f"claude mcp add --transport http --scope user {NAME} {URL} "
+        "--header Authorization: Bearer tm_secret --header X-Alexein-User: me"
     ]
     assert computer.json(".cursor/mcp.json")["mcpServers"][NAME]["headers"] == {
         "Authorization": "Bearer tm_secret",
