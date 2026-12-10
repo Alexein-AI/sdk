@@ -338,7 +338,7 @@ def _claude_present(host: Host) -> bool:
     )
 
 
-def _claude_plan(_host: Host, o: ConnectOptions) -> Plan:
+def _claude_plan(host: Host, o: ConnectOptions) -> Plan:
     if _with_plugin(o):
         return Plan(
             "the Alexein AI plugin",
@@ -348,7 +348,14 @@ def _claude_plan(_host: Host, o: ConnectOptions) -> Plan:
             ],
         )
     add = ["mcp", "add", "--transport", "http", "--scope", "user"]
-    return Plan("claude mcp add", [("claude", [*add, *header_flags("--header", o.key), NAME, URL])])
+    # With --force, the server already at the user scope goes first: Claude Code will not add a
+    # name it holds, so a new key could not take the old one's place.
+    steps: list[Step] = []
+    if re.search(r"Scope: User", host.run("claude", ["mcp", "get", NAME]).out):
+        steps.append(("claude", ["mcp", "remove", "--scope", "user", NAME]))
+    # After the name and address: Claude Code's --header takes every value after it.
+    steps.append(("claude", [*add, NAME, URL, *header_flags("--header", o.key)]))
+    return Plan("claude mcp add", steps)
 
 
 def _claude_removal(host: Host) -> Plan | None:
@@ -379,7 +386,8 @@ def _copilot_plan(_host: Host, o: ConnectOptions) -> Plan:
                 ("copilot", ["plugin", "install", "alexein-ai@alexein-ai"]),
             ],
         )
-    add = ["mcp", "add", "--transport", "http", *header_flags("--header", o.key), NAME, URL]
+    # After the name and address, as for Claude Code: --header takes every value after it.
+    add = ["mcp", "add", "--transport", "http", NAME, URL, *header_flags("--header", o.key)]
     return Plan("copilot mcp add", [("copilot", add)])
 
 

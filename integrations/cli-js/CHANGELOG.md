@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.1 - 2026-12-10
+
+- `connect --only claude-code --key` works: the headers come after the server's name and address,
+  since Claude Code's `--header` takes every value after it, and before, it read the name and the
+  address as headers and stopped. The same for `--only copilot --key`.
+- `--force` with `--key` gives Claude Code's server the new key: the server at the user scope is
+  taken out first, as Claude Code will not add a name it already holds.
+
 ## 0.8.0 - 2026-12-10
 
 - `connect` adds Alexein to ten more agents, each signed in through its own browser sign-in, or

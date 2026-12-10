@@ -336,7 +336,7 @@ strands = [{ name = "strands-agents", specifier = ">=1.62" }]
 
 [[package]]
 name = "alexein-cli"
-version = "0.8.0"
+version = "0.8.1"
 source = { editable = "." }
 dependencies = [
     { name = "alexein" },
