@@ -273,8 +273,8 @@ already (`codex plugin add alexein@alexein`), `connect` adds nothing beside it.
 Then you sign in to Alexein from each tool, and keep **Read and save** so it can save: `connect`
 says where, and starts the sign-in itself where a tool can from the terminal (Codex, Muse Code,
 Factory Droid, and the servers added with `--no-plugin` to Claude Code, OpenCode and OpenClaw).
-No key is written anywhere. With `--key`, a settings file `connect` writes the key into is made
-readable by you alone,
+No key is written anywhere. With `--key`, a settings file `connect` writes the key into, and the one Gemini CLI, Qwen Code or Cline
+writes it into, is made readable by you alone,
 a failed command's output is shown with the key masked, and Kilo Code's entry turns its own
 sign-in off (`"oauth": false`). claude.ai, Claude Desktop and ChatGPT are added from the app: see
 the [docs](https://docs.alexein.ai/mcp).

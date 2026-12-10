@@ -39,6 +39,7 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 
 from alexein_cli._version import __version__
 from alexein_cli.jsonc import drop_in, read_jsonc, set_in
@@ -227,6 +228,11 @@ class Client:
     kept: Callable[[Host, ConnectOptions], str | None] | None = None
     # What `--remove` leaves of Alexein, said after it (a plugin it did not install), or None.
     leaves: Callable[[Host], str | None] | None = None
+    # What says where its `alexein` server points: its entry, or the tool's listing. With
+    # ALEXEIN_MCP_URL, Alexein counts as there only where this holds that address.
+    where: Callable[[Host], str] | None = None
+    # The file the tool's own command writes a key into: made readable by its owner alone after.
+    key_file: Callable[[Host], Path] | None = None
 
     def signs_in(self, o: ConnectOptions) -> str:
         return self.sign_in(o) if callable(self.sign_in) else self.sign_in
@@ -314,6 +320,24 @@ def _locked(path: Path) -> Generator[None]:
         lock.unlink(missing_ok=True)
 
 
+def _resolved(path: Path) -> Path:
+    """The file `path` stands for: what a symlink points to, followed even where that is not
+    there yet (a dotfiles link made before its file), so the link stays and its target gets the
+    text."""
+    at = path
+    for _ in range(40):
+        if not at.is_symlink():
+            break
+        link = Path(os.readlink(at))
+        at = link if link.is_absolute() else at.parent / link
+    return Path(os.path.realpath(at)) if at.exists() else at
+
+
+def _write_in_place(path: Path, text: str) -> None:
+    with path.open("w", encoding="utf-8", newline="") as file:
+        file.write(text)
+
+
 def _replace(path: Path, text: str, mode: int, fresh: bool) -> None:
     """`text` put in place of `path` whole, as UTF-8 with the line endings it holds: written
     beside it, then renamed over it, so nobody ever reads it half-written."""
@@ -347,7 +371,7 @@ def update(
     this one changed. A symlink stays one: what it points to is changed. A file there keeps its
     own mode, and one it makes gets 0644; a key (`secret`) makes either 0600. A copy is kept
     first (`copy`). Whether it changed."""
-    target = Path(os.path.realpath(path)) if path.exists() else path
+    target = _resolved(path)
     if not target.parent.exists():
         if change(None) is None:
             return False
@@ -366,7 +390,14 @@ def update(
             if copy:
                 keep_copy(path)
         mode = 0o600 if secret else (target.stat().st_mode & 0o7777 if there else 0o644)
-        _replace(target, after, mode, not there)
+        # A file with another name (a hard link, as some dotfiles managers make) is written where
+        # it is, under the lock, so every name keeps it: a rename would leave the others the old
+        # text.
+        if there and target.stat().st_nlink > 1:
+            _write_in_place(target, after)
+            os.chmod(target, mode)
+        else:
+            _replace(target, after, mode, not there)
         return True
 
 
@@ -752,7 +783,9 @@ class CodexHas:
 def codex_has(host: Host) -> CodexHas:
     listed = host.run("codex", ["mcp", "list"]).out
     return CodexHas(
-        plugin=re.search(r"^\s*\S*alexein-ai\S*(\s|$)", listed, re.MULTILINE) is not None,
+        # Named `alexein-ai`, maybe after the plugin's own prefix; not `alexein-ai-dev`, a server
+        # of the person's own.
+        plugin=re.search(r"^\s*(?:\S*[:@/])?alexein-ai(\s|$)", listed, re.MULTILINE) is not None,
         server=re.search(r"^\s*alexein(\s|$)", listed, re.MULTILINE) is not None,
         hooks=has_codex_hooks(host),
     )
@@ -864,6 +897,12 @@ def set_commented(
     done = edit_commented(path, lambda text: set_in(text, [*field, NAME], entry), bool(o.key))
     assert done is not None
     return done
+
+
+def _entry_of(path: Path, field: Sequence[str]) -> str:
+    """The `alexein` entry under `field`, as JSON; "" when there is none."""
+    entry = commented_servers(path, field).get(NAME)
+    return "" if entry is None else json.dumps(entry, separators=(",", ":"))
 
 
 def drop_commented(path: Path, field: Sequence[str]) -> Path | None:
@@ -1023,6 +1062,7 @@ def _qwen_plan(_host: Host, o: ConnectOptions) -> Plan:
 CLIENTS: list[Client] = [
     Client(
         id="claude-code",
+        where=lambda host: host.run("claude", ["mcp", "get", NAME]).out,
         name="Claude Code",
         found=lambda host: host.has("claude"),
         present=_claude_present,
@@ -1039,6 +1079,7 @@ CLIENTS: list[Client] = [
     ),
     Client(
         id="cursor",
+        where=lambda host: _entry_of(cursor_settings(host), ["mcpServers"]),
         name="Cursor",
         found=lambda host: host.has("cursor") or (host.home / ".cursor").exists(),
         present=lambda host: has_commented(cursor_settings(host), ["mcpServers"]),
@@ -1051,6 +1092,7 @@ CLIENTS: list[Client] = [
     ),
     Client(
         id="vscode",
+        where=lambda host: _entry_of(vscode_settings(host), ["servers"]),
         name="VS Code",
         found=lambda host: host.has("code"),
         present=lambda host: has_commented(vscode_settings(host), ["servers"]),
@@ -1062,6 +1104,7 @@ CLIENTS: list[Client] = [
     ),
     Client(
         id="copilot",
+        where=lambda host: host.run("copilot", ["mcp", "list"]).out,
         name="GitHub Copilot CLI",
         found=lambda host: host.has("copilot"),
         present=lambda host: mentions(host.run("copilot", ["mcp", "list"]).out),
@@ -1075,6 +1118,7 @@ CLIENTS: list[Client] = [
     ),
     Client(
         id="codex",
+        where=lambda host: host.run("codex", ["mcp", "list"]).out,
         name="Codex",
         found=lambda host: host.has("codex"),
         # The plugin, or the server: `@alexein/cli`'s hooks alone (its run cut short, or its
@@ -1098,6 +1142,8 @@ CLIENTS: list[Client] = [
     ),
     Client(
         id="gemini-cli",
+        key_file=lambda host: host.home / ".gemini" / "settings.json",
+        where=lambda host: host.run("gemini", ["mcp", "list"]).out,
         name="Gemini CLI",
         aliases=("gemini",),
         found=lambda host: host.has("gemini"),
@@ -1108,6 +1154,7 @@ CLIENTS: list[Client] = [
     ),
     Client(
         id="antigravity",
+        where=lambda host: host.run("agy", ["mcp", "list"]).out,
         name="Antigravity",
         found=lambda host: host.has("agy"),
         present=lambda host: (
@@ -1120,6 +1167,7 @@ CLIENTS: list[Client] = [
     ),
     Client(
         id="devin",
+        where=lambda host: _entry_of(devin_settings(host), ["mcpServers"]),
         name="Devin Desktop",
         found=lambda host: host.has("devin") or devin_settings(host).parent.exists(),
         present=lambda host: has_commented(devin_settings(host), ["mcpServers"]),
@@ -1134,6 +1182,11 @@ CLIENTS: list[Client] = [
     ),
     Client(
         id="opencode",
+        where=lambda host: (
+            _entry_of(opencode_settings(host), ["mcp", "servers"])
+            + _entry_of(opencode_settings(host), ["mcp"])
+            + host.run("opencode", ["mcp", "list"]).out
+        ),
         name="OpenCode",
         found=lambda host: host.has("opencode"),
         present=lambda host: (
@@ -1160,6 +1213,7 @@ CLIENTS: list[Client] = [
     ),
     Client(
         id="openclaw",
+        where=lambda host: host.run("openclaw", ["mcp", "list"]).out,
         name="OpenClaw",
         found=lambda host: host.has("openclaw"),
         present=lambda host: (
@@ -1177,6 +1231,7 @@ CLIENTS: list[Client] = [
     Client(
         # Grok Build's terminal app, where the Cursor CLI went: user scope is its default.
         id="grok",
+        where=lambda host: host.run("grok", ["mcp", "list"]).out,
         name="Grok Build",
         found=lambda host: host.has("grok"),
         present=lambda host: (
@@ -1196,6 +1251,10 @@ CLIENTS: list[Client] = [
     ),
     Client(
         id="kiro",
+        where=lambda host: (
+            _entry_of(kiro_settings(host), ["mcpServers"])
+            + (host.run("kiro-cli", ["mcp", "list", "global"]).out if host.has("kiro-cli") else "")
+        ),
         name="Kiro",
         found=lambda host: host.has("kiro-cli") or (host.home / ".kiro").exists(),
         present=lambda host: (
@@ -1213,6 +1272,7 @@ CLIENTS: list[Client] = [
     Client(
         # Zed's settings hold comments: the entry is written into the text, the rest kept.
         id="zed",
+        where=lambda host: _entry_of(zed_settings(host), ["context_servers"]),
         name="Zed",
         found=lambda host: host.has("zed") or zed_settings(host).parent.exists(),
         present=lambda host: has_commented(zed_settings(host), ["context_servers"]),
@@ -1226,6 +1286,8 @@ CLIENTS: list[Client] = [
     ),
     Client(
         id="cline",
+        where=lambda host: _entry_of(cline_settings(host), ["mcpServers"]),
+        key_file=cline_settings,
         name="Cline",
         found=lambda host: host.has("cline"),
         present=lambda host: has_commented(cline_settings(host), ["mcpServers"]),
@@ -1235,6 +1297,7 @@ CLIENTS: list[Client] = [
     ),
     Client(
         id="muse",
+        where=lambda host: _entry_of(muse_settings(host), ["mcp_servers"]),
         name="Muse Code",
         found=lambda host: host.has("muse") or muse_settings(host).parent.exists(),
         present=lambda host: has_commented(muse_settings(host), ["mcp_servers"]),
@@ -1253,6 +1316,7 @@ CLIENTS: list[Client] = [
         # `amp mcp add` documents neither the file it writes nor a command to take a server out:
         # the entry goes in Amp's user settings, which it documents.
         id="amp",
+        where=lambda host: _entry_of(amp_settings(host), ["amp.mcpServers"]),
         name="Amp",
         found=lambda host: host.has("amp") or amp_settings(host).parent.exists(),
         present=lambda host: has_commented(amp_settings(host), ["amp.mcpServers"]),
@@ -1266,6 +1330,7 @@ CLIENTS: list[Client] = [
     ),
     Client(
         id="droid",
+        where=lambda host: host.run("droid", ["mcp", "list"]).out,
         name="Factory Droid",
         found=lambda host: host.has("droid"),
         present=lambda host: mentions(host.run("droid", ["mcp", "list"]).out),
@@ -1277,6 +1342,7 @@ CLIENTS: list[Client] = [
     Client(
         # Kilo documents its settings, not a command that adds a server to them.
         id="kilo",
+        where=lambda host: _entry_of(kilo_settings(host), ["mcp"]),
         name="Kilo Code",
         found=lambda host: host.has("kilo") or (_config_home(host) / "kilo").exists(),
         present=lambda host: has_commented(kilo_settings(host), ["mcp"]),
@@ -1289,6 +1355,7 @@ CLIENTS: list[Client] = [
     Client(
         # Junie documents its settings, not a command that adds a server to them.
         id="junie",
+        where=lambda host: _entry_of(junie_settings(host), ["mcpServers"]),
         name="Junie",
         found=lambda host: host.has("junie") or (host.home / ".junie").exists(),
         present=lambda host: has_commented(junie_settings(host), ["mcpServers"]),
@@ -1302,6 +1369,10 @@ CLIENTS: list[Client] = [
     ),
     Client(
         id="qwen",
+        where=lambda host: (
+            _entry_of(qwen_settings(host), ["mcpServers"]) + host.run("qwen", ["mcp", "list"]).out
+        ),
+        key_file=qwen_settings,
         name="Qwen Code",
         found=lambda host: host.has("qwen"),
         present=lambda host: (
@@ -1335,8 +1406,10 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
     # Another server address, for testing against another deployment: the servers alone go to
     # it, as a plugin's server is at Alexein's own address.
     elsewhere = (host.env.get("ALEXEIN_MCP_URL") or "").strip()
-    if elsewhere and not re.match(r"https?://[^\s/]+", elsewhere):
-        console.fail(f"ALEXEIN_MCP_URL is not an http(s) address: {elsewhere}")
+    if elsewhere and not _usable_url(elsewhere):
+        console.fail(
+            f"ALEXEIN_MCP_URL is not an https address (or http on this computer): {elsewhere}"
+        )
         return 2
     if elsewhere:
         o = dataclasses.replace(o, url=elsewhere, plugins=False)
@@ -1348,8 +1421,20 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
     only = [canonical(name) for name in o.only]
     asked = [c for c in CLIENTS if not only or c.id in only]
     found = [c for c in asked if c.found(host)]
+    # With ALEXEIN_MCP_URL, Alexein counts as there only where it points at that address: an
+    # entry at Alexein's own is moved, not left for a tester to use unknowingly.
+    moved: set[str] = set()
+
+    def has(c: Client) -> bool:
+        if not c.present(host):
+            return False
+        if not o.url or c.where is None or o.url in c.where(host):
+            return True
+        moved.add(c.id)
+        return False
+
     if o.as_json:
-        present = {c.id for c in found if c.present(host)}
+        present = {c.id for c in found if has(c)}
         tools = [
             {
                 "id": c.id,
@@ -1369,9 +1454,10 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
         console.line("  No AI tools found that connect from here.")
         console.line(f"  {ELSEWHERE}: {DOCS}")
         return 1 if o.only else 0
-    present = {c.id for c in found if c.present(host)}
+    present = {c.id for c in found if has(c)}
     for c in found:
-        console.step("has" if c.id in present else "found", c.name)
+        name = f"{c.name} (alexein at another address)" if c.id in moved else c.name
+        console.step("has" if c.id in present else "found", name)
     for c in asked:
         if c not in found:
             console.step("missing", c.name)
@@ -1448,6 +1534,10 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
                 try:
                     steps(plan)
                     how = plan.how
+                    # The tool wrote the key itself, in a file others may read.
+                    key_file = c.key_file(host) if o.key and c.key_file else None
+                    if key_file is not None and key_file.exists():
+                        os.chmod(key_file, 0o600)
                 except RuntimeError as error:
                     if plan.fallback is None:
                         raise RuntimeError(
@@ -1494,6 +1584,22 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
     console.line()
     console.line(f"  {ELSEWHERE}: {DOCS}")
     return 1 if failed else 0
+
+
+def _usable_url(text: str) -> bool:
+    """Whether ALEXEIN_MCP_URL can be used: https, or plain http only to this computer."""
+    if re.search(r"\s", text):
+        return False
+    try:
+        parsed = urlsplit(text)
+        host = parsed.hostname
+    except ValueError:
+        return False
+    if not host:
+        return False
+    return parsed.scheme == "https" or (
+        parsed.scheme == "http" and host in ("localhost", "127.0.0.1", "::1")
+    )
 
 
 def _remove(todo: list[Client], o: ConnectOptions, console: Console, host: Host) -> int:

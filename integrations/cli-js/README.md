@@ -85,7 +85,7 @@ Alexein AI's plugins sign themselves in: for Claude Code, Copilot CLI, OpenCode 
 browser sign-in opens once, when the tool next starts (or run `/alexein-sign-in` in OpenCode,
 `/alexein:sign-in` in Grok Build); in OpenClaw, send `/alexein sign-in` to your agent. One sign-in serves the plugin's memory tools and
 its hooks alike. No key is written anywhere. With `--key`, a settings file `connect` writes the key
-into is made readable by you alone, a failed command's output is shown with the key masked, and Kilo Code's
+into, and the one Gemini CLI, Qwen Code or Cline writes it into, is made readable by you alone, a failed command's output is shown with the key masked, and Kilo Code's
 entry turns its own sign-in off (`"oauth": false`). claude.ai, Claude Desktop and ChatGPT are
 added from the app: see the [docs](https://docs.alexein.ai/mcp).
 

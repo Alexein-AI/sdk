@@ -67,32 +67,24 @@ def older(a: str, b: str) -> bool:
     return x + [0] * (width - len(x)) < y + [0] * (width - len(y))
 
 
-# How each CLI's installed copy is brought up to date, by the name its --version gives.
-UPGRADES = {
-    "@alexein/cli": "npm update -g @alexein/cli",
-    "alexein-cli": f"uv tool upgrade {PACKAGE}",
-}
-
-
 def stale_note(host: Host, self_path: str | None = None) -> str | None:
-    """Where this run is not the installed `alexein` (uvx's copy) and that one is older, a line
-    that says so and how to update it: what `install` put on PATH stays at the version it
-    installed. `self_path` is the file this run was started from, so the installed copy itself
-    is not run again."""
+    """Where this run is not the installed `alexein` (uvx's copy) and that one is this package at
+    an older version, a line that says so and how to update it: what `install` put on PATH stays
+    at the version it installed. An `alexein` from @alexein/cli (npm) is left alone: its versions
+    are its own, and no update of it could reach this one's. `self_path` is the file this run was
+    started from, so the installed copy itself is not run again."""
     path = _lasting(host)
     if path is None:
         return None
     self_path = sys.argv[0] if self_path is None else self_path
     if self_path and os.path.realpath(path) == os.path.realpath(self_path):
         return None
-    said = re.search(
-        r"(@alexein/cli|alexein-cli) v?(\d+(?:\.\d+)*)", host.run(path, ["--version"]).out
-    )
-    if said is None or not older(said[2], __version__):
+    said = re.search(r"\balexein-cli v?(\d+(?:\.\d+)*)", host.run(path, ["--version"]).out)
+    if said is None or not older(said[1], __version__):
         return None
     return (
-        f"The alexein command installed here is {said[2]}, older than this {__version__}: "
-        f"{UPGRADES[said[1]]}"
+        f"The alexein command installed here is {said[1]}, older than this {__version__}: "
+        f"uv tool upgrade {PACKAGE}"
     )
 
 

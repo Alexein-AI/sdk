@@ -155,15 +155,14 @@ describe("an installed alexein older than this one", () => {
     }
   }
 
-  it("says so at a terminal, with how to update it, for either CLI's copy", async () => {
+  it("says so at a terminal, with how to update it, for a copy of this package alone", async () => {
     const console = quiet();
     await offerInstall(console, new Installed("@alexein/cli 0.7.0"), true);
     expect(console.said.join("\n")).toContain(
       `The alexein command installed here is 0.7.0, older than this ${VERSION}: npm update -g @alexein/cli`,
     );
-    expect(staleNote(new Installed("alexein-cli 0.6.1"), "/elsewhere/bin.js")).toBe(
-      `The alexein command installed here is 0.6.1, older than this ${VERSION}: uv tool upgrade alexein-cli`,
-    );
+    // alexein-cli's versions are its own: never compared with this package's.
+    expect(staleNote(new Installed("alexein-cli 0.6.1"), "/elsewhere/bin.js")).toBeUndefined();
   });
 
   it("says nothing of one as new, of this very copy, or where the output is not a terminal", async () => {

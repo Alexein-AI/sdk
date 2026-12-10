@@ -3,6 +3,7 @@
 import {
   chmodSync,
   existsSync,
+  linkSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -1344,8 +1345,87 @@ describe("connect, beside the plugins and other runs", () => {
     expect(said).toContain(`Servers go to ${staging} (ALEXEIN_MCP_URL), and no plugins.`);
     expect(said).toMatch(/skipped\s+Codex: its hooks need ALEXEIN_API_URL/);
 
-    computer.env = { ALEXEIN_MCP_URL: "staging" };
-    expect((await run(computer)).code).toBe(2);
+    for (const bad of ["staging", "http://203.0.113.9:8080/v1/mcp", "https://a b", "ftp://x"]) {
+      computer.env = { ALEXEIN_MCP_URL: bad };
+      expect((await run(computer)).code).toBe(2);
+    }
+    computer.env = { ALEXEIN_MCP_URL: "http://localhost:8000/v1/mcp" };
+    expect((await run(computer, { only: ["cursor"] })).code).toBe(0);
+  });
+
+  it("counts Alexein as there under ALEXEIN_MCP_URL only where it points at that address", async () => {
+    const staging = "https://staging-api.alexein.ai/v1/mcp";
+    const computer = new Computer(["claude", "gemini"], {
+      "claude mcp": `alexein:\n  Scope: User config\n  Type: http\n  URL: ${URL}`,
+      "gemini mcp": `alexein: ${URL} (http)`,
+    }).file(".cursor/mcp.json", JSON.stringify({ mcpServers: { [NAME]: { url: URL } } }));
+    computer.env = { ALEXEIN_MCP_URL: staging };
+    const { code, said } = await run(computer);
+    expect(code).toBe(0);
+    expect(said).toMatch(/found\s+Claude Code \(alexein at another address\)/);
+    expect(said).not.toContain("Every tool found has Alexein already");
+    expect(computer.ran).toEqual([
+      `claude mcp remove --scope user ${NAME}`,
+      `claude mcp add --transport http --scope user ${NAME} ${staging}`,
+      `gemini mcp add --transport http --scope user ${NAME} ${staging}`,
+    ]);
+    expect(computer.json(".cursor/mcp.json").mcpServers[NAME]).toEqual({ url: staging });
+
+    const moved = new Computer(["gemini"], { "gemini mcp": `alexein: ${staging} (http)` });
+    moved.env = { ALEXEIN_MCP_URL: staging };
+    expect((await run(moved, { list: true })).said).toMatch(/has\s+Gemini CLI/);
+  });
+
+  it("makes the file Gemini CLI, Qwen Code and Cline write a key into readable by its owner alone", async () => {
+    const KEY = `ax_${"a".repeat(42)}Z`;
+    const computer = new Computer(["gemini", "qwen", "cline"])
+      .file(".gemini/settings.json", "{}")
+      .file(".qwen/settings.json", "{}")
+      .file(".cline/data/settings/cline_mcp_settings.json", "{}");
+    for (const f of [
+      ".gemini/settings.json",
+      ".qwen/settings.json",
+      ".cline/data/settings/cline_mcp_settings.json",
+    ])
+      chmodSync(join(computer.home, f), 0o644);
+    expect((await run(computer, { key: KEY })).code).toBe(0);
+    const mode = (path: string) => statSync(join(computer.home, path)).mode & 0o777;
+    expect(mode(".gemini/settings.json")).toBe(0o600);
+    expect(mode(".qwen/settings.json")).toBe(0o600);
+    expect(mode(".cline/data/settings/cline_mcp_settings.json")).toBe(0o600);
+
+    const signedIn = new Computer(["gemini"]).file(".gemini/settings.json", "{}");
+    chmodSync(join(signedIn.home, ".gemini/settings.json"), 0o644);
+    await run(signedIn);
+    expect(statSync(join(signedIn.home, ".gemini/settings.json")).mode & 0o777).toBe(0o644);
+  });
+
+  it("writes through a symlink whose target is not there yet, and keeps a hard link", async () => {
+    const computer = new Computer([]);
+    mkdirSync(join(computer.home, ".cursor"));
+    mkdirSync(join(computer.home, "dotfiles/cursor"), { recursive: true });
+    symlinkSync("../dotfiles/cursor/mcp.json", join(computer.home, ".cursor/mcp.json"));
+    expect((await run(computer)).code).toBe(0);
+    expect(lstatSync(join(computer.home, ".cursor/mcp.json")).isSymbolicLink()).toBe(true);
+    expect(computer.json("dotfiles/cursor/mcp.json").mcpServers[NAME]).toEqual({ url: URL });
+
+    const linked = new Computer([]).file("dotfiles/mcp.json", '{ "mcpServers": {} }');
+    mkdirSync(join(linked.home, ".cursor"));
+    linkSync(join(linked.home, "dotfiles/mcp.json"), join(linked.home, ".cursor/mcp.json"));
+    expect((await run(linked)).code).toBe(0);
+    expect(statSync(join(linked.home, ".cursor/mcp.json")).nlink).toBe(2);
+    expect(linked.json("dotfiles/mcp.json").mcpServers[NAME]).toEqual({ url: URL });
+    await run(linked, { remove: true });
+    expect(linked.json("dotfiles/mcp.json")).toEqual({});
+    expect(statSync(join(linked.home, "dotfiles/mcp.json")).nlink).toBe(2);
+  });
+
+  it("does not take a server of the person's own named like the plugin for it", async () => {
+    const computer = new Computer(["codex"], {
+      "codex mcp": "alexein-ai-dev  http://localhost:8000/v1/mcp",
+    });
+    const { said } = await run(computer, { list: true });
+    expect(said).toMatch(/found\s+Codex/);
   });
 
   it("keeps a symlinked settings file a symlink, a file's own mode, and a read-only file as it is", async () => {

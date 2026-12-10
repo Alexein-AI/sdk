@@ -47,15 +47,11 @@ export function older(a: string, b: string): boolean {
   return false;
 }
 
-/** How each CLI's installed copy is brought up to date, by the name its --version gives. */
-const UPGRADES: Record<string, string> = {
-  "@alexein/cli": "npm update -g @alexein/cli",
-  "alexein-cli": "uv tool upgrade alexein-cli",
-};
-
 /**
- * Where this run is not the installed `alexein` (npx's copy) and that one is older, a line that
- * says so and how to update it: what `install` put on PATH stays at the version it installed.
+ * Where this run is not the installed `alexein` (npx's copy) and that one is this package at an
+ * older version, a line that says so and how to update it: what `install` put on PATH stays at the
+ * version it installed. An `alexein` from alexein-cli (PyPI) is left alone: its versions are its
+ * own, and no update of it could reach this one's.
  * `self` is the file this run was started from, so the installed copy itself is not run again.
  */
 export function staleNote(
@@ -72,11 +68,9 @@ export function staleNote(
     }
   };
   if (self && real(path) === real(self)) return undefined;
-  const said = /(@alexein\/cli|alexein-cli) v?(\d+(?:\.\d+)*)/.exec(
-    host.run(path, ["--version"]).out,
-  );
-  if (!said || !older(said[2]!, VERSION)) return undefined;
-  return `The alexein command installed here is ${said[2]}, older than this ${VERSION}: ${UPGRADES[said[1]!]}`;
+  const said = /@alexein\/cli v?(\d+(?:\.\d+)*)/.exec(host.run(path, ["--version"]).out);
+  if (!said || !older(said[1]!, VERSION)) return undefined;
+  return `The alexein command installed here is ${said[1]}, older than this ${VERSION}: npm update -g ${PACKAGE}`;
 }
 
 /** Where npm puts the commands it installs globally; undefined when npm does not say. */

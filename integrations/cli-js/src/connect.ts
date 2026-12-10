@@ -35,17 +35,20 @@ import {
   copyFileSync,
   existsSync,
   fsyncSync,
+  lstatSync,
   mkdirSync,
   openSync,
   readFileSync,
+  readlinkSync,
   realpathSync,
   renameSync,
   rmSync,
   statSync,
+  writeFileSync,
   writeSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { basename, delimiter, dirname, join } from "node:path";
+import { basename, delimiter, dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { dropIn, readJsonc, setIn } from "./jsonc.js";
@@ -193,6 +196,11 @@ interface Client {
   kept?(host: Host, o: ConnectOptions): string | undefined;
   /** What `--remove` leaves of Alexein, said after it (a plugin it did not install), or undefined. */
   leaves?(host: Host): string | undefined;
+  /** What says where its `alexein` server points: its entry, or the tool's listing. With
+   *  ALEXEIN_MCP_URL, Alexein counts as there only where this holds that address. */
+  where?(host: Host): string;
+  /** The file the tool's own command writes a key into: made readable by its owner alone after. */
+  keyFile?(host: Host): string;
   /** The commands that add it: with the plugin when there is one and plugins are on. */
   plan(host: Host, o: ConnectOptions): Plan | undefined;
   /** Edits a settings file instead of running a command. */
@@ -230,6 +238,21 @@ const mentions = (out: string) => /\balexein(-ai)?\b/i.test(out);
 /** What steps run, by each command's first words: `claude plugin uninstall`. */
 const commands = (steps: [string, string[]][]) =>
   steps.map(([command, args]) => [command, ...args.slice(0, 2)].join(" ")).join(", ");
+
+/** Whether ALEXEIN_MCP_URL can be used: https, or plain http only to this computer. */
+function usableUrl(text: string): boolean {
+  if (/\s/.test(text)) return false;
+  let parsed: globalThis.URL;
+  try {
+    parsed = new globalThis.URL(text);
+  } catch {
+    return false;
+  }
+  return (
+    parsed.protocol === "https:" ||
+    (parsed.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname))
+  );
+}
 
 /** A JSON settings file, or `{}` when it is not there; undefined when it is not JSON. */
 function readSettings(path: string): Record<string, unknown> | undefined {
@@ -292,6 +315,23 @@ function locked<T>(path: string, work: () => T): T {
   }
 }
 
+/** The file `path` stands for: what a symlink points to, followed even where that is not there yet
+ *  (a dotfiles link made before its file), so the link stays and its target gets the text. */
+function resolved(path: string): string {
+  let at = path;
+  for (let hops = 0; hops < 40; hops++) {
+    let link: string;
+    try {
+      if (!lstatSync(at).isSymbolicLink()) break;
+      link = readlinkSync(at);
+    } catch {
+      break;
+    }
+    at = isAbsolute(link) ? link : join(dirname(at), link);
+  }
+  return existsSync(at) ? realpathSync(at) : at;
+}
+
 /** `text` put in place of `path` whole: written beside it, then renamed over it, so nobody ever
  *  reads it half-written. */
 function replaceFile(path: string, text: string, mode: number, fresh: boolean): void {
@@ -333,7 +373,7 @@ function update(
   change: (text: string | undefined) => string | undefined,
   { secret = false, copy = true }: Kept = {},
 ): boolean {
-  const target = existsSync(path) ? realpathSync(path) : path;
+  const target = resolved(path);
   if (!existsSync(dirname(target))) {
     if (change(undefined) === undefined) return false;
     mkdirSync(dirname(target), { recursive: true });
@@ -355,7 +395,12 @@ function update(
       if (copy) keepCopy(path);
     }
     const mode = secret ? 0o600 : there ? statSync(target).mode & 0o7777 : 0o644;
-    replaceFile(target, after, mode, !there);
+    // A file with another name (a hard link, as some dotfiles managers make) is written where it
+    // is, under the lock, so every name keeps it: a rename would leave the others the old text.
+    if (there && statSync(target).nlink > 1) {
+      writeFileSync(target, after);
+      chmodSync(target, mode);
+    } else replaceFile(target, after, mode, !there);
     return true;
   });
 }
@@ -535,7 +580,9 @@ interface CodexHas {
 function codexHas(host: Host): CodexHas {
   const listed = host.run("codex", ["mcp", "list"]).out;
   return {
-    plugin: /^\s*\S*alexein-ai\S*(\s|$)/m.test(listed),
+    // Named `alexein-ai`, maybe after the plugin's own prefix; not `alexein-ai-dev`, a server of
+    // the person's own.
+    plugin: /^\s*(?:\S*[:@/])?alexein-ai(\s|$)/m.test(listed),
     server: /^\s*alexein(\s|$)/m.test(listed),
     hooks: hasCodexHooks(host),
   };
@@ -699,6 +746,10 @@ const setCommented = (
   o: ConnectOptions,
 ) => editCommented(path, (text) => setIn(text, [...field, NAME], entry), Boolean(o.key))!;
 
+/** The `alexein` entry under `field`, as JSON; "" when there is none. */
+const entryOf = (path: string, field: string[]) =>
+  JSON.stringify(commentedServers(path, field)[NAME] ?? "");
+
 /** `NAME` taken out from under `field`, with a copy kept; undefined when it has none by that name. */
 const dropCommented = (path: string, field: string[]) =>
   existsSync(path) ? editCommented(path, (text) => dropIn(text, [...field, NAME])) : undefined;
@@ -740,6 +791,7 @@ const keyed = (o: ConnectOptions) => (o.key ? { headers: headers(o.key) } : {});
 export const CLIENTS: Client[] = [
   {
     id: "claude-code",
+    where: (host) => host.run("claude", ["mcp", "get", NAME]).out,
     name: "Claude Code",
     found: (host) => host.has("claude"),
     present: (host) =>
@@ -798,6 +850,7 @@ export const CLIENTS: Client[] = [
   },
   {
     id: "cursor",
+    where: (host) => entryOf(cursorSettings(host), ["mcpServers"]),
     name: "Cursor",
     found: (host) => host.has("cursor") || existsSync(join(host.home, ".cursor")),
     present: (host) => hasCommented(cursorSettings(host), ["mcpServers"]),
@@ -811,6 +864,7 @@ export const CLIENTS: Client[] = [
   },
   {
     id: "vscode",
+    where: (host) => entryOf(vscodeSettings(host), ["servers"]),
     name: "VS Code",
     found: (host) => host.has("code"),
     present: (host) => hasCommented(vscodeSettings(host), ["servers"]),
@@ -838,6 +892,7 @@ export const CLIENTS: Client[] = [
   },
   {
     id: "copilot",
+    where: (host) => host.run("copilot", ["mcp", "list"]).out,
     name: "GitHub Copilot CLI",
     found: (host) => host.has("copilot"),
     present: (host) => mentions(host.run("copilot", ["mcp", "list"]).out),
@@ -942,6 +997,8 @@ export const CLIENTS: Client[] = [
   },
   {
     id: "gemini-cli",
+    keyFile: (host) => join(host.home, ".gemini", "settings.json"),
+    where: (host) => host.run("gemini", ["mcp", "list"]).out,
     name: "Gemini CLI",
     aliases: ["gemini"],
     found: (host) => host.has("gemini"),
@@ -974,6 +1031,7 @@ export const CLIENTS: Client[] = [
   },
   {
     id: "antigravity",
+    where: (host) => host.run("agy", ["mcp", "list"]).out,
     name: "Antigravity",
     found: (host) => host.has("agy"),
     present: (host) =>
@@ -1010,6 +1068,7 @@ export const CLIENTS: Client[] = [
   },
   {
     id: "devin",
+    where: (host) => entryOf(devinSettings(host), ["mcpServers"]),
     name: "Devin Desktop",
     found: (host) => host.has("devin") || existsSync(dirname(devinSettings(host))),
     present: (host) => hasCommented(devinSettings(host), ["mcpServers"]),
@@ -1039,6 +1098,10 @@ export const CLIENTS: Client[] = [
   },
   {
     id: "opencode",
+    where: (host) =>
+      entryOf(opencodeSettings(host), ["mcp", "servers"]) +
+      entryOf(opencodeSettings(host), ["mcp"]) +
+      host.run("opencode", ["mcp", "list"]).out,
     name: "OpenCode",
     found: (host) => host.has("opencode"),
     present: (host) =>
@@ -1082,6 +1145,7 @@ export const CLIENTS: Client[] = [
   },
   {
     id: "openclaw",
+    where: (host) => host.run("openclaw", ["mcp", "list"]).out,
     name: "OpenClaw",
     found: (host) => host.has("openclaw"),
     present: (host) => openclawPlugin(host) || mentions(host.run("openclaw", ["mcp", "list"]).out),
@@ -1116,6 +1180,7 @@ export const CLIENTS: Client[] = [
   {
     // Grok Build's terminal app, where the Cursor CLI went: user scope is its default.
     id: "grok",
+    where: (host) => host.run("grok", ["mcp", "list"]).out,
     name: "Grok Build",
     found: (host) => host.has("grok"),
     present: (host) =>
@@ -1153,6 +1218,9 @@ export const CLIENTS: Client[] = [
     // Its CLI where it has it, at the global scope; the IDE alone, or a key (which `kiro-cli mcp
     // add` takes no header for), gets the entry in its global mcp.json.
     id: "kiro",
+    where: (host) =>
+      entryOf(kiroSettings(host), ["mcpServers"]) +
+      (host.has("kiro-cli") ? host.run("kiro-cli", ["mcp", "list", "global"]).out : ""),
     name: "Kiro",
     found: (host) => host.has("kiro-cli") || existsSync(join(host.home, ".kiro")),
     present: (host) => hasCommented(kiroSettings(host), ["mcpServers"]) || kiroListed(host),
@@ -1181,6 +1249,7 @@ export const CLIENTS: Client[] = [
   {
     // Zed's settings hold comments: the entry is written into the text, the rest kept as it is.
     id: "zed",
+    where: (host) => entryOf(zedSettings(host), ["context_servers"]),
     name: "Zed",
     found: (host) => host.has("zed") || existsSync(dirname(zedSettings(host))),
     present: (host) => hasCommented(zedSettings(host), ["context_servers"]),
@@ -1193,6 +1262,8 @@ export const CLIENTS: Client[] = [
   },
   {
     id: "cline",
+    keyFile: clineSettings,
+    where: (host) => entryOf(clineSettings(host), ["mcpServers"]),
     name: "Cline",
     found: (host) => host.has("cline"),
     present: (host) => hasCommented(clineSettings(host), ["mcpServers"]),
@@ -1221,6 +1292,7 @@ export const CLIENTS: Client[] = [
     // Muse Code has no command that adds a server: its settings get the entry, with the
     // `schema_version` they need, and the memory skill goes where it reads skills.
     id: "muse",
+    where: (host) => entryOf(museSettings(host), ["mcp_servers"]),
     name: "Muse Code",
     found: (host) => host.has("muse") || existsSync(dirname(museSettings(host))),
     present: (host) => hasCommented(museSettings(host), ["mcp_servers"]),
@@ -1257,6 +1329,7 @@ export const CLIENTS: Client[] = [
     // `amp mcp add` documents neither the file it writes nor a command to take a server out: the
     // entry goes in Amp's user settings, which it documents.
     id: "amp",
+    where: (host) => entryOf(ampSettings(host), ["amp.mcpServers"]),
     name: "Amp",
     found: (host) => host.has("amp") || existsSync(dirname(ampSettings(host))),
     present: (host) => hasCommented(ampSettings(host), ["amp.mcpServers"]),
@@ -1269,6 +1342,7 @@ export const CLIENTS: Client[] = [
   },
   {
     id: "droid",
+    where: (host) => host.run("droid", ["mcp", "list"]).out,
     name: "Factory Droid",
     found: (host) => host.has("droid"),
     present: (host) => mentions(host.run("droid", ["mcp", "list"]).out),
@@ -1296,6 +1370,7 @@ export const CLIENTS: Client[] = [
   {
     // Kilo documents its settings, not a command that adds a server to them.
     id: "kilo",
+    where: (host) => entryOf(kiloSettings(host), ["mcp"]),
     name: "Kilo Code",
     found: (host) => host.has("kilo") || existsSync(join(configHome(host), "kilo")),
     present: (host) => hasCommented(kiloSettings(host), ["mcp"]),
@@ -1320,6 +1395,7 @@ export const CLIENTS: Client[] = [
   {
     // Junie documents its settings, not a command that adds a server to them.
     id: "junie",
+    where: (host) => entryOf(junieSettings(host), ["mcpServers"]),
     name: "Junie",
     found: (host) => host.has("junie") || existsSync(join(host.home, ".junie")),
     present: (host) => hasCommented(junieSettings(host), ["mcpServers"]),
@@ -1332,6 +1408,9 @@ export const CLIENTS: Client[] = [
   },
   {
     id: "qwen",
+    keyFile: qwenSettings,
+    where: (host) =>
+      entryOf(qwenSettings(host), ["mcpServers"]) + host.run("qwen", ["mcp", "list"]).out,
     name: "Qwen Code",
     found: (host) => host.has("qwen"),
     present: (host) =>
@@ -1381,8 +1460,10 @@ export async function connect(
   // Another server address, for testing against another deployment: the servers alone go to it,
   // as a plugin's server is at Alexein's own address.
   const elsewhere = host.env.ALEXEIN_MCP_URL?.trim();
-  if (elsewhere && !/^https?:\/\/[^\s/]+/.test(elsewhere)) {
-    console.fail(`ALEXEIN_MCP_URL is not an http(s) address: ${elsewhere}`);
+  if (elsewhere && !usableUrl(elsewhere)) {
+    console.fail(
+      `ALEXEIN_MCP_URL is not an https address (or http on this computer): ${elsewhere}`,
+    );
     return 2;
   }
   const o: ConnectOptions = elsewhere ? { ...given, url: elsewhere, plugins: false } : given;
@@ -1396,8 +1477,17 @@ export async function connect(
   const only = o.only?.map(canonical);
   const asked = CLIENTS.filter((c) => !only?.length || only.includes(c.id));
   const found = asked.filter((c) => c.found(host));
+  // With ALEXEIN_MCP_URL, Alexein counts as there only where it points at that address: an entry
+  // at Alexein's own is moved, not left for a tester to use unknowingly.
+  const moved = new Set<string>();
+  const has = (c: Client) => {
+    if (!c.present(host)) return false;
+    if (!o.url || !c.where || c.where(host).includes(o.url)) return true;
+    moved.add(c.id);
+    return false;
+  };
   if (o.json) {
-    const present = new Set(found.filter((c) => c.present(host)).map((c) => c.id));
+    const present = new Set(found.filter(has).map((c) => c.id));
     const tools = asked.map((c) => ({
       id: c.id,
       name: c.name,
@@ -1415,8 +1505,12 @@ export async function connect(
     console.line(`  ${ELSEWHERE}: ${DOCS}`);
     return o.only?.length ? 1 : 0;
   }
-  const present = new Set(found.filter((c) => c.present(host)).map((c) => c.id));
-  for (const c of found) console.step(present.has(c.id) ? "has" : "found", c.name);
+  const present = new Set(found.filter(has).map((c) => c.id));
+  for (const c of found)
+    console.step(
+      present.has(c.id) ? "has" : "found",
+      moved.has(c.id) ? `${c.name} (alexein at another address)` : c.name,
+    );
   for (const c of asked.filter((c) => !found.includes(c))) console.step("missing", c.name);
   console.line();
   if (o.list) return 0;
@@ -1494,6 +1588,9 @@ export async function connect(
         try {
           steps(plan);
           how = plan.how;
+          // The tool wrote the key itself, in a file others may read.
+          const keyFile = o.key ? c.keyFile?.(host) : undefined;
+          if (keyFile && existsSync(keyFile)) chmodSync(keyFile, 0o600);
         } catch (error) {
           const why = (error as Error).message;
           if (!plan.fallback) throw new Error(plan.hint ? `${why}; ${plan.hint}` : why);

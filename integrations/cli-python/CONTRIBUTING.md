@@ -43,7 +43,9 @@ in place of `alexein[<framework>]>=0.3` (`>=0.3.9` for the frameworks after Crew
 
 `ALEXEIN_MCP_URL` points the servers `connect` adds at another address, for testing a release
 before it ships: `ALEXEIN_MCP_URL=https://staging-api.alexein.ai/v1/mcp uvx
-alexein-cli connect`. Plugins are off with it, as a plugin's server is at Alexein's own address.
+alexein-cli connect`. Plugins are off with it, as a plugin's server is at Alexein's own address. Under it, a tool has
+Alexein only where its `alexein` points at that address; one pointing elsewhere is shown as "alexein at
+another address" and moved. It takes https, or http only to localhost.
 It is not in `--help`, the README or the docs.
 
 ## What ships

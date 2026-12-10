@@ -28,7 +28,9 @@ instead of npm, while it is not published there. It is not in `--help`.
 
 `ALEXEIN_MCP_URL` points the servers `connect` adds at another address, for testing a release
 before it ships: `ALEXEIN_MCP_URL=https://staging-api.alexein.ai/v1/mcp npx
-@alexein/cli connect`. Plugins are off with it, as a plugin's server is at Alexein's own address.
+@alexein/cli connect`. Plugins are off with it, as a plugin's server is at Alexein's own address. Under it, a tool has
+Alexein only where its `alexein` points at that address; one pointing elsewhere is shown as "alexein at
+another address" and moved. It takes https, or http only to localhost.
 Codex's hooks and their sign-in reach Alexein where the hooks script is told to, so for Codex set
 `ALEXEIN_API_URL=https://staging-api.alexein.ai` and `ALEXEIN_CONSOLE_URL` (the staging console) as
 well, for `connect` and for Codex itself: without `ALEXEIN_API_URL`, `connect` skips Codex. It is

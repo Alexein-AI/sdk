@@ -1281,8 +1281,85 @@ def test_points_the_servers_at_another_address_with_alexein_mcp_url(tmp_path: Pa
     ]
     assert computer.json(".cursor/mcp.json")["mcpServers"][NAME] == {"url": staging}
     assert f"Servers go to {staging} (ALEXEIN_MCP_URL), and no plugins." in said
-    computer.env = {"ALEXEIN_MCP_URL": "staging"}
-    assert run(computer)[0] == 2
+    for bad in ("staging", "http://203.0.113.9:8080/v1/mcp", "https://a b", "ftp://x"):
+        computer.env = {"ALEXEIN_MCP_URL": bad}
+        assert run(computer)[0] == 2
+    computer.env = {"ALEXEIN_MCP_URL": "http://localhost:8000/v1/mcp"}
+    assert run(computer, only=["cursor"])[0] == 0
+
+
+def test_counts_alexein_there_under_the_switch_only_where_it_points_at_that_address(
+    tmp_path: Path,
+) -> None:
+    staging = "https://staging-api.alexein.ai/v1/mcp"
+    listed = {
+        "claude mcp": f"alexein:\n  Scope: User config\n  Type: http\n  URL: {URL}",
+        "gemini mcp": f"alexein: {URL} (http)",
+    }
+    computer = Computer(_sub(tmp_path, "a"), ["claude", "gemini"], listed).file(
+        ".cursor/mcp.json", json.dumps({"mcpServers": {NAME: {"url": URL}}})
+    )
+    computer.env = {"ALEXEIN_MCP_URL": staging}
+    code, said = run(computer)
+    assert code == 0
+    assert re.search(r"found\s+Claude Code \(alexein at another address\)", said)
+    assert "Every tool found has Alexein already" not in said
+    assert computer.ran == [
+        f"claude mcp remove --scope user {NAME}",
+        f"claude mcp add --transport http --scope user {NAME} {staging}",
+        f"gemini mcp add --transport http --scope user {NAME} {staging}",
+    ]
+    assert computer.json(".cursor/mcp.json")["mcpServers"][NAME] == {"url": staging}
+
+    moved = Computer(_sub(tmp_path, "b"), ["gemini"], {"gemini mcp": f"alexein: {staging} (http)"})
+    moved.env = {"ALEXEIN_MCP_URL": staging}
+    assert re.search(r"has\s+Gemini CLI", run(moved, listing=True)[1])
+
+
+def test_makes_the_file_gemini_qwen_and_cline_write_a_key_into_owner_only(tmp_path: Path) -> None:
+    files = (
+        ".gemini/settings.json",
+        ".qwen/settings.json",
+        ".cline/data/settings/cline_mcp_settings.json",
+    )
+    computer = Computer(_sub(tmp_path, "a"), ["gemini", "qwen", "cline"])
+    for f in files:
+        computer.file(f, "{}")
+        (computer.home / f).chmod(0o644)
+    assert run(computer, key=KEY)[0] == 0
+    for f in files:
+        assert (computer.home / f).stat().st_mode & 0o777 == 0o600, f
+
+    signed_in = Computer(_sub(tmp_path, "b"), ["gemini"]).file(".gemini/settings.json", "{}")
+    (signed_in.home / ".gemini/settings.json").chmod(0o644)
+    run(signed_in)
+    assert (signed_in.home / ".gemini/settings.json").stat().st_mode & 0o777 == 0o644
+
+
+def test_writes_through_a_dangling_symlink_and_keeps_a_hard_link(tmp_path: Path) -> None:
+    computer = Computer(_sub(tmp_path, "a"), [])
+    (computer.home / ".cursor").mkdir()
+    (computer.home / "dotfiles/cursor").mkdir(parents=True)
+    (computer.home / ".cursor/mcp.json").symlink_to("../dotfiles/cursor/mcp.json")
+    assert run(computer)[0] == 0
+    assert (computer.home / ".cursor/mcp.json").is_symlink()
+    assert computer.json("dotfiles/cursor/mcp.json")["mcpServers"][NAME] == {"url": URL}
+
+    linked = Computer(_sub(tmp_path, "b"), []).file("dotfiles/mcp.json", '{ "mcpServers": {} }')
+    (linked.home / ".cursor").mkdir()
+    (linked.home / ".cursor/mcp.json").hardlink_to(linked.home / "dotfiles/mcp.json")
+    assert run(linked)[0] == 0
+    assert (linked.home / ".cursor/mcp.json").stat().st_nlink == 2
+    assert linked.json("dotfiles/mcp.json")["mcpServers"][NAME] == {"url": URL}
+    run(linked, remove=True)
+    assert linked.json("dotfiles/mcp.json") == {}
+    assert (linked.home / "dotfiles/mcp.json").stat().st_nlink == 2
+
+
+def test_does_not_take_a_server_named_like_the_plugin_for_it(tmp_path: Path) -> None:
+    listed = {"codex mcp": "alexein-ai-dev  http://localhost:8000/v1/mcp"}
+    computer = Computer(tmp_path, ["codex"], listed)
+    assert re.search(r"found\s+Codex", run(computer, listing=True)[1])
 
 
 def test_keeps_a_symlink_a_files_own_mode_and_a_read_only_file_as_it_is(tmp_path: Path) -> None:
