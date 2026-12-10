@@ -1,14 +1,15 @@
 """`alexein-cli connect`: Alexein AI's memory server added to the AI tools on this computer -
-Claude Code, Cursor, VS Code, GitHub Copilot CLI, Codex, Gemini CLI, Antigravity, Devin
-Desktop, OpenCode, OpenClaw, Grok Build, Kiro, Zed, Cline, Muse Code, Amp, Factory Droid, Kilo
-Code, Junie and Qwen Code - so each searches the person's memory and saves what it learns.
+Claude Code, Grok Build (formerly Cursor), VS Code, GitHub Copilot CLI, Codex, Gemini CLI,
+Antigravity, Devin Desktop, OpenCode, OpenClaw, Grok Build terminal, Kiro, Zed, Cline, Muse
+Code, Amp, Factory Droid, Kilo Code, Junie and Qwen Code - so each searches the person's memory
+and saves what it learns.
 The same as `@alexein/cli connect`, tool for tool, so a Python developer needs no Node for it,
 except Codex's hooks: `@alexein/cli` adds those, with its Node script, and here Codex gets the
 memory server and the memory skill. Both read Codex alike, and `--remove` here takes out the hooks
 `@alexein/cli` added too.
 
 Each tool is told through its own command where it has one (`claude mcp add`, `code --add-mcp`),
-so it writes its own settings; the others (Cursor, Zed, Muse Code, Amp, Kilo Code, Junie, and
+so it writes its own settings; the others (Grok Build, Zed, Muse Code, Amp, Kilo Code, Junie, and
 Devin Desktop and Kiro without their CLIs) have their file edited, the `alexein` entry alone,
 after a copy of the file is kept. A file that may hold comments is edited in its text, so they
 stay. Where a tool has an Alexein
@@ -233,6 +234,8 @@ class Client:
     where: Callable[[Host], str] | None = None
     # The file the tool's own command writes a key into: made readable by its owner alone after.
     key_file: Callable[[Host], Path] | None = None
+    # Where its own page says how to add a key by hand, when `plan` adds nothing with one.
+    key_docs: str | None = None
 
     def signs_in(self, o: ConnectOptions) -> str:
         return self.sign_in(o) if callable(self.sign_in) else self.sign_in
@@ -1080,7 +1083,7 @@ CLIENTS: list[Client] = [
     Client(
         id="cursor",
         where=lambda host: _entry_of(cursor_settings(host), ["mcpServers"]),
-        name="Cursor",
+        name="Grok Build",
         found=lambda host: host.has("cursor") or (host.home / ".cursor").exists(),
         present=lambda host: has_commented(cursor_settings(host), ["mcpServers"]),
         plan=lambda _host, _o: None,
@@ -1127,6 +1130,7 @@ CLIENTS: list[Client] = [
         partly=lambda host: not (has := codex_has(host)).plugin and has.hooks,
         kept=lambda host, _o: CODEX_PLUGIN if codex_has(host).plugin else None,
         plan=_codex_plan,
+        key_docs=f"{DOCS}/codex#with-a-personal-key-for-scripts-and-ci",
         install=lambda host, o: None if o.key else place_skill(host),
         installs=lambda _host, o: None if o.key else "Alexein's memory skill in ~/.agents/skills",
         uninstall=_codex_uninstall,
@@ -1232,7 +1236,7 @@ CLIENTS: list[Client] = [
         # Grok Build's terminal app, where the Cursor CLI went: user scope is its default.
         id="grok",
         where=lambda host: host.run("grok", ["mcp", "list"]).out,
-        name="Grok Build",
+        name="Grok Build terminal",
         found=lambda host: host.has("grok"),
         present=lambda host: (
             mentions(host.run("grok", ["plugin", "list"]).out)
@@ -1508,7 +1512,10 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
             continue
         plan = c.plan(host, o)
         if plan is None and c.write is None:
-            console.step("skipped", f"{c.name}: a key goes in its settings by hand - see {DOCS}")
+            console.step(
+                "skipped",
+                f"{c.name}: a key goes in its settings by hand - see {c.key_docs or DOCS}",
+            )
             continue
         if o.dry_run:
             also = c.installs(host, o) if c.installs else None

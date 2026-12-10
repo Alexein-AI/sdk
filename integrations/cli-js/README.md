@@ -13,7 +13,7 @@ npx @alexein/cli init mastra                    # ... or a Mastra agent
 npx @alexein/cli init ai-sdk                    # ... or the AI SDK's generateText and streamText
 npx @alexein/cli create langgraph my-agent      # a new one, with memory wired in
 npx @alexein/cli doctor                         # is it all set up?
-npx @alexein/cli connect                        # Alexein AI in Claude Code, Cursor, Codex, Zed, ...
+npx @alexein/cli connect                        # Alexein AI in Claude Code, Grok Build, Codex, Zed, ...
 npx @alexein/cli connect --remove               # ... and out of them again
 npx @alexein/cli search "where does dana live"  # memory itself, once you have logged in
 npx @alexein/cli import mem0                    # a Mem0 or Supermemory account, moved in
@@ -36,14 +36,14 @@ Alexein AI in the AI tools you already use, in one command:
 npx @alexein/cli connect
 ```
 
-It finds Claude Code, Cursor, VS Code, GitHub Copilot CLI, Codex, Gemini CLI, Antigravity, Devin
-Desktop, OpenCode, OpenClaw, Grok Build, Kiro, Zed, Cline, Muse Code, Amp, Factory Droid, Kilo Code,
+It finds Claude Code, Grok Build (formerly Cursor), VS Code, GitHub Copilot CLI, Codex, Gemini CLI, Antigravity, Devin
+Desktop, OpenCode, OpenClaw, Grok Build terminal, Kiro, Zed, Cline, Muse Code, Amp, Factory Droid, Kilo Code,
 Junie and Qwen Code on this computer, says which have Alexein already, and asks before adding it to
 the rest. Each tool is told through its own command where it has one (`claude mcp add`, `code
 --add-mcp`, `opencode mcp add` (OpenCode 2 or newer), `openclaw mcp set`, `kiro-cli mcp add`,
 `cline mcp add`, `droid mcp add`, `qwen mcp add`, ...), so it writes its own settings. The
 others get the `alexein` entry alone in their settings file, everything else kept, and a copy of the
-file beside it (`.bak`, the first run's, which a later run keeps): Cursor's `~/.cursor/mcp.json`,
+file beside it (`.bak`, the first run's, which a later run keeps): Grok Build's `~/.cursor/mcp.json`,
 Zed's `~/.config/zed/settings.json`, Muse Code's `~/.config/muse/settings.json`, Amp's
 `~/.config/amp/settings.json`, Kilo Code's `~/.config/kilo/kilo.jsonc`, Junie's
 `~/.junie/mcp/mcp.json`, and Devin Desktop's and Kiro's (`~/.kiro/settings/mcp.json`) when their
@@ -51,16 +51,16 @@ CLI is not installed. A settings file with comments keeps them, VS Code's `mcp.j
 `alexein` entry changes. Two runs at once on one computer wait for each other, so neither loses what
 the other wrote.
 Muse Code also gets the memory skill described below for Codex, once its settings are edited.
-Claude Code, Copilot CLI, Antigravity, OpenCode, OpenClaw and Grok Build get Alexein AI's plugin,
+Claude Code, Copilot CLI, Antigravity, OpenCode, OpenClaw and Grok Build terminal get Alexein AI's plugin,
 which adds the same server and tells the agent when to search and save (OpenCode: `opencode plugin
 add @alexein/opencode`; OpenClaw: `openclaw plugins install npm:@alexein/openclaw`, which asks you
-to review its access to your conversations; Grok Build: `grok plugin install --trust
+to review its access to your conversations; Grok Build terminal: `grok plugin install --trust
 Alexein-AI/claude-plugins#plugins/alexein`, where `--trust` approves the plugin's hooks for you,
-since Grok asks for that before it installs a plugin, and `connect` says so). A server `connect`
-added to OpenCode, OpenClaw or Grok Build before goes first, as the plugin brings its own; `connect
---force --only opencode,openclaw,grok` moves an earlier setup to the plugins, and updates Grok
-Build's plugin where it is in already. Where a plugin does not install, the tool gets the server
-alone instead (`claude mcp add` for Claude Code, `grok mcp add` for Grok Build), and `connect` says
+since it asks for that before it installs a plugin, and `connect` says so). A server `connect`
+added to OpenCode, OpenClaw or Grok Build terminal before goes first, as the plugin brings its own; `connect
+--force --only opencode,openclaw,grok` moves an earlier setup to the plugins, and updates the
+plugin in Grok Build terminal where it is in already. Where a plugin does not install, the tool gets the server
+alone instead (`claude mcp add` for Claude Code, `grok mcp add` for Grok Build terminal), and `connect` says
 why; for Copilot CLI and Antigravity it says to run it again with `--no-plugin`.
 
 Codex gets what a plugin would bring: Alexein's hooks, in `~/.codex/hooks.json` beside any of yours
@@ -81,9 +81,9 @@ memory tools read but never save, set `"tools_save": false` in `~/.config/alexei
 Then you sign in to Alexein from each tool, and keep **Read and save** so it can save: `connect`
 says where, and starts the sign-in itself where a tool can from the terminal (Codex, Muse Code,
 Factory Droid, and the servers added with `--no-plugin` to Claude Code, OpenCode and OpenClaw).
-Alexein AI's plugins sign themselves in: for Claude Code, Copilot CLI, OpenCode and Grok Build the
+Alexein AI's plugins sign themselves in: for Claude Code, Copilot CLI, OpenCode and Grok Build terminal the
 browser sign-in opens once, when the tool next starts (or run `/alexein-sign-in` in OpenCode,
-`/alexein:sign-in` in Grok Build); in OpenClaw, send `/alexein sign-in` to your agent. One sign-in serves the plugin's memory tools and
+`/alexein:sign-in` in Grok Build terminal); in OpenClaw, send `/alexein sign-in` to your agent. One sign-in serves the plugin's memory tools and
 its hooks alike. No key is written anywhere. With `--key`, a settings file `connect` writes the key
 into, and the one Gemini CLI, Qwen Code or Cline writes it into, is made readable by you alone, a failed command's output is shown with the key masked, and Kilo Code's
 entry turns its own sign-in off (`"oauth": false`). claude.ai, Claude Desktop and ChatGPT are

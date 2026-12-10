@@ -1,11 +1,11 @@
 /**
  * `@alexein/cli connect`: Alexein AI's memory server added to the AI tools on this computer -
- * Claude Code, Cursor, VS Code, GitHub Copilot CLI, Codex, Gemini CLI, Antigravity, Devin Desktop,
- * OpenCode, OpenClaw, Grok Build, Kiro, Zed, Cline, Muse Code, Amp, Factory Droid, Kilo Code,
- * Junie and Qwen Code - so each searches the person's memory and saves what it learns.
+ * Claude Code, Grok Build (formerly Cursor), VS Code, GitHub Copilot CLI, Codex, Gemini CLI,
+ * Antigravity, Devin Desktop, OpenCode, OpenClaw, Grok Build terminal, Kiro, Zed, Cline, Muse Code,
+ * Amp, Factory Droid, Kilo Code, Junie and Qwen Code - so each searches the person's memory and saves what it learns.
  *
  * Each tool is told through its own command where it has one (`claude mcp add`, `code --add-mcp`),
- * so it writes its own settings; the others (Cursor, Zed, Muse Code, Amp, Kilo Code, Junie, and
+ * so it writes its own settings; the others (Grok Build, Zed, Muse Code, Amp, Kilo Code, Junie, and
  * Devin Desktop and Kiro without their CLIs) have their file edited, the `alexein` entry alone,
  * after a copy of the file is kept. A file that may hold comments is edited in its text, so they
  * stay. Where a tool has an Alexein AI plugin, the plugin goes in instead: the same server, and
@@ -201,6 +201,8 @@ interface Client {
   where?(host: Host): string;
   /** The file the tool's own command writes a key into: made readable by its owner alone after. */
   keyFile?(host: Host): string;
+  /** Where its own page says how to add a key by hand, when `plan` adds nothing with one. */
+  keyDocs?: string;
   /** The commands that add it: with the plugin when there is one and plugins are on. */
   plan(host: Host, o: ConnectOptions): Plan | undefined;
   /** Edits a settings file instead of running a command. */
@@ -851,7 +853,7 @@ export const CLIENTS: Client[] = [
   {
     id: "cursor",
     where: (host) => entryOf(cursorSettings(host), ["mcpServers"]),
-    name: "Cursor",
+    name: "Grok Build",
     found: (host) => host.has("cursor") || existsSync(join(host.home, ".cursor")),
     present: (host) => hasCommented(cursorSettings(host), ["mcpServers"]),
     plan: () => undefined,
@@ -961,6 +963,7 @@ export const CLIENTS: Client[] = [
     },
     // Without a key: Alexein's hooks, and the memory tools as the hooks script's own server, so
     // one sign-in serves both. With one: nothing, as a key goes in Codex's settings by hand.
+    keyDocs: `${DOCS}/codex#with-a-personal-key-for-scripts-and-ci`,
     plan: (host, o) =>
       o.key
         ? undefined
@@ -1181,7 +1184,7 @@ export const CLIENTS: Client[] = [
     // Grok Build's terminal app, where the Cursor CLI went: user scope is its default.
     id: "grok",
     where: (host) => host.run("grok", ["mcp", "list"]).out,
-    name: "Grok Build",
+    name: "Grok Build terminal",
     found: (host) => host.has("grok"),
     present: (host) =>
       mentions(host.run("grok", ["plugin", "list"]).out) ||
@@ -1565,7 +1568,10 @@ export async function connect(
     }
     const plan = c.plan(host, o);
     if (!plan && !c.write) {
-      console.step("skipped", `${c.name}: a key goes in its settings by hand - see ${DOCS}`);
+      console.step(
+        "skipped",
+        `${c.name}: a key goes in its settings by hand - see ${c.keyDocs ?? DOCS}`,
+      );
       continue;
     }
     if (o.dryRun) {

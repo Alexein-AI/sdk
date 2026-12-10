@@ -12,9 +12,9 @@
   and replaced whole through a file renamed over it, so no run reads it half-written. A symlink
   stays a symlink, its target written even where it is not there yet; a hard-linked file is
   written in place, so every name keeps it; a file keeps its mode, and a read-only file is left as it is, with a message.
-- Cursor's, VS Code's and Devin Desktop's settings are read and edited as JSON with comments, like
+- Grok Build's, VS Code's and Devin Desktop's settings are read and edited as JSON with comments, like
   Zed's: `--list` and `--remove` see Alexein in a VS Code `mcp.json` with comments, `connect` adds
-  to a commented Cursor file, an empty one included, and the rest of each file keeps its layout.
+  to a commented Grok Build file, an empty one included, and the rest of each file keeps its layout.
 - Where Claude Code's plugin does not install (no git, GitHub out of reach), the server alone goes
   in, with `claude mcp add`, and `connect` says why in git's own words (`fatal: unable to access
   ...`) rather than the last line of its advice. A server `connect` added before is taken out when
@@ -27,6 +27,11 @@
 - `--version` is pinned to the package's version by a test.
 - Codex's plugin is its server named `alexein-ai` alone: a server of your own named, say,
   `alexein-ai-dev` is not taken for it.
+- Grok Build's desktop app, formerly Cursor (`--only cursor`), shows under its new name, Grok Build,
+  and Grok Build's terminal app (`--only grok`) as Grok Build terminal: in `--list`, what `connect`
+  says and `--help`. The ids and the files `connect` edits are the same.
+- With `--key`, the line that skips Codex points at the Codex page's section on a personal key
+  (https://docs.alexein.ai/mcp/codex) rather than the general page.
 
 ## 0.8.1 - 2026-12-10
 

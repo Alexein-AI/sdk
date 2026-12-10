@@ -145,7 +145,7 @@ def test_merges_into_cursors_mcp_json_keeping_its_other_servers_and_a_copy(
         "theme": "dark",
     }
     assert (computer.home / ".cursor/mcp.json.bak").exists()
-    assert "added    Cursor (~/.cursor/mcp.json)" in said
+    assert "added    Grok Build (~/.cursor/mcp.json)" in said
 
 
 def test_does_not_touch_a_settings_file_that_is_not_json(tmp_path: Path) -> None:
@@ -154,7 +154,7 @@ def test_does_not_touch_a_settings_file_that_is_not_json(tmp_path: Path) -> None
     assert code == 1
     assert computer.text(".cursor/mcp.json") == "{ not json"
     assert re.search(
-        r"failed\s+Cursor: .*mcp\.json: not JSON at character \d+; change it by hand", said
+        r"failed\s+Grok Build: .*mcp\.json: not JSON at character \d+; change it by hand", said
     )
 
 
@@ -200,6 +200,7 @@ def test_sends_a_key_in_headers_installs_no_plugin_and_skips_codex(tmp_path: Pat
         "X-Alexein-User": "me",
     }
     assert "skipped  Codex" in said
+    assert "see https://docs.alexein.ai/mcp/codex#with-a-personal-key-for-scripts-and-ci" in said
     assert "tm_secret" not in said
 
 
@@ -353,7 +354,7 @@ def test_takes_out_what_it_added_with_remove(tmp_path: Path) -> None:
     assert (computer.home / ".cursor/mcp.json.bak").exists()
     assert computer.json(".config/Code/User/mcp.json") == {}
     assert "removed  Claude Code (claude plugin uninstall, claude mcp remove)" in said
-    assert "removed  Cursor (~/.cursor/mcp.json)" in said
+    assert "removed  Grok Build (~/.cursor/mcp.json)" in said
     assert "disconnect it in My memory" in said
 
 
@@ -397,7 +398,7 @@ def test_leaves_a_server_it_did_not_add_under_another_name(tmp_path: Path) -> No
     code, said = run(computer, remove=True)
     assert code == 0
     assert computer.text(".cursor/mcp.json") == theirs
-    assert "skipped  Cursor: take Alexein out in its own settings" in said
+    assert "skipped  Grok Build: take Alexein out in its own settings" in said
 
 
 def test_remove_dry_run_changes_nothing_and_a_tool_without_alexein_has_nothing_to_take(
@@ -411,7 +412,7 @@ def test_remove_dry_run_changes_nothing_and_a_tool_without_alexein_has_nothing_t
     assert computer.ran == []
     assert computer.json(".cursor/mcp.json")["mcpServers"][NAME] == {"url": URL}
     assert "would    remove Claude Code, with claude mcp remove --scope user alexein" in said
-    assert "would    remove Cursor" in said
+    assert "would    remove Grok Build" in said
 
     (tmp_path / "b").mkdir()
     bare = Computer(tmp_path / "b", ["gemini"])
@@ -452,7 +453,9 @@ def test_takes_gemini_as_gemini_clis_older_id(tmp_path: Path) -> None:
 def test_says_where_cursor_now_grok_builds_desktop_app_signs_in(tmp_path: Path) -> None:
     computer = Computer(tmp_path, []).file(".cursor/mcp.json", "{}")
     _, said = run(computer, ["y"])
-    assert re.search(r"Cursor\s+open Customize in the sidebar and sign in to alexein there", said)
+    assert re.search(
+        r"Grok Build\s+open Customize in the sidebar and sign in to alexein there", said
+    )
 
 
 def test_finds_nothing_on_a_bare_computer_and_points_at_the_chat_apps(tmp_path: Path) -> None:
@@ -548,7 +551,7 @@ def test_adds_grok_cline_droid_and_qwen_with_their_own_commands(tmp_path: Path) 
         f"droid mcp add {NAME} {URL} --type http",
         f"qwen mcp add --scope user --transport http {NAME} {URL}",
     ]
-    assert re.search(r"Grok Build\s+start grok: the sign-in opens in your browser", said)
+    assert re.search(r"Grok Build terminal\s+start grok: the sign-in opens in your browser", said)
     assert re.search(r"Cline\s+run cline mcp, choose alexein and Authorize OAuth", said)
     assert re.search(r"Factory Droid\s+run droid mcp auth", said)
     assert re.search(r"Qwen Code\s+open /mcp in Qwen Code and sign in to alexein", said)
@@ -568,9 +571,13 @@ def test_installs_alexeins_plugin_in_grok_or_its_server_where_it_does_not_instal
     code, said = run(computer)
     assert code == 0
     assert computer.ran == [GROK_INSTALL]
-    assert "added    Grok Build (the Alexein AI plugin, its hooks trusted with --trust)" in said
+    assert (
+        "added    Grok Build terminal (the Alexein AI plugin, its hooks trusted with --trust)"
+        in said
+    )
     assert re.search(
-        r"Grok Build\s+start grok: the sign-in opens in your browser \(or run /alexein:sign-in\)",
+        r"Grok Build terminal\s+start grok: the sign-in opens in your browser "
+        r"\(or run /alexein:sign-in\)",
         said,
     )
 
@@ -595,7 +602,7 @@ def test_installs_alexeins_plugin_in_grok_or_its_server_where_it_does_not_instal
     code, said = run(offline, force=True)
     assert code == 1
     assert offline.ran == [f"grok plugin update {NAME}"]
-    assert "failed   Grok Build: Error: not signed in" in said
+    assert "failed   Grok Build terminal: Error: not signed in" in said
     out = Computer(_sub(tmp_path, "e"), ["grok"], listed)
     run(out, remove=True)
     assert out.ran == [f"grok plugin uninstall {NAME}"]
@@ -792,7 +799,7 @@ def test_says_what_each_new_agent_would_get_with_dry_run(tmp_path: Path) -> None
     assert computer.ran == []
     assert not (computer.home / ".config").exists()
     assert (
-        f"would    add Grok Build, with {GROK_INSTALL}; if that fails, "
+        f"would    add Grok Build terminal, with {GROK_INSTALL}; if that fails, "
         f"grok mcp add --transport http {NAME} {URL}"
     ) in said
     assert (
@@ -838,7 +845,7 @@ def test_masks_the_key_in_what_a_failing_command_printed(tmp_path: Path) -> None
     assert code == 1
     assert KEY not in said
     assert (
-        f"failed   Grok Build: error: grok mcp add --transport http {NAME} {URL} "
+        f"failed   Grok Build terminal: error: grok mcp add --transport http {NAME} {URL} "
         "--header Authorization: Bearer ax_*** --header X-Alexein-User: me"
     ) in said
     assert '"headers":{"Authorization":"Bearer ax_***"' in said
@@ -846,7 +853,7 @@ def test_masks_the_key_in_what_a_failing_command_printed(tmp_path: Path) -> None
     removing = Echoing(_sub(tmp_path, "b"), ["grok"], {"grok mcp": "alexein  http"})
     removing.failing.add("grok")
     _, said = run(removing, remove=True)
-    assert f"failed   Grok Build: error: grok mcp remove {NAME}" in said
+    assert f"failed   Grok Build terminal: error: grok mcp remove {NAME}" in said
 
 
 def test_makes_a_settings_file_holding_a_key_readable_by_its_owner_alone_even_one_that_was_not(
@@ -1207,7 +1214,7 @@ def test_sees_alexein_in_a_vscode_cursor_or_devin_file_with_comments(tmp_path: P
     )
     assert computer.text(".cursor/mcp.json") == cursor
     assert re.search(r"removed\s+VS Code", said)
-    assert re.search(r"removed\s+Cursor", said)
+    assert re.search(r"removed\s+Grok Build", said)
 
 
 class Offline(Computer):

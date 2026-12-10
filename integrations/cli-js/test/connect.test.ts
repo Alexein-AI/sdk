@@ -173,7 +173,7 @@ describe("connect", () => {
       theme: "dark",
     });
     expect(existsSync(join(computer.home, ".cursor/mcp.json.bak"))).toBe(true);
-    expect(said).toContain("added    Cursor (~/.cursor/mcp.json)");
+    expect(said).toContain("added    Grok Build (~/.cursor/mcp.json)");
 
     // Again: the copy kept is still the file as the person had it, not this run's.
     const first = readFileSync(join(computer.home, ".cursor/mcp.json.bak"), "utf8");
@@ -187,7 +187,7 @@ describe("connect", () => {
     expect(code).toBe(1);
     expect(readFileSync(join(computer.home, ".cursor/mcp.json"), "utf8")).toBe("{ not json");
     expect(said).toMatch(
-      /failed\s+Cursor: .*mcp\.json: not JSON at character \d+; change it by hand/,
+      /failed\s+Grok Build: .*mcp\.json: not JSON at character \d+; change it by hand/,
     );
   });
 
@@ -231,6 +231,9 @@ describe("connect", () => {
       "X-Alexein-User": "me",
     });
     expect(said).toContain("skipped  Codex");
+    expect(said).toContain(
+      "see https://docs.alexein.ai/mcp/codex#with-a-personal-key-for-scripts-and-ci",
+    );
     expect(said).not.toContain("tm_secret");
   });
 
@@ -313,7 +316,7 @@ describe("connect", () => {
     expect(existsSync(join(computer.home, ".cursor/mcp.json.bak"))).toBe(true);
     expect(computer.json(".config/Code/User/mcp.json")).toEqual({});
     expect(said).toContain("removed  Claude Code (claude plugin uninstall, claude mcp remove)");
-    expect(said).toContain("removed  Cursor (~/.cursor/mcp.json)");
+    expect(said).toContain("removed  Grok Build (~/.cursor/mcp.json)");
     expect(said).toContain("disconnect it in My memory");
   });
 
@@ -357,7 +360,7 @@ describe("connect", () => {
     const { code, said } = await run(computer, { remove: true });
     expect(code).toBe(0);
     expect(readFileSync(join(computer.home, ".cursor/mcp.json"), "utf8")).toBe(theirs);
-    expect(said).toContain("skipped  Cursor: take Alexein out in its own settings");
+    expect(said).toContain("skipped  Grok Build: take Alexein out in its own settings");
   });
 
   it("changes nothing with --remove --dry-run, and has nothing to take from a tool without it", async () => {
@@ -369,7 +372,7 @@ describe("connect", () => {
     expect(computer.ran).toEqual([]);
     expect(computer.json(".cursor/mcp.json").mcpServers[NAME]).toEqual({ url: URL });
     expect(said).toMatch(/would\s+remove Claude Code, with claude mcp remove --scope user alexein/);
-    expect(said).toMatch(/would\s+remove Cursor/);
+    expect(said).toMatch(/would\s+remove Grok Build/);
 
     const bare = new Computer(["gemini"]);
     const nothing = await run(bare, { remove: true });
@@ -414,7 +417,7 @@ describe("connect", () => {
   it("says where Cursor, now Grok Build's desktop app, signs in", async () => {
     const computer = new Computer([]).file(".cursor/mcp.json", "{}");
     const { said } = await run(computer, {}, ["y"]);
-    expect(said).toMatch(/Cursor\s+open Customize in the sidebar and sign in to alexein there/);
+    expect(said).toMatch(/Grok Build\s+open Customize in the sidebar and sign in to alexein there/);
   });
 
   it("gives Codex Alexein's hooks and their script, keeping its other hooks", async () => {
@@ -797,7 +800,7 @@ describe("connect, the agents added in 0.8", () => {
   const KEYED = `--header Authorization: Bearer ${KEY} --header X-Alexein-User: me`;
   const HEADERS = { Authorization: `Bearer ${KEY}`, "X-Alexein-User": "me" };
 
-  it("adds Grok Build, Cline, Factory Droid and Qwen Code with their own commands", async () => {
+  it("adds Grok Build terminal, Cline, Factory Droid and Qwen Code with their own commands", async () => {
     const computer = new Computer(["grok", "cline", "droid", "qwen"]);
     const { code, said } = await run(computer, { plugins: false }, ["y", "n"]);
     expect(code).toBe(0);
@@ -807,7 +810,7 @@ describe("connect, the agents added in 0.8", () => {
       `droid mcp add ${NAME} ${URL} --type http`,
       `qwen mcp add --scope user --transport http ${NAME} ${URL}`,
     ]);
-    expect(said).toMatch(/Grok Build\s+start grok: the sign-in opens in your browser/);
+    expect(said).toMatch(/Grok Build terminal\s+start grok: the sign-in opens in your browser/);
     expect(said).toMatch(/Cline\s+run cline mcp, choose alexein and Authorize OAuth/);
     expect(said).toMatch(/Factory Droid\s+run droid mcp auth/);
     expect(said).toMatch(/Qwen Code\s+open \/mcp in Qwen Code and sign in to alexein/);
@@ -817,7 +820,7 @@ describe("connect, the agents added in 0.8", () => {
     expect(signing.attached).toEqual(["droid mcp auth"]);
   });
 
-  it("installs Alexein's plugin in Grok Build, or its server alone where the plugin does not install", async () => {
+  it("installs Alexein's plugin in Grok Build terminal, or its server alone where the plugin does not install", async () => {
     const computer = new Computer(["grok"]);
     const { code, said } = await run(computer);
     expect(code).toBe(0);
@@ -825,10 +828,10 @@ describe("connect, the agents added in 0.8", () => {
       "grok plugin install --trust Alexein-AI/claude-plugins#plugins/alexein",
     ]);
     expect(said).toContain(
-      "added    Grok Build (the Alexein AI plugin, its hooks trusted with --trust)",
+      "added    Grok Build terminal (the Alexein AI plugin, its hooks trusted with --trust)",
     );
     expect(said).toMatch(
-      /Grok Build\s+start grok: the sign-in opens in your browser \(or run \/alexein:sign-in\)/,
+      /Grok Build terminal\s+start grok: the sign-in opens in your browser \(or run \/alexein:sign-in\)/,
     );
 
     // The server an earlier connect added goes first: the plugin's has its name.
@@ -857,7 +860,7 @@ describe("connect, the agents added in 0.8", () => {
     const updated = await run(offline, { force: true });
     expect(updated.code).toBe(1);
     expect(offline.ran).toEqual([`grok plugin update ${NAME}`]);
-    expect(updated.said).toContain("failed   Grok Build: Error: not signed in");
+    expect(updated.said).toContain("failed   Grok Build terminal: Error: not signed in");
     const out = new Computer(["grok"], { "grok plugin": "alexein-68617f37: alexein [git]" });
     await run(out, { remove: true });
     expect(out.ran).toEqual([`grok plugin uninstall ${NAME}`]);
@@ -1084,7 +1087,7 @@ describe("connect, the agents added in 0.8", () => {
     expect(existsSync(join(computer.home, ".config"))).toBe(false);
     expect(existsSync(codexSkill(computer))).toBe(false);
     expect(said).toContain(
-      `would    add Grok Build, with grok plugin install --trust Alexein-AI/claude-plugins#plugins/alexein; if that fails, grok mcp add --transport http ${NAME} ${URL}`,
+      `would    add Grok Build terminal, with grok plugin install --trust Alexein-AI/claude-plugins#plugins/alexein; if that fails, grok mcp add --transport http ${NAME} ${URL}`,
     );
     expect(said).toContain(
       `would    add Kiro, with kiro-cli mcp add --name ${NAME} --url ${URL} --scope global`,
@@ -1130,14 +1133,14 @@ describe("connect, the agents added in 0.8", () => {
     expect(code).toBe(1);
     expect(said).not.toContain(KEY);
     expect(said).toContain(
-      `failed   Grok Build: error: grok mcp add --transport http ${NAME} ${URL} --header Authorization: Bearer ax_*** --header X-Alexein-User: me`,
+      `failed   Grok Build terminal: error: grok mcp add --transport http ${NAME} ${URL} --header Authorization: Bearer ax_*** --header X-Alexein-User: me`,
     );
     expect(said).toContain('"headers":{"Authorization":"Bearer ax_***"');
 
     const removing = new Echoing(["grok"], { "grok mcp": "alexein  http" });
     removing.failing.add("grok");
     expect((await run(removing, { remove: true })).said).toContain(
-      `failed   Grok Build: error: grok mcp remove ${NAME}`,
+      `failed   Grok Build terminal: error: grok mcp remove ${NAME}`,
     );
   });
 
@@ -1240,7 +1243,7 @@ describe("connect, beside the plugins and other runs", () => {
       '{\n\t// mine\n\t"mcpServers": {\n\t\t"other": { "url": "y" }\n\t}\n}\n',
     );
     expect(said).toMatch(/removed\s+VS Code/);
-    expect(said).toMatch(/removed\s+Cursor/);
+    expect(said).toMatch(/removed\s+Grok Build/);
   });
 
   it("adds Claude Code's server alone where its plugin does not install, and says why in one line", async () => {

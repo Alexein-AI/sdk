@@ -42,12 +42,13 @@ Usage:
   npx @alexein/cli init <framework> [options]          write memory.ts into this project
   npx @alexein/cli create <framework> <name> [options] a new project with memory wired in
   npx @alexein/cli doctor [--json]                     check this project is set up for memory
-  npx @alexein/cli connect [options]                   add Alexein AI to Claude Code, Cursor,
-                                                       VS Code, Copilot CLI, Codex, Gemini CLI,
-                                                       Antigravity, Devin Desktop, OpenCode,
-                                                       OpenClaw, Grok Build, Kiro, Zed, Cline,
-                                                       Muse Code, Amp, Factory Droid, Kilo Code,
-                                                       Junie and Qwen Code
+  npx @alexein/cli connect [options]                   add Alexein AI to Claude Code, Grok Build
+                                                       (formerly Cursor), VS Code, Copilot CLI,
+                                                       Codex, Gemini CLI, Antigravity, Devin
+                                                       Desktop, OpenCode, OpenClaw, Grok Build
+                                                       terminal, Kiro, Zed, Cline, Muse Code,
+                                                       Amp, Factory Droid, Kilo Code, Junie and
+                                                       Qwen Code
   npx @alexein/cli install                             put the alexein command on your PATH, to
                                                        type alexein ... from then on (login,
                                                        connect, init and create offer it once)
