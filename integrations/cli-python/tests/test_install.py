@@ -8,8 +8,9 @@ import os
 from collections.abc import Sequence
 from pathlib import Path
 
+from alexein_cli import __version__
 from alexein_cli.connect import Ran
-from alexein_cli.install import install, installed, offer_install
+from alexein_cli.install import install, installed, offer_install, older, stale_note
 from alexein_cli.ui import Console
 
 
@@ -171,3 +172,50 @@ def test_the_offer_is_never_made_where_nobody_can_answer(tmp_path: Path) -> None
     offer_install(quiet(), computer, terminal=True)
     offer_install(quiet(["y"]), computer, terminal=False)
     assert computer.attached == []
+
+
+class Installed(Computer):
+    """uv's alexein on PATH, which answers --version with `said`."""
+
+    def __init__(self, tmp: Path, said: str) -> None:
+        super().__init__(tmp)
+        executable(self.bin / "alexein")
+        self.said = said
+
+    def run(self, command: str, args: Sequence[str]) -> Ran:
+        if command == str(self.bin / "alexein") and list(args) == ["--version"]:
+            return Ran(0, f"{self.said}\n")
+        return super().run(command, args)
+
+
+def _sub(tmp: Path, name: str) -> Path:
+    (tmp / name).mkdir()
+    return tmp / name
+
+
+def test_says_at_a_terminal_when_the_installed_alexein_is_older(tmp_path: Path) -> None:
+    console = quiet()
+    offer_install(console, Installed(_sub(tmp_path, "a"), "alexein-cli 0.7.0"), terminal=True)
+    assert (
+        f"The alexein command installed here is 0.7.0, older than this {__version__}: "
+        "uv tool upgrade alexein-cli"
+    ) in said(console)
+    # @alexein/cli's versions are its own: never compared with this package's.
+    node = Installed(_sub(tmp_path, "b"), "@alexein/cli 0.6.1")
+    assert stale_note(node, "/elsewhere/alexein") is None
+
+
+def test_says_nothing_of_one_as_new_of_this_very_copy_or_off_a_terminal(tmp_path: Path) -> None:
+    assert stale_note(Installed(_sub(tmp_path, "a"), f"alexein-cli {__version__}"), "/x") is None
+    assert stale_note(Installed(_sub(tmp_path, "b"), "alexein-cli 99.0.0"), "/x") is None
+    itself = Installed(_sub(tmp_path, "c"), "alexein-cli 0.1.0")
+    assert stale_note(itself, str(itself.bin / "alexein")) is None
+    console = quiet()
+    offer_install(console, Installed(_sub(tmp_path, "d"), "alexein-cli 0.1.0"), terminal=False)
+    assert console.said == []
+
+
+def test_compares_versions_by_their_numbers() -> None:
+    assert older("0.7.0", "0.8.2")
+    assert not older("0.10.0", "0.9.9")
+    assert not older("0.8.2", "0.8.2")

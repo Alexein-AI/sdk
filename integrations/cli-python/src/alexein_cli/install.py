@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
 from typing import Any
 
+from alexein_cli._version import __version__
 from alexein_cli.connect import Host, LocalHost
 from alexein_cli.credentials import directory
 from alexein_cli.ui import Console
@@ -39,6 +41,11 @@ def installed(host: Host) -> bool:
     the CLI in - a folder in uv's cache - on the PATH of the command, so folders in uv's cache are
     not counted: they are this run's copy, not a command a new terminal has. Any other folder is:
     pip's, pipx's, uv tool's, or an activated environment's."""
+    return _lasting(host) is not None
+
+
+def _lasting(host: Host) -> str | None:
+    """The `alexein` a new terminal runs: not uvx's copy."""
     caches = _uv_caches(host)
 
     def cached(folder: str) -> bool:
@@ -46,7 +53,49 @@ def installed(host: Host) -> bool:
         return any(real == cache or real.startswith(cache + os.sep) for cache in caches)
 
     lasting = [f for f in host.env.get("PATH", "").split(os.pathsep) if f and not cached(f)]
-    return shutil.which("alexein", path=os.pathsep.join(lasting)) is not None
+    return shutil.which("alexein", path=os.pathsep.join(lasting))
+
+
+def older(a: str, b: str) -> bool:
+    """Whether version `a` is older than `b`, by their numbers: 0.10.0 is newer than 0.9.9."""
+
+    def numbers(version: str) -> list[int]:
+        return [int(n) if n.isdigit() else 0 for n in version.split(".")]
+
+    x, y = numbers(a), numbers(b)
+    width = max(len(x), len(y))
+    return x + [0] * (width - len(x)) < y + [0] * (width - len(y))
+
+
+def stale_note(host: Host, self_path: str | None = None) -> str | None:
+    """Where this run is not the installed `alexein` (uvx's copy) and that one is this package at
+    an older version, a line that says so and how to update it: what `install` put on PATH stays
+    at the version it installed. An `alexein` from @alexein/cli (npm) is left alone: its versions
+    are its own, and no update of it could reach this one's. `self_path` is the file this run was
+    started from, so the installed copy itself is not run again."""
+    path = _lasting(host)
+    if path is None:
+        return None
+    self_path = sys.argv[0] if self_path is None else self_path
+    if self_path and os.path.realpath(path) == os.path.realpath(self_path):
+        return None
+    said = re.search(r"\balexein-cli v?(\d+(?:\.\d+)*)", host.run(path, ["--version"]).out)
+    if said is None or not older(said[1], __version__):
+        return None
+    return (
+        f"The alexein command installed here is {said[1]}, older than this {__version__}: "
+        f"uv tool upgrade {PACKAGE}"
+    )
+
+
+def note_stale(console: Console, host: Host | None = None, *, terminal: bool | None = None) -> None:
+    """At a terminal, `stale_note`'s line, when there is one."""
+    if not (sys.stdout.isatty() if terminal is None else terminal):
+        return
+    stale = stale_note(host or LocalHost())
+    if stale:
+        console.line()
+        console.line(f"  {stale}")
 
 
 def _uv(host: Host) -> str | None:
@@ -111,10 +160,11 @@ def offer_install(
     PATH, ask once - Enter is yes - to install it. A no is kept, and it is not asked again. Never
     asked where nobody can answer, or where what is printed goes somewhere other than a
     terminal."""
-    if not console.interactive or not (sys.stdout.isatty() if terminal is None else terminal):
+    if not (sys.stdout.isatty() if terminal is None else terminal):
         return
     host = host or LocalHost()
-    if installed(host) or _state(host).get("install") == "declined":
+    note_stale(console, host, terminal=True)
+    if not console.interactive or installed(host) or _state(host).get("install") == "declined":
         return
     console.line()
     question = "Install the alexein command, so you can type alexein in any terminal?"

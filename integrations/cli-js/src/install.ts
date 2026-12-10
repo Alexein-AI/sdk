@@ -6,12 +6,13 @@
  * `uv tool install`.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
-import { type Host, localHost, onPath } from "./connect.js";
+import { type Host, localHost, which } from "./connect.js";
 import { directory } from "./credentials.js";
 import type { Console } from "./ui.js";
+import { VERSION } from "./version.js";
 
 export const PACKAGE = "@alexein/cli";
 
@@ -21,13 +22,55 @@ export const PACKAGE = "@alexein/cli";
  * or a project's, not a command a new terminal has.
  */
 export function installed(host: Host): boolean {
-  const lasting = (host.env.PATH ?? "")
+  return lasting(host) !== undefined;
+}
+
+/** The `alexein` a new terminal runs: not npx's copy, nor a project's. */
+function lasting(host: Host): string | undefined {
+  const dirs = (host.env.PATH ?? "")
     .split(delimiter)
     .filter(
       (dir) =>
         dir && !/[\\/]node_modules[\\/]\.bin[\\/]?$/.test(dir) && !/[\\/]_npx[\\/]/.test(dir),
     );
-  return onPath("alexein", { ...host.env, PATH: lasting.join(delimiter) }, host.platform);
+  return which("alexein", { ...host.env, PATH: dirs.join(delimiter) }, host.platform);
+}
+
+/** Each number of a version, for comparing them: `0.8.2` is [0, 8, 2]. */
+const numbers = (version: string) => version.split(".").map((n) => Number.parseInt(n, 10) || 0);
+
+/** Whether version `a` is older than `b`. */
+export function older(a: string, b: string): boolean {
+  const [x, y] = [numbers(a), numbers(b)];
+  for (let i = 0; i < Math.max(x.length, y.length); i++)
+    if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) < (y[i] ?? 0);
+  return false;
+}
+
+/**
+ * Where this run is not the installed `alexein` (npx's copy) and that one is this package at an
+ * older version, a line that says so and how to update it: what `install` put on PATH stays at the
+ * version it installed. An `alexein` from alexein-cli (PyPI) is left alone: its versions are its
+ * own, and no update of it could reach this one's.
+ * `self` is the file this run was started from, so the installed copy itself is not run again.
+ */
+export function staleNote(
+  host: Host,
+  self: string | undefined = process.argv[1],
+): string | undefined {
+  const path = lasting(host);
+  if (!path) return undefined;
+  const real = (file: string) => {
+    try {
+      return realpathSync(file);
+    } catch {
+      return file;
+    }
+  };
+  if (self && real(path) === real(self)) return undefined;
+  const said = /@alexein\/cli v?(\d+(?:\.\d+)*)/.exec(host.run(path, ["--version"]).out);
+  if (!said || !older(said[1]!, VERSION)) return undefined;
+  return `The alexein command installed here is ${said[1]}, older than this ${VERSION}: npm update -g ${PACKAGE}`;
 }
 
 /** Where npm puts the commands it installs globally; undefined when npm does not say. */
@@ -93,6 +136,18 @@ function decline(host: Host): void {
   writeFileSync(path, JSON.stringify({ ...state, install: "declined" }, null, 2) + "\n");
 }
 
+/** At a terminal, `staleNote`'s line, when there is one. */
+export function noteStale(
+  console: Console,
+  host: Host = localHost(),
+  terminal: boolean = Boolean(process.stdout.isTTY),
+): void {
+  const stale = terminal ? staleNote(host) : undefined;
+  if (!stale) return;
+  console.line();
+  console.line(`  ${stale}`);
+}
+
 /**
  * After a setup command that did what it was asked, at a terminal: when `alexein` is not on PATH,
  * ask once - Enter is yes - to install it. A no is kept, and it is not asked again. Never asked
@@ -103,7 +158,9 @@ export async function offerInstall(
   host: Host = localHost(),
   terminal: boolean = Boolean(process.stdout.isTTY),
 ): Promise<void> {
-  if (!console.interactive || !terminal || installed(host) || declined(host)) return;
+  if (!terminal) return;
+  noteStale(console, host, terminal);
+  if (!console.interactive || installed(host) || declined(host)) return;
   console.line();
   if (
     await console.confirm(
