@@ -25,7 +25,7 @@ import { create, DEFAULT_MODEL } from "./create.js";
 import { keyFrom } from "./credentials.js";
 import { doctor } from "./doctor.js";
 import { ABOUT as IMPORT, importMain } from "./import.js";
-import { install, offerInstall } from "./install.js";
+import { install, noteStale, offerInstall } from "./install.js";
 import { memoryMain, NAMES, summaries } from "./memory.js";
 import { TEMPLATES } from "./render.js";
 import { CREATED, init, MINIMUMS, options, PARTS, type Part } from "./scaffold.js";
@@ -42,12 +42,13 @@ Usage:
   npx @alexein/cli init <framework> [options]          write memory.ts into this project
   npx @alexein/cli create <framework> <name> [options] a new project with memory wired in
   npx @alexein/cli doctor [--json]                     check this project is set up for memory
-  npx @alexein/cli connect [options]                   add Alexein AI to Claude Code, Cursor,
-                                                       VS Code, Copilot CLI, Codex, Gemini CLI,
-                                                       Antigravity, Devin Desktop, OpenCode,
-                                                       OpenClaw, Grok Build, Kiro, Zed, Cline,
-                                                       Muse Code, Amp, Factory Droid, Kilo Code,
-                                                       Junie and Qwen Code
+  npx @alexein/cli connect [options]                   add Alexein AI to Claude Code, Grok Build
+                                                       (formerly Cursor), VS Code, Copilot CLI,
+                                                       Codex, Gemini CLI, Antigravity, Devin
+                                                       Desktop, OpenCode, OpenClaw, Grok Build
+                                                       terminal, Kiro, Zed, Cline, Muse Code,
+                                                       Amp, Factory Droid, Kilo Code, Junie and
+                                                       Qwen Code
   npx @alexein/cli install                             put the alexein command on your PATH, to
                                                        type alexein ... from then on (login,
                                                        connect, init and create offer it once)
@@ -131,9 +132,11 @@ function readStdin(): string | undefined {
   return process.stdin.isTTY ? undefined : readFileSync(0, "utf8");
 }
 
-/** A setup command's exit code, after offering once to install `alexein` where it did its work. */
+/** A setup command's exit code, after offering once to install `alexein` where it did its work,
+ *  or else saying when the installed one is older than this. */
 async function offered(code: number, console: Console, offer: boolean): Promise<number> {
   if (code === 0 && offer) await offerInstall(console);
+  else noteStale(console);
   return code;
 }
 
@@ -209,7 +212,8 @@ export async function main(
       },
       console,
     );
-    return offered(code, console, !(v.list || v.json || v["dry-run"] || v.remove));
+    if (v.json) return code;
+    return offered(code, console, !(v.list || v["dry-run"] || v.remove));
   }
   if (v["nodes-only"] && v["tools-only"]) {
     console.fail("--nodes-only and --tools-only: pick one");

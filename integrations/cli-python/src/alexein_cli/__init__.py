@@ -107,9 +107,9 @@ def _parser() -> argparse.ArgumentParser:
 
     tools = commands.add_parser(
         "connect",
-        help="add Alexein AI to Claude Code, Cursor, VS Code, Copilot CLI, Codex, Gemini CLI, "
-        "Antigravity, Devin Desktop, OpenCode, OpenClaw, Grok Build, Kiro, Zed, Cline, Muse Code, "
-        "Amp, Factory Droid, Kilo Code, Junie and Qwen Code",
+        help="add Alexein AI to Claude Code, Grok Build (formerly Cursor), VS Code, Copilot CLI, "
+        "Codex, Gemini CLI, Antigravity, Devin Desktop, OpenCode, OpenClaw, Grok Build terminal, "
+        "Kiro, Zed, Cline, Muse Code, Amp, Factory Droid, Kilo Code, Junie and Qwen Code",
     )
     tools.add_argument(
         "--only",
@@ -229,7 +229,9 @@ def main(
         console.fail(str(error))
         return 2
     if args.command == "connect":
-        quiet = args.list or args.json or args.dry_run or args.remove
+        if args.json:
+            return _connect(args, console)
+        quiet = args.list or args.dry_run or args.remove
         return _offered(_connect(args, console), console, not quiet)
     if args.command == "create":
         if args.framework not in CREATED:
@@ -250,9 +252,11 @@ def main(
 
 def _offered(code: int, console: Console, offer: bool) -> int:
     """A setup command's exit code, after offering once to install `alexein` where it did its
-    work."""
+    work, or else saying when the installed one is older than this."""
     if code == 0 and offer:
         installing.offer_install(console)
+    else:
+        installing.note_stale(console)
     return code
 
 

@@ -7,8 +7,9 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { Host } from "../src/connect.js";
-import { install, installed, offerInstall } from "../src/install.js";
+import { install, installed, offerInstall, older, staleNote } from "../src/install.js";
 import { Console } from "../src/ui.js";
+import { VERSION } from "../src/version.js";
 
 const homes: string[] = [];
 afterEach(() => homes.splice(0).forEach((home) => rmSync(home, { recursive: true, force: true })));
@@ -137,5 +138,46 @@ describe("the offer to install", () => {
     await offerInstall(quiet(), computer, true);
     await offerInstall(quiet(["y"]), computer, false);
     expect(computer.attached).toEqual([]);
+  });
+});
+
+describe("an installed alexein older than this one", () => {
+  /** npm's global alexein, which answers --version with `said`. */
+  class Installed extends Computer {
+    constructor(readonly said: string) {
+      super();
+      writeFileSync(join(this.bin, "alexein"), "");
+    }
+    override run(command: string, args: string[]) {
+      return command === join(this.bin, "alexein") && args[0] === "--version"
+        ? { code: 0, out: `${this.said}\n` }
+        : super.run(command, args);
+    }
+  }
+
+  it("says so at a terminal, with how to update it, for a copy of this package alone", async () => {
+    const console = quiet();
+    await offerInstall(console, new Installed("@alexein/cli 0.7.0"), true);
+    expect(console.said.join("\n")).toContain(
+      `The alexein command installed here is 0.7.0, older than this ${VERSION}: npm update -g @alexein/cli`,
+    );
+    // alexein-cli's versions are its own: never compared with this package's.
+    expect(staleNote(new Installed("alexein-cli 0.6.1"), "/elsewhere/bin.js")).toBeUndefined();
+  });
+
+  it("says nothing of one as new, of this very copy, or where the output is not a terminal", async () => {
+    expect(staleNote(new Installed(`@alexein/cli ${VERSION}`), "/x")).toBeUndefined();
+    expect(staleNote(new Installed("@alexein/cli 99.0.0"), "/x")).toBeUndefined();
+    const self = new Installed("@alexein/cli 0.1.0");
+    expect(staleNote(self, join(self.bin, "alexein"))).toBeUndefined();
+    const console = quiet();
+    await offerInstall(console, new Installed("@alexein/cli 0.1.0"), false);
+    expect(console.said).toEqual([]);
+  });
+
+  it("compares versions by their numbers", () => {
+    expect(older("0.7.0", "0.8.2")).toBe(true);
+    expect(older("0.10.0", "0.9.9")).toBe(false);
+    expect(older("0.8.2", "0.8.2")).toBe(false);
   });
 });

@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.8.2 - 2026-12-10
+
+- `connect --remove` takes out the Codex hooks `npx @alexein/cli connect` added, as that CLI does,
+  and finds a Codex that has those hooks alone; it no longer says Codex was removed while they are
+  left. Both CLIs read Codex the same way: its Alexein AI plugin (`alexein-ai` in `codex mcp
+  list`), the `alexein` server, and the hooks. `connect`, `--force` too, adds nothing beside the
+  plugin, and `--remove` says the plugin stays.
+- Two runs at once no longer drop the person's other servers. Every file `connect` edits is read
+  and written under a lock beside it (`<file>.alexein-lock`, the same one `@alexein/cli` takes),
+  and replaced whole through a file renamed over it, so no run reads it half-written. A symlink
+  stays a symlink, its target written even where it is not there yet; a hard-linked file is
+  written in place, so every name keeps it; a file keeps its mode, and a read-only file is left as it is, with a message.
+- Grok Build's, VS Code's and Devin Desktop's settings are read and edited as JSON with comments, like
+  Zed's: `--list` and `--remove` see Alexein in a VS Code `mcp.json` with comments, `connect` adds
+  to a commented Grok Build file, an empty one included, and the rest of each file keeps its layout.
+- Where Claude Code's plugin does not install (no git, GitHub out of reach), the server alone goes
+  in, with `claude mcp add`, and `connect` says why in git's own words (`fatal: unable to access
+  ...`) rather than the last line of its advice. A server `connect` added before is taken out when
+  the plugin goes in. For Copilot CLI and Antigravity it says to run again with `--no-plugin`.
+- With `--key`, a settings file the key is written into is made readable by its owner alone, also
+  one that was there before at 0644, and so is the file Gemini CLI, Qwen Code or Cline wrote the key
+  into with its own command (`~/.gemini/settings.json` and the like).
+- A run through `uvx` at a terminal says when the `alexein` command installed with `install` is an
+  older version, and how to update it. A copy of @alexein/cli (npm) is not compared: its versions are its own.
+- `--version` is pinned to the package's version by a test.
+- Codex's plugin is its server named `alexein-ai` alone: a server of your own named, say,
+  `alexein-ai-dev` is not taken for it.
+- Grok Build's desktop app, formerly Cursor (`--only cursor`), shows under its new name, Grok Build,
+  and Grok Build's terminal app (`--only grok`) as Grok Build terminal: in `--list`, what `connect`
+  says and `--help`. The ids and the files `connect` edits are the same.
+- With `--key`, the line that skips Codex points at the Codex page's section on a personal key
+  (https://docs.alexein.ai/mcp/codex) rather than the general page.
+
 ## 0.8.1 - 2026-12-10
 
 - `connect --only claude-code --key` works: the headers come after the server's name and address,
