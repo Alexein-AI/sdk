@@ -1,7 +1,7 @@
 {
   "name": "@alexein/cli",
-  "version": "0.7.0",
-  "description": "Alexein memory from the command line: npx @alexein/cli connect adds Alexein AI to Claude Code, Cursor, VS Code, Copilot, Codex, Gemini CLI, OpenCode and OpenClaw; npx @alexein/cli init langgraph | langchain | openai-agents | mastra | ai-sdk writes a short memory.ts you own, on @alexein/sdk.",
+  "version": "0.8.0",
+  "description": "Alexein memory from the command line: npx @alexein/cli connect adds Alexein AI to Claude Code, Cursor, VS Code, Copilot, Codex, Gemini CLI, OpenCode, OpenClaw, Grok Build, Kiro, Zed, Cline, Muse Code, Amp, Factory Droid, Kilo Code, Junie and Qwen Code; npx @alexein/cli init langgraph | langchain | openai-agents | mastra | ai-sdk writes a short memory.ts you own, on @alexein/sdk.",
   "license": "MIT",
   "author": "Alexein AI",
   "homepage": "https://docs.alexein.ai/integrations/langgraph",
@@ -31,7 +31,10 @@
     "copilot",
     "codex",
     "opencode",
-    "openclaw"
+    "openclaw",
+    "kiro",
+    "zed",
+    "cline"
   ],
   "type": "module",
   "engines": {

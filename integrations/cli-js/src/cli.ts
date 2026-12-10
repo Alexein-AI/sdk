@@ -44,8 +44,10 @@ Usage:
   npx @alexein/cli doctor [--json]                     check this project is set up for memory
   npx @alexein/cli connect [options]                   add Alexein AI to Claude Code, Cursor,
                                                        VS Code, Copilot CLI, Codex, Gemini CLI,
-                                                       Antigravity, Devin Desktop, OpenCode
-                                                       and OpenClaw
+                                                       Antigravity, Devin Desktop, OpenCode,
+                                                       OpenClaw, Grok Build, Kiro, Zed, Cline,
+                                                       Muse Code, Amp, Factory Droid, Kilo Code,
+                                                       Junie and Qwen Code
   npx @alexein/cli install                             put the alexein command on your PATH, to
                                                        type alexein ... from then on (login,
                                                        connect, init and create offer it once)
@@ -55,12 +57,13 @@ Usage:
 
 connect only:
   --only <tools>        just these, comma-separated: claude-code, cursor, vscode, copilot,
-                        codex, gemini, antigravity, devin, opencode, openclaw
+                        codex, gemini-cli, antigravity, devin, opencode, openclaw, grok,
+                        kiro, zed, cline, muse, amp, droid, kilo, junie, qwen
   --no-plugin           add the server alone, not Alexein AI's plugin where a tool has one
   --list                say which tools are here and which have Alexein; change nothing
   --json                with --list (or doctor): the same, as JSON
-  --remove              take out what connect added: the plugin, the server, its entry
-                        or its hooks
+  --remove              take out what connect added: the plugin, the server, its entry,
+                        its hooks or its skill
   --key <key>           send this key in a header instead of signing in (for CI), no plugins
   --force               add it again where Alexein is already
 
