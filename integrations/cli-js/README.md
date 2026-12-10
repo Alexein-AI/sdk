@@ -47,7 +47,9 @@ file beside it (`.bak`, the first run's, which a later run keeps): Cursor's `~/.
 Zed's `~/.config/zed/settings.json`, Muse Code's `~/.config/muse/settings.json`, Amp's
 `~/.config/amp/settings.json`, Kilo Code's `~/.config/kilo/kilo.jsonc`, Junie's
 `~/.junie/mcp/mcp.json`, and Devin Desktop's and Kiro's (`~/.kiro/settings/mcp.json`) when their
-CLI is not installed. A settings file with comments keeps them: only the `alexein` entry changes.
+CLI is not installed. A settings file with comments keeps them, VS Code's `mcp.json` too: only the
+`alexein` entry changes. Two runs at once on one computer wait for each other, so neither loses what
+the other wrote.
 Muse Code also gets the memory skill described below for Codex, once its settings are edited.
 Claude Code, Copilot CLI, Antigravity, OpenCode, OpenClaw and Grok Build get Alexein AI's plugin,
 which adds the same server and tells the agent when to search and save (OpenCode: `opencode plugin
@@ -58,7 +60,8 @@ since Grok asks for that before it installs a plugin, and `connect` says so). A 
 added to OpenCode, OpenClaw or Grok Build before goes first, as the plugin brings its own; `connect
 --force --only opencode,openclaw,grok` moves an earlier setup to the plugins, and updates Grok
 Build's plugin where it is in already. Where a plugin does not install, the tool gets the server
-alone instead (`grok mcp add` for Grok Build), and `connect` says why.
+alone instead (`claude mcp add` for Claude Code, `grok mcp add` for Grok Build), and `connect` says
+why; for Copilot CLI and Antigravity it says to run it again with `--no-plugin`.
 
 Codex gets what a plugin would bring: Alexein's hooks, in `~/.codex/hooks.json` beside any of yours
 (with a `.bak` copy), the memory tools as `alexein` (`codex mcp add`), and a skill that tells Codex
@@ -72,7 +75,8 @@ turns one of those lookups off. They run a script that `connect` keeps in `~/.al
 `npx`, and it signs in once, in your browser, for the hooks and the memory tools together. Codex asks
 you to trust new hooks before they run: run `/hooks` in Codex and trust Alexein's. To let the
 memory tools read but never save, set `"tools_save": false` in `~/.config/alexein/hooks.json` (or
-`ALEXEIN_TOOLS_SAVE=false` in Codex's environment).
+`ALEXEIN_TOOLS_SAVE=false` in Codex's environment). Where Codex has Alexein AI's plugin already
+(`codex plugin add alexein@alexein`), `connect` adds nothing beside it.
 
 Then you sign in to Alexein from each tool, and keep **Read and save** so it can save: `connect`
 says where, and starts the sign-in itself where a tool can from the terminal (Codex, Muse Code,
@@ -80,8 +84,8 @@ Factory Droid, and the servers added with `--no-plugin` to Claude Code, OpenCode
 Alexein AI's plugins sign themselves in: for Claude Code, Copilot CLI, OpenCode and Grok Build the
 browser sign-in opens once, when the tool next starts (or run `/alexein-sign-in` in OpenCode,
 `/alexein:sign-in` in Grok Build); in OpenClaw, send `/alexein sign-in` to your agent. One sign-in serves the plugin's memory tools and
-its hooks alike. No key is written anywhere. With `--key`, a settings file `connect` makes is
-readable by you alone, a failed command's output is shown with the key masked, and Kilo Code's
+its hooks alike. No key is written anywhere. With `--key`, a settings file `connect` writes the key
+into is made readable by you alone, a failed command's output is shown with the key masked, and Kilo Code's
 entry turns its own sign-in off (`"oauth": false`). claude.ai, Claude Desktop and ChatGPT are
 added from the app: see the [docs](https://docs.alexein.ai/mcp).
 
@@ -92,9 +96,10 @@ remove -s user`, `openclaw mcp unset`, `opencode plugin remove`, `openclaw plugi
 plugin uninstall`, `grok mcp remove`, `kiro-cli mcp remove --scope global`, `cline mcp remove`,
 `droid mcp remove`), and by taking the `alexein` entry out of the files it edited (and VS Code's,
 OpenCode's and Qwen Code's user settings), with the object it was in where nothing else is left
-in that, and Alexein's hooks out of Codex's, with a `.bak` copy kept. The memory skill goes when neither Codex nor Muse Code has Alexein any more. It leaves a server
+in that, and Alexein's hooks out of Codex's, with a `.bak` copy kept (`uvx alexein-cli connect
+--remove` takes them out too). The memory skill goes when neither Codex nor Muse Code has Alexein any more. It leaves a server
 named anything but `alexein`, and a server added to Antigravity without its plugin, and says to take
-those out in the tool's own settings. Your memory is untouched, and so is each tool's sign-in:
+those out in the tool's own settings, as it does for Codex's plugin. Your memory is untouched, and so is each tool's sign-in:
 disconnect a tool in My memory to end that too.
 
 | Flag             | What it does                                                                                                                                                                                                     |
@@ -116,7 +121,7 @@ whole, forget, export. `npx @alexein/cli <command>` runs them, and so does `alex
 the command is installed. `npx @alexein/cli install` puts it on your PATH, with
 `npm install -g @alexein/cli`; `login`, `connect`, `init` and `create` offer to, once, the first time they
 run at a terminal.
-Upgrade it with `npm update -g @alexein/cli`.
+Upgrade it with `npm update -g @alexein/cli`: a run of `npx @alexein/cli` at a terminal says when the installed one is older.
 
 ```bash
 alexein login                                  # asks for the key; or --key - and pipe it in

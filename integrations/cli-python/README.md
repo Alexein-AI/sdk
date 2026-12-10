@@ -249,7 +249,9 @@ and a copy of the file beside it (`.bak`): Cursor's `~/.cursor/mcp.json`, Zed's
 `~/.config/zed/settings.json`, Muse Code's `~/.config/muse/settings.json`, Amp's
 `~/.config/amp/settings.json`, Kilo Code's `~/.config/kilo/kilo.jsonc`, Junie's
 `~/.junie/mcp/mcp.json`, and Devin Desktop's and Kiro's (`~/.kiro/settings/mcp.json`) when their CLI
-is not installed. A settings file with comments keeps them: only the `alexein` entry changes.
+is not installed. A settings file with comments keeps them, VS Code's `mcp.json` too: only the
+`alexein` entry changes. Two runs at once on one computer wait for each other, so neither loses
+what the other wrote.
 Claude Code, Copilot CLI, Antigravity, OpenCode, OpenClaw and Grok Build get Alexein AI's plugin,
 which adds the same server and tells the agent when to search and save (OpenCode: `opencode plugin
 add @alexein/opencode`; OpenClaw: `openclaw plugins install npm:@alexein/openclaw`, which asks you
@@ -259,17 +261,20 @@ since Grok asks for that before it installs a plugin, and `connect` says so). A 
 added to OpenCode, OpenClaw or Grok Build before goes first, as the plugin brings its own; `connect
 --force --only opencode,openclaw,grok` moves an earlier setup to the plugins, and updates Grok
 Build's plugin where it is in already. Where a plugin does not install, the tool gets the server
-alone instead (`grok mcp add` for Grok Build), and `connect` says why. The plugins sign themselves
+alone instead (`claude mcp add` for Claude Code, `grok mcp add` for Grok Build), and `connect` says
+why; for Copilot CLI and Antigravity it says to run it again with `--no-plugin`. The plugins sign themselves
 in: for Claude Code, Copilot CLI, OpenCode and Grok Build, once, the next time the tool starts (or
 run `/alexein:sign-in` in Grok Build); in OpenClaw, send `/alexein sign-in` to your agent. Codex
 and Muse Code get the server and a skill that tells them how to use it, in
 `~/.agents/skills/alexein-memory/` (Muse Code's once its settings are edited); `npx @alexein/cli
-connect` also gives Codex Alexein's hooks, which need Node.js.
+connect` also gives Codex Alexein's hooks, which need Node.js. Where Codex has Alexein AI's plugin
+already (`codex plugin add alexein@alexein`), `connect` adds nothing beside it.
 
 Then you sign in to Alexein from each tool, and keep **Read and save** so it can save: `connect`
 says where, and starts the sign-in itself where a tool can from the terminal (Codex, Muse Code,
 Factory Droid, and the servers added with `--no-plugin` to Claude Code, OpenCode and OpenClaw).
-No key is written anywhere. With `--key`, a settings file `connect` makes is readable by you alone,
+No key is written anywhere. With `--key`, a settings file `connect` writes the key into is made
+readable by you alone,
 a failed command's output is shown with the key masked, and Kilo Code's entry turns its own
 sign-in off (`"oauth": false`). claude.ai, Claude Desktop and ChatGPT are added from the app: see
 the [docs](https://docs.alexein.ai/mcp).
@@ -281,8 +286,10 @@ remove -s user`, `openclaw mcp unset`, `opencode plugin remove`, `openclaw plugi
 plugin uninstall`, `grok mcp remove`, `kiro-cli mcp remove --scope global`, `cline mcp remove`,
 `droid mcp remove`), and by taking the `alexein` entry out of the files it edited and out of VS
 Code's, Qwen Code's and OpenCode's (OpenCode has no command for it), with the object it was in
-where nothing else is left in that, and a `.bak` copy kept. It leaves a server named anything but `alexein`, and a server added to Antigravity without
-its plugin, and says to take those out in the tool's own settings. Your memory is untouched, and so
+where nothing else is left in that, and a `.bak` copy kept; and the hooks `npx @alexein/cli connect`
+gave Codex. It leaves a server named anything but `alexein`, and a server added to Antigravity without
+its plugin, and says to take those out in the tool's own settings, as it does for Codex's plugin.
+Your memory is untouched, and so
 is each tool's sign-in: disconnect a tool in My memory to end that too.
 
 | Flag             | What it does                                                                                        |
@@ -304,7 +311,7 @@ whole, forget, export. `uvx alexein-cli <command>` runs them, and so does `alexe
 the command is installed. `uvx alexein-cli install` puts it on your PATH, with
 `uv tool install alexein-cli`; `login`, `connect`, `init` and `create` offer to, once, the first time they
 run at a terminal.
-Upgrade it with `uv tool upgrade alexein-cli`.
+Upgrade it with `uv tool upgrade alexein-cli`: a run of `uvx alexein-cli` at a terminal says when the installed one is older.
 
 ```bash
 alexein login                                  # asks for the key; or --key - and pipe it in

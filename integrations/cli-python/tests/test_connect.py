@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -151,7 +153,9 @@ def test_does_not_touch_a_settings_file_that_is_not_json(tmp_path: Path) -> None
     code, said = run(computer)
     assert code == 1
     assert computer.text(".cursor/mcp.json") == "{ not json"
-    assert "is not valid JSON" in said
+    assert re.search(
+        r"failed\s+Cursor: .*mcp\.json: not JSON at character \d+; change it by hand", said
+    )
 
 
 def test_writes_devin_desktops_file_when_its_cli_is_not_installed(tmp_path: Path) -> None:
@@ -347,7 +351,7 @@ def test_takes_out_what_it_added_with_remove(tmp_path: Path) -> None:
     ]
     assert computer.json(".cursor/mcp.json") == {"mcpServers": {"other": other}}
     assert (computer.home / ".cursor/mcp.json.bak").exists()
-    assert computer.json(".config/Code/User/mcp.json") == {"servers": {}}
+    assert computer.json(".config/Code/User/mcp.json") == {}
     assert "removed  Claude Code (claude plugin uninstall, claude mcp remove)" in said
     assert "removed  Cursor (~/.cursor/mcp.json)" in said
     assert "disconnect it in My memory" in said
@@ -384,7 +388,7 @@ def test_takes_alexein_out_of_the_other_tools_with_their_own_commands(tmp_path: 
     _, said = run(servers, remove=True)
     assert servers.ran == [f"copilot mcp remove {NAME}"]
     assert "skipped  Antigravity: take Alexein out in its own settings" in said
-    assert servers.json(".config/devin/mcp_config.json") == {"mcpServers": {}}
+    assert servers.json(".config/devin/mcp_config.json") == {}
 
 
 def test_leaves_a_server_it_did_not_add_under_another_name(tmp_path: Path) -> None:
@@ -845,7 +849,9 @@ def test_masks_the_key_in_what_a_failing_command_printed(tmp_path: Path) -> None
     assert f"failed   Grok Build: error: grok mcp remove {NAME}" in said
 
 
-def test_makes_a_settings_file_holding_a_key_readable_by_its_owner_alone(tmp_path: Path) -> None:
+def test_makes_a_settings_file_holding_a_key_readable_by_its_owner_alone_even_one_that_was_not(
+    tmp_path: Path,
+) -> None:
     computer = Computer(_sub(tmp_path, "a"), ["zed", "cursor", "junie"]).file(
         ".junie/mcp/mcp.json", '{ "mcpServers": {} }'
     )
@@ -857,7 +863,7 @@ def test_makes_a_settings_file_holding_a_key_readable_by_its_owner_alone(tmp_pat
 
     assert mode(".config/zed/settings.json") == 0o600
     assert mode(".cursor/mcp.json") == 0o600
-    assert mode(".junie/mcp/mcp.json") == 0o644
+    assert mode(".junie/mcp/mcp.json") == 0o600
 
     signed_in = Computer(_sub(tmp_path, "b"), ["zed"])
     run(signed_in)
@@ -1106,3 +1112,225 @@ def test_gives_muse_code_the_memory_skill_and_takes_it_out_with_it(tmp_path: Pat
     assert (
         "removed  Muse Code (~/.config/muse/settings.json, ~/.agents/skills/alexein-memory)" in said
     )
+
+
+# ------------------------------------------------------ beside the plugins and other runs --
+
+PLUGIN = "alexein-ai  node  ~/.codex/plugins/cache/alexein/alexein/0.3.6/scripts/x.mjs"
+
+
+def _js_hooks(home: Path, theirs: dict[str, Any]) -> dict[str, Any]:
+    """Codex's hooks file as `@alexein/cli connect` leaves it, with a hook of the person's own."""
+    script = home / ".alexein" / "hooks" / "alexein_hooks.mjs"
+
+    def ours(action: str, timeout: int = 10) -> dict[str, Any]:
+        command = f'node "{script}" run codex {action}'
+        return {"hooks": [{"type": "command", "command": command, "timeout": timeout}]}
+
+    return {
+        "hooks": {
+            "Stop": [{"hooks": [theirs]}, ours("stop")],
+            "SessionStart": [{"matcher": "startup|resume|clear|compact", **ours("session-start")}],
+            "UserPromptSubmit": [ours("prompt")],
+            "PostToolUse": [ours("tool")],
+            "PreCompact": [ours("flush")],
+            "SessionEnd": [ours("flush", 2)],
+        }
+    }
+
+
+def test_finds_the_codex_plugin_and_adds_nothing_beside_it_even_with_force(
+    tmp_path: Path,
+) -> None:
+    computer = Computer(tmp_path, ["codex"], {"codex mcp": PLUGIN})
+    _, listed = run(computer, listing=True)
+    assert re.search(r"has\s+Codex", listed)
+    code, said = run(computer, force=True)
+    assert code == 0
+    assert computer.ran == []
+    assert re.search(r"skipped\s+Codex: has the Alexein AI plugin", said)
+
+
+def test_takes_out_the_hooks_the_node_cli_added_and_says_the_plugin_stays(tmp_path: Path) -> None:
+    theirs = {"type": "command", "command": "python3 ~/.codex/hooks/lint.py"}
+    listed = {"codex mcp": f"alexein  node ...\n{PLUGIN}"}
+    computer = Computer(tmp_path, ["codex"], listed)
+    computer.file(".codex/hooks.json", json.dumps(_js_hooks(computer.home, theirs), indent=2))
+    code, said = run(computer, remove=True)
+    assert code == 0
+    assert computer.ran == [f"codex mcp remove {NAME}"]
+    assert computer.json(".codex/hooks.json") == {"hooks": {"Stop": [{"hooks": [theirs]}]}}
+    assert re.search(r"removed\s+Codex \(codex mcp remove, ~/\.codex/hooks\.json\)", said)
+    assert re.search(r"skipped\s+Codex: its Alexein AI plugin stays", said)
+
+
+def test_finds_and_takes_out_the_node_clis_hooks_alone_after_its_server_went(
+    tmp_path: Path,
+) -> None:
+    computer = Computer(tmp_path, ["codex"])
+    computer.file(".codex/hooks.json", json.dumps(_js_hooks(computer.home, {"command": "x"})))
+    _, listed = run(computer, listing=True)
+    assert re.search(r"found\s+Codex", listed)
+    code, said = run(computer, remove=True)
+    assert code == 0
+    assert computer.ran == []
+    assert "removed  Codex (~/.codex/hooks.json)" in said
+    assert computer.json(".codex/hooks.json") == {
+        "hooks": {"Stop": [{"hooks": [{"command": "x"}]}]}
+    }
+    _, again = run(computer, remove=True)
+    assert "nothing to take out" in again
+
+
+def test_sees_alexein_in_a_vscode_cursor_or_devin_file_with_comments(tmp_path: Path) -> None:
+    vscode = (
+        '{\n  // my servers\n  "servers": {\n    "alexein": { "url": "x" },\n'
+        '    "github": { "url": "y" }\n  }\n}\n'
+    )
+    cursor = '{\n\t// mine\n\t"mcpServers": {\n\t\t"other": { "url": "y" }\n\t}\n}\n'
+    computer = (
+        Computer(tmp_path, ["code"])
+        .file(".config/Code/User/mcp.json", vscode)
+        .file(".cursor/mcp.json", cursor)
+    )
+    assert re.search(r"has\s+VS Code", run(computer, listing=True, only=["vscode"])[1])
+    assert run(computer, only=["cursor"])[0] == 0
+    assert computer.text(".cursor/mcp.json") == (
+        '{\n\t// mine\n\t"mcpServers": {\n\t\t"alexein": {\n\t\t\t"url": "'
+        + URL
+        + '"\n\t\t},\n\t\t"other": { "url": "y" }\n\t}\n}\n'
+    )
+    code, said = run(computer, remove=True)
+    assert code == 0
+    assert computer.text(".config/Code/User/mcp.json") == (
+        '{\n  // my servers\n  "servers": {\n    "github": { "url": "y" }\n  }\n}\n'
+    )
+    assert computer.text(".cursor/mcp.json") == cursor
+    assert re.search(r"removed\s+VS Code", said)
+    assert re.search(r"removed\s+Cursor", said)
+
+
+class Offline(Computer):
+    """A computer where git cannot reach GitHub: Claude Code's marketplace add fails as git
+    does, its useful line first and advice after it."""
+
+    def run(self, command: str, args: Sequence[str]) -> Ran:
+        done = super().run(command, args)
+        if command == "claude" and list(args[:2]) == ["plugin", "marketplace"]:
+            return Ran(
+                1,
+                "Cloning into '/x/marketplaces/alexein'...\n"
+                "fatal: unable to access 'https://github.com/Alexein-AI/claude-plugins.git/': "
+                "Failed to connect to 127.0.0.1 port 9\n"
+                "Please make sure you have the correct access rights\n"
+                "and the repository exists.",
+            )
+        return done
+
+
+def test_adds_claude_codes_server_alone_where_its_plugin_does_not_install(tmp_path: Path) -> None:
+    computer = Offline(tmp_path, ["claude"])
+    code, said = run(computer, ["y", "y"])
+    assert code == 0
+    assert computer.ran == [
+        "claude plugin marketplace add Alexein-AI/claude-plugins",
+        f"claude mcp add --transport http --scope user {NAME} {URL}",
+    ]
+    assert (
+        "added    Claude Code (claude mcp add: the plugin did not install (fatal: unable to "
+        "access 'https://github.com/Alexein-AI/claude-plugins.git/': Failed to connect to "
+        "127.0.0.1 port 9))"
+    ) in said
+    assert "and the repository exists" not in said
+    assert computer.attached == [f"claude mcp login {NAME}"]
+
+
+def test_takes_a_server_out_of_claude_code_when_the_plugin_goes_in(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, ["claude"], {"claude mcp": "alexein:\n  Scope: User config"})
+    run(computer, force=True)
+    assert computer.ran == [
+        f"claude mcp remove --scope user {NAME}",
+        "claude plugin marketplace add Alexein-AI/claude-plugins",
+        "claude plugin install alexein@alexein",
+    ]
+
+
+def test_says_to_add_the_server_alone_where_copilots_or_antigravitys_plugin_fails(
+    tmp_path: Path,
+) -> None:
+    computer = Computer(tmp_path, ["copilot", "agy"])
+    computer.failing = {"copilot plugin install", "agy plugin"}
+    code, said = run(computer)
+    assert code == 1
+    assert (
+        "failed   GitHub Copilot CLI: Error: not signed in; "
+        "run connect again with --no-plugin to add the server alone"
+    ) in said
+    assert "failed   Antigravity: Error: not signed in; run connect again with --no-plugin" in said
+
+
+def test_points_the_servers_at_another_address_with_alexein_mcp_url(tmp_path: Path) -> None:
+    staging = "https://staging-api.alexein.ai/v1/mcp"
+    computer = Computer(tmp_path, ["claude", "codex"]).file(".cursor/mcp.json", "{}")
+    computer.env = {"ALEXEIN_MCP_URL": staging}
+    code, said = run(computer)
+    assert code == 0
+    assert computer.ran == [
+        f"claude mcp add --transport http --scope user {NAME} {staging}",
+        f"codex mcp add {NAME} --url {staging}",
+    ]
+    assert computer.json(".cursor/mcp.json")["mcpServers"][NAME] == {"url": staging}
+    assert f"Servers go to {staging} (ALEXEIN_MCP_URL), and no plugins." in said
+    computer.env = {"ALEXEIN_MCP_URL": "staging"}
+    assert run(computer)[0] == 2
+
+
+def test_keeps_a_symlink_a_files_own_mode_and_a_read_only_file_as_it_is(tmp_path: Path) -> None:
+    computer = Computer(_sub(tmp_path, "a"), []).file("dotfiles/mcp.json", '{ "mcpServers": {} }')
+    (computer.home / ".cursor").mkdir()
+    (computer.home / ".cursor/mcp.json").symlink_to(computer.home / "dotfiles/mcp.json")
+    (computer.home / "dotfiles/mcp.json").chmod(0o640)
+    run(computer)
+    assert (computer.home / ".cursor/mcp.json").is_symlink()
+    assert computer.json("dotfiles/mcp.json")["mcpServers"][NAME] == {"url": URL}
+    assert (computer.home / "dotfiles/mcp.json").stat().st_mode & 0o777 == 0o640
+    assert sorted(p.name for p in (computer.home / "dotfiles").iterdir()) == ["mcp.json"]
+    assert (computer.home / ".cursor/mcp.json.bak").exists()
+
+    fixed = Computer(_sub(tmp_path, "b"), []).file(".cursor/mcp.json", "{}")
+    (fixed.home / ".cursor/mcp.json").chmod(0o444)
+    code, said = run(fixed)
+    assert code == 1
+    assert fixed.text(".cursor/mcp.json") == "{}"
+    assert "mcp.json is read-only; change it by hand" in said
+
+
+RACER = """
+import sys
+from pathlib import Path
+from alexein_cli.connect import ConnectOptions, LocalHost, connect
+from alexein_cli.ui import Console
+
+home, times = sys.argv[1], int(sys.argv[2])
+host = LocalHost()
+host.home = Path(home)
+quiet = Console(yes=True, out=lambda _: None)
+failed = 0
+for i in range(times):
+    o = ConnectOptions(only=["cursor"], force=True, remove=i % 2 == 1)
+    failed += connect(o, quiet, host)
+sys.exit(1 if failed else 0)
+"""
+
+
+def test_keeps_the_persons_other_servers_when_several_runs_edit_one_file(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    (home / ".cursor").mkdir(parents=True)
+    path = home / ".cursor" / "mcp.json"
+    path.write_text(json.dumps({"mcpServers": {"other": {"url": "https://x.test/mcp"}}}))
+    for _ in range(3):
+        runs = [subprocess.Popen([sys.executable, "-c", RACER, str(home), "20"]) for _ in range(3)]
+        assert [r.wait(timeout=120) for r in runs] == [0, 0, 0]
+        assert json.loads(path.read_text())["mcpServers"]["other"] == {"url": "https://x.test/mcp"}
+    # Nothing left behind: no lock, no half-written copy.
+    assert sorted(p.name for p in (home / ".cursor").iterdir()) == ["mcp.json", "mcp.json.bak"]

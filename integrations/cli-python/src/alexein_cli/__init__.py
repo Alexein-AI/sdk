@@ -229,7 +229,9 @@ def main(
         console.fail(str(error))
         return 2
     if args.command == "connect":
-        quiet = args.list or args.json or args.dry_run or args.remove
+        if args.json:
+            return _connect(args, console)
+        quiet = args.list or args.dry_run or args.remove
         return _offered(_connect(args, console), console, not quiet)
     if args.command == "create":
         if args.framework not in CREATED:
@@ -250,9 +252,11 @@ def main(
 
 def _offered(code: int, console: Console, offer: bool) -> int:
     """A setup command's exit code, after offering once to install `alexein` where it did its
-    work."""
+    work, or else saying when the installed one is older than this."""
     if code == 0 and offer:
         installing.offer_install(console)
+    else:
+        installing.note_stale(console)
     return code
 
 

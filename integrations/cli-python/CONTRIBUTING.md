@@ -39,6 +39,13 @@ cd /tmp && uvx --from /path/to/sdk/integrations/cli-python alexein-cli \
 `--sdk` (hidden from `--help`) takes a path or a URL, and adds `alexein[<framework>] @ <it>`
 in place of `alexein[<framework>]>=0.3` (`>=0.3.9` for the frameworks after CrewAI).
 
+### `connect` against staging
+
+`ALEXEIN_MCP_URL` points the servers `connect` adds at another address, for testing a release
+before it ships: `ALEXEIN_MCP_URL=https://staging-api.alexein.ai/v1/mcp uvx
+alexein-cli connect`. Plugins are off with it, as a plugin's server is at Alexein's own address.
+It is not in `--help`, the README or the docs.
+
 ## What ships
 
 Everything under `src/alexein_cli/` ships, and so does every file a template writes into a

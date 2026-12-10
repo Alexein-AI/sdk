@@ -25,7 +25,7 @@ import { create, DEFAULT_MODEL } from "./create.js";
 import { keyFrom } from "./credentials.js";
 import { doctor } from "./doctor.js";
 import { ABOUT as IMPORT, importMain } from "./import.js";
-import { install, offerInstall } from "./install.js";
+import { install, noteStale, offerInstall } from "./install.js";
 import { memoryMain, NAMES, summaries } from "./memory.js";
 import { TEMPLATES } from "./render.js";
 import { CREATED, init, MINIMUMS, options, PARTS, type Part } from "./scaffold.js";
@@ -131,9 +131,11 @@ function readStdin(): string | undefined {
   return process.stdin.isTTY ? undefined : readFileSync(0, "utf8");
 }
 
-/** A setup command's exit code, after offering once to install `alexein` where it did its work. */
+/** A setup command's exit code, after offering once to install `alexein` where it did its work,
+ *  or else saying when the installed one is older than this. */
 async function offered(code: number, console: Console, offer: boolean): Promise<number> {
   if (code === 0 && offer) await offerInstall(console);
+  else noteStale(console);
   return code;
 }
 
@@ -209,7 +211,8 @@ export async function main(
       },
       console,
     );
-    return offered(code, console, !(v.list || v.json || v["dry-run"] || v.remove));
+    if (v.json) return code;
+    return offered(code, console, !(v.list || v["dry-run"] || v.remove));
   }
   if (v["nodes-only"] && v["tools-only"]) {
     console.fail("--nodes-only and --tools-only: pick one");

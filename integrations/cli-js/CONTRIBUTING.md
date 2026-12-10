@@ -24,6 +24,16 @@ each, as in a developer's project. After changing `../../typescript`, rebuild it
 `--sdk` installs `@alexein/sdk` from a path or a tarball (`cd ../../typescript && npm pack`)
 instead of npm, while it is not published there. It is not in `--help`.
 
+### `connect` against staging
+
+`ALEXEIN_MCP_URL` points the servers `connect` adds at another address, for testing a release
+before it ships: `ALEXEIN_MCP_URL=https://staging-api.alexein.ai/v1/mcp npx
+@alexein/cli connect`. Plugins are off with it, as a plugin's server is at Alexein's own address.
+Codex's hooks and their sign-in reach Alexein where the hooks script is told to, so for Codex set
+`ALEXEIN_API_URL=https://staging-api.alexein.ai` and `ALEXEIN_CONSOLE_URL` (the staging console) as
+well, for `connect` and for Codex itself: without `ALEXEIN_API_URL`, `connect` skips Codex. It is
+not in `--help`, the README or the docs.
+
 ## Publishing
 
 `@alexein/sdk` goes to npm first; then depend on it here by version (`"@alexein/sdk": "^0.3.0"`),

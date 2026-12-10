@@ -3,11 +3,14 @@
 import {
   chmodSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -182,7 +185,9 @@ describe("connect", () => {
     const { code, said } = await run(computer);
     expect(code).toBe(1);
     expect(readFileSync(join(computer.home, ".cursor/mcp.json"), "utf8")).toBe("{ not json");
-    expect(said).toContain("is not valid JSON");
+    expect(said).toMatch(
+      /failed\s+Cursor: .*mcp\.json: not JSON at character \d+; change it by hand/,
+    );
   });
 
   it("writes Devin Desktop's file when its CLI is not installed", async () => {
@@ -265,7 +270,7 @@ describe("connect", () => {
     const computer = new Computer(["codex"]);
     const { code } = await run(computer, {}, ["y", "y"]);
     expect(code).toBe(0);
-    expect(computer.attached).toEqual([`node ${hooksScript(computer)} run codex sign-in`]);
+    expect(computer.ran.at(-1)).toBe(`node ${hooksScript(computer)} run codex sign-in`);
 
     const declined = new Computer(["codex"]);
     const { said } = await run(declined, {}, ["n"]);
@@ -305,7 +310,7 @@ describe("connect", () => {
     ]);
     expect(computer.json(".cursor/mcp.json")).toEqual({ mcpServers: { other } });
     expect(existsSync(join(computer.home, ".cursor/mcp.json.bak"))).toBe(true);
-    expect(computer.json(".config/Code/User/mcp.json")).toEqual({ servers: {} });
+    expect(computer.json(".config/Code/User/mcp.json")).toEqual({});
     expect(said).toContain("removed  Claude Code (claude plugin uninstall, claude mcp remove)");
     expect(said).toContain("removed  Cursor (~/.cursor/mcp.json)");
     expect(said).toContain("disconnect it in My memory");
@@ -342,7 +347,7 @@ describe("connect", () => {
     const { said } = await run(servers, { remove: true });
     expect(servers.ran).toEqual([`copilot mcp remove ${NAME}`]);
     expect(said).toContain("skipped  Antigravity: take Alexein out in its own settings");
-    expect(servers.json(".config/devin/mcp_config.json")).toEqual({ mcpServers: {} });
+    expect(servers.json(".config/devin/mcp_config.json")).toEqual({});
   });
 
   it("leaves a server it did not add, under another name, and says so", async () => {
@@ -1135,7 +1140,7 @@ describe("connect, the agents added in 0.8", () => {
     );
   });
 
-  it("makes a settings file that holds a key readable by its owner alone, and keeps a file's own mode", async () => {
+  it("makes a settings file that holds a key readable by its owner alone, even one that was not", async () => {
     const computer = new Computer(["zed", "cursor", "junie"]).file(
       ".junie/mcp/mcp.json",
       '{ "mcpServers": {} }',
@@ -1145,7 +1150,7 @@ describe("connect, the agents added in 0.8", () => {
     const mode = (path: string) => statSync(join(computer.home, path)).mode & 0o777;
     expect(mode(".config/zed/settings.json")).toBe(0o600);
     expect(mode(".cursor/mcp.json")).toBe(0o600);
-    expect(mode(".junie/mcp/mcp.json")).toBe(0o644);
+    expect(mode(".junie/mcp/mcp.json")).toBe(0o600);
 
     const signedIn = new Computer(["zed"]);
     await run(signedIn);
@@ -1180,5 +1185,186 @@ describe("connect, the agents added in 0.8", () => {
   it("refuses the new ids it does not know, and lists them all", async () => {
     const { code } = await run(new Computer([]), { only: ["auggie"] });
     expect(code).toBe(2);
+  });
+});
+
+describe("connect, beside the plugins and other runs", () => {
+  const PLUGIN = "alexein-ai  node  ~/.codex/plugins/cache/alexein/alexein/0.3.6/scripts/x.mjs";
+
+  it("finds the Codex plugin and adds no second server or hooks beside it, even with --force", async () => {
+    const computer = new Computer(["codex"], { "codex mcp": PLUGIN });
+    const listed = await run(computer, { list: true });
+    expect(listed.said).toMatch(/has\s+Codex/);
+    const { code, said } = await run(computer, { force: true });
+    expect(code).toBe(0);
+    expect(computer.ran).toEqual([]);
+    expect(existsSync(join(computer.home, ".codex/hooks.json"))).toBe(false);
+    expect(said).toMatch(/skipped\s+Codex: has the Alexein AI plugin/);
+  });
+
+  it("takes out what connect added beside the Codex plugin, and says the plugin stays", async () => {
+    const computer = new Computer(["codex"]);
+    await run(computer);
+    const both = new Computer(["codex"], { "codex mcp": `alexein  node ...\n${PLUGIN}` });
+    Object.assign(both, { home: computer.home });
+    const { code, said } = await run(both, { remove: true });
+    expect(code).toBe(0);
+    expect(both.ran).toEqual([`codex mcp remove ${NAME}`]);
+    expect(both.json(".codex/hooks.json")).toEqual({ hooks: {} });
+    expect(said).toMatch(/removed\s+Codex \(codex mcp remove, ~\/\.codex\/hooks\.json/);
+    expect(said).toMatch(/skipped\s+Codex: its Alexein AI plugin stays/);
+  });
+
+  it("sees Alexein in a VS Code, Cursor or Devin file with comments, and takes it out keeping them", async () => {
+    const vscode =
+      '{\n  // my servers\n  "servers": {\n    "alexein": { "url": "x" },\n    "github": { "url": "y" }\n  }\n}\n';
+    const computer = new Computer(["code"])
+      .file(".config/Code/User/mcp.json", vscode)
+      .file(
+        ".cursor/mcp.json",
+        '{\n\t// mine\n\t"mcpServers": {\n\t\t"other": { "url": "y" }\n\t}\n}\n',
+      );
+    expect((await run(computer, { list: true, only: ["vscode"] })).said).toMatch(/has\s+VS Code/);
+    const added = await run(computer, { only: ["cursor"] });
+    expect(added.code).toBe(0);
+    expect(computer.text(".cursor/mcp.json")).toBe(
+      `{\n\t// mine\n\t"mcpServers": {\n\t\t"alexein": {\n\t\t\t"url": "${URL}"\n\t\t},\n\t\t"other": { "url": "y" }\n\t}\n}\n`,
+    );
+    const { code, said } = await run(computer, { remove: true });
+    expect(code).toBe(0);
+    expect(computer.text(".config/Code/User/mcp.json")).toBe(
+      '{\n  // my servers\n  "servers": {\n    "github": { "url": "y" }\n  }\n}\n',
+    );
+    expect(computer.text(".cursor/mcp.json")).toBe(
+      '{\n\t// mine\n\t"mcpServers": {\n\t\t"other": { "url": "y" }\n\t}\n}\n',
+    );
+    expect(said).toMatch(/removed\s+VS Code/);
+    expect(said).toMatch(/removed\s+Cursor/);
+  });
+
+  it("adds Claude Code's server alone where its plugin does not install, and says why in one line", async () => {
+    class Offline extends Computer {
+      override run(command: string, args: string[]) {
+        const done = super.run(command, args);
+        if (command === "claude" && args[0] === "plugin" && args[1] === "marketplace")
+          return {
+            code: 1,
+            out: [
+              "Cloning into '/x/marketplaces/alexein'...",
+              "fatal: unable to access 'https://github.com/Alexein-AI/claude-plugins.git/': Failed to connect to 127.0.0.1 port 9",
+              "Please make sure you have the correct access rights",
+              "and the repository exists.",
+            ].join("\n"),
+          };
+        return done;
+      }
+    }
+    const computer = new Offline(["claude"]);
+    const { code, said } = await run(computer, {}, ["y", "y"]);
+    expect(code).toBe(0);
+    expect(computer.ran).toEqual([
+      "claude plugin marketplace add Alexein-AI/claude-plugins",
+      `claude mcp add --transport http --scope user ${NAME} ${URL}`,
+    ]);
+    expect(said).toContain(
+      "added    Claude Code (claude mcp add: the plugin did not install (fatal: unable to access 'https://github.com/Alexein-AI/claude-plugins.git/': Failed to connect to 127.0.0.1 port 9))",
+    );
+    expect(said).not.toContain("and the repository exists");
+    // The server alone signs in as a server does.
+    expect(computer.attached).toEqual([`claude mcp login ${NAME}`]);
+  });
+
+  it("takes a server connect added before out of Claude Code when the plugin goes in", async () => {
+    const computer = new Computer(["claude"], { "claude mcp": "alexein:\n  Scope: User config" });
+    await run(computer, { force: true });
+    expect(computer.ran).toEqual([
+      `claude mcp remove --scope user ${NAME}`,
+      "claude plugin marketplace add Alexein-AI/claude-plugins",
+      "claude plugin install alexein@alexein",
+    ]);
+  });
+
+  it("says to add the server alone where Copilot's or Antigravity's plugin does not install", async () => {
+    const computer = new Computer(["copilot", "agy"]);
+    computer.failing = new Set(["copilot plugin install", "agy plugin"]);
+    const { code, said } = await run(computer);
+    expect(code).toBe(1);
+    expect(said).toContain(
+      "failed   GitHub Copilot CLI: Error: not signed in; run connect again with --no-plugin to add the server alone",
+    );
+    expect(said).toContain(
+      "failed   Antigravity: Error: not signed in; run connect again with --no-plugin",
+    );
+  });
+
+  it("does not say Codex's sign-in opened in the browser when it printed an address to open elsewhere", async () => {
+    class Remote extends Computer {
+      override run(command: string, args: string[]) {
+        if (args.at(-1) === "sign-in") {
+          super.run(command, args);
+          return {
+            code: 0,
+            out: "No browser can open here. To sign in Codex to Alexein, open this address in a browser on any computer, sign in there and select Allow:\n\nhttps://memory.alexein.ai/desktop/sign-in?x=1\n\nThe page then shows a code.",
+          };
+        }
+        return super.run(command, args);
+      }
+    }
+    const remote = new Remote(["codex"]);
+    const { said } = await run(remote, {}, ["y", "y"]);
+    expect(said).toContain("https://memory.alexein.ai/desktop/sign-in?x=1");
+    expect(said).not.toContain("opened");
+    expect(said).not.toContain("opens in your browser");
+    expect(said).toMatch(
+      /Codex\s+run \/hooks in Codex and trust Alexein's hooks; sign in at the address above/,
+    );
+
+    class Local extends Computer {
+      override run(command: string, args: string[]) {
+        if (args.at(-1) === "sign-in")
+          return { code: 0, out: "Your browser is opening Alexein's sign-in for Codex." };
+        return super.run(command, args);
+      }
+    }
+    const local = await run(new Local(["codex"]), {}, ["y", "y"]);
+    expect(local.said).toMatch(/opened\s+Codex's sign-in, in your browser/);
+  });
+
+  it("points the servers at another address with ALEXEIN_MCP_URL, without plugins", async () => {
+    const staging = "https://staging-api.alexein.ai/v1/mcp";
+    const computer = new Computer(["claude", "codex"]);
+    computer.env = { ALEXEIN_MCP_URL: staging };
+    computer.file(".cursor/mcp.json", "{}");
+    const { code, said } = await run(computer);
+    expect(code).toBe(0);
+    expect(computer.ran).toEqual([
+      `claude mcp add --transport http --scope user ${NAME} ${staging}`,
+    ]);
+    expect(computer.json(".cursor/mcp.json").mcpServers[NAME]).toEqual({ url: staging });
+    expect(said).toContain(`Servers go to ${staging} (ALEXEIN_MCP_URL), and no plugins.`);
+    expect(said).toMatch(/skipped\s+Codex: its hooks need ALEXEIN_API_URL/);
+
+    computer.env = { ALEXEIN_MCP_URL: "staging" };
+    expect((await run(computer)).code).toBe(2);
+  });
+
+  it("keeps a symlinked settings file a symlink, a file's own mode, and a read-only file as it is", async () => {
+    const computer = new Computer([]).file("dotfiles/mcp.json", '{ "mcpServers": {} }');
+    mkdirSync(join(computer.home, ".cursor"));
+    symlinkSync(join(computer.home, "dotfiles/mcp.json"), join(computer.home, ".cursor/mcp.json"));
+    chmodSync(join(computer.home, "dotfiles/mcp.json"), 0o640);
+    await run(computer);
+    expect(lstatSync(join(computer.home, ".cursor/mcp.json")).isSymbolicLink()).toBe(true);
+    expect(computer.json("dotfiles/mcp.json").mcpServers[NAME]).toEqual({ url: URL });
+    expect(statSync(join(computer.home, "dotfiles/mcp.json")).mode & 0o777).toBe(0o640);
+    expect(readdirSync(join(computer.home, "dotfiles"))).toEqual(["mcp.json"]);
+    expect(existsSync(join(computer.home, ".cursor/mcp.json.bak"))).toBe(true);
+
+    const fixed = new Computer([]).file(".cursor/mcp.json", "{}");
+    chmodSync(join(fixed.home, ".cursor/mcp.json"), 0o444);
+    const { code, said } = await run(fixed);
+    expect(code).toBe(1);
+    expect(fixed.text(".cursor/mcp.json")).toBe("{}");
+    expect(said).toContain("mcp.json is read-only; change it by hand");
   });
 });

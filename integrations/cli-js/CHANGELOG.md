@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.8.2 - 2026-12-10
+
+- `connect` sees Codex's Alexein AI plugin (its server, `alexein-ai`, in `codex mcp list`), as
+  `alexein-cli` does: Codex shows as having Alexein, and `connect`, `--force` too, adds no second
+  server and second hooks beside the plugin, which saved every reply twice. `--remove` takes out
+  what `connect` added before and says the plugin stays.
+- Two runs at once no longer drop the person's other servers. Every file `connect` edits is read
+  and written under a lock beside it (`<file>.alexein-lock`, the same one `alexein-cli` takes), and
+  replaced whole through a file renamed over it, so no run reads it half-written. A symlink stays a
+  symlink, a file keeps its mode, and a read-only file is left as it is, with a message.
+- Cursor's, VS Code's and Devin Desktop's settings are read and edited as JSON with comments, like
+  Zed's: `--list` and `--remove` see Alexein in a VS Code `mcp.json` with comments, `connect` adds
+  to a commented Cursor file, an empty one included, and the rest of each file keeps its layout.
+- Where Claude Code's plugin does not install (no git, GitHub out of reach), the server alone goes
+  in, with `claude mcp add`, and `connect` says why in git's own words (`fatal: unable to access
+...`) rather than the last line of its advice. A server `connect` added before is taken out when
+  the plugin goes in. For Copilot CLI and Antigravity it says to run again with `--no-plugin`.
+- Codex's sign-in over SSH, or with no display: `connect` shows the address the sign-in printed and
+  no longer says it opened in the browser.
+- With `--key`, a settings file the key is written into is made readable by its owner alone, also
+  one that was there before at 0644.
+- A run through `npx` at a terminal says when the `alexein` command installed with `install` is an
+  older version, and how to update it.
+- `--version` is pinned to the package's version by a test.
+
 ## 0.8.1 - 2026-12-10
 
 - `connect --only claude-code --key` works: the headers come after the server's name and address,
