@@ -112,8 +112,11 @@ def _parser() -> argparse.ArgumentParser:
         "Kiro, Zed, Cline, Muse Code, Amp, Factory Droid, Kilo Code, Junie and Qwen Code",
     )
     tools.add_argument(
-        "--only",
-        help="just these, comma-separated: " + ", ".join(c.id for c in connecting.CLIENTS),
+        "tools",
+        nargs="*",
+        help="just these, named after connect (connect claude-code cursor): "
+        + ", ".join(c.id for c in connecting.CLIENTS)
+        + "; none names every one here",
     )
     tools.add_argument(
         "--no-plugin",
@@ -169,9 +172,9 @@ def _connect(args: argparse.Namespace, console: Console) -> int:
         console.fail("--json is for doctor and connect --list")
         return 2
     if args.remove and (args.key or args.no_plugin or args.force or args.list):
-        console.fail("--remove goes with --only, --dry-run and --yes")
+        console.fail("--remove goes with the tools named, --dry-run and --yes")
         return 2
-    only = [name.strip() for name in (args.only or "").split(",") if name.strip()]
+    only = [name.strip() for word in args.tools for name in word.split(",") if name.strip()]
     options = connecting.ConnectOptions(
         only=only,
         key=args.key,
@@ -207,7 +210,16 @@ def main(
     console: Console | None = None,
     stdin: Callable[[], str | None] = _read_stdin,
 ) -> int:
-    args = _parser().parse_args(argv)
+    given = list(sys.argv[1:] if argv is None else argv)
+    # --only named connect's tools until 0.9.0; they follow connect now. Said plainly, not as an
+    # unknown flag.
+    if given[:1] == ["connect"] and any(a == "--only" or a.startswith("--only=") for a in given):
+        (console or Console.for_terminal(yes=True)).fail(
+            "--only is gone: name the tools after connect, as uvx alexein-cli connect claude-code "
+            "(several: connect claude-code cursor)"
+        )
+        return 2
+    args = _parser().parse_args(given)
     cwd = Path.cwd()
     if args.command == "doctor":
         return checking.doctor(cwd, console or Console.for_terminal(yes=True), as_json=args.json)

@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { keyFrom, main } from "../src/cli.js";
+import { connectTools, keyFrom, main } from "../src/cli.js";
 import * as env from "../src/env.js";
 import { Project, quiet, said } from "./helpers.js";
 import { VERSION } from "../src/version.js";
@@ -438,8 +438,30 @@ describe("the command line", () => {
     for (const flag of ["--key=tm_x", "--no-plugin", "--force", "--list"]) {
       const console = quiet();
       expect(await main(["connect", "--remove", flag], console), flag).toBe(2);
-      expect(said(console)).toContain("--remove goes with --only, --dry-run and --yes");
+      expect(said(console)).toContain("--remove goes with the tools named, --dry-run and --yes");
     }
+  });
+
+  it("reads the tools for connect from the words after it, spaces or commas", () => {
+    expect(connectTools(["connect"])).toBeUndefined();
+    expect(connectTools(["connect", "claude-code"])).toEqual(["claude-code"]);
+    expect(connectTools(["connect", "claude-code", "cursor"])).toEqual(["claude-code", "cursor"]);
+    expect(connectTools(["connect", "claude-code,cursor", " opencode "])).toEqual([
+      "claude-code",
+      "cursor",
+      "opencode",
+    ]);
+  });
+
+  it("names the tools for connect after it, not with --only", async () => {
+    const gone = quiet();
+    expect(await main(["connect", "--only", "claude-code"], gone)).toBe(2);
+    expect(said(gone)).toContain("npx @alexein/cli connect claude-code");
+    expect(await main(["connect", "--only=claude-code,cursor"], quiet())).toBe(2);
+    // A name it does not know is refused before anything is touched.
+    const unknown = quiet();
+    expect(await main(["connect", "emacs", "--dry-run"], unknown)).toBe(2);
+    expect(said(unknown)).toContain("emacs");
   });
 
   it("says its version, and shows help", async () => {

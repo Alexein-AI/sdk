@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 - 2026-12-11
+
+- `connect` takes the tools after it: `npx @alexein/cli connect claude-code`, several as
+  `connect claude-code cursor` (commas work too). `--only` is gone, and says so with the new form;
+  `alexein import`'s own `--only` (Supermemory's documents or memories) is unchanged.
+
 ## 0.8.2 - 2026-12-10
 
 - `connect` sees Codex's Alexein AI plugin (its server, `alexein-ai`, in `codex mcp list`), as
