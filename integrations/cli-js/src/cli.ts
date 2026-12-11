@@ -42,7 +42,7 @@ Usage:
   npx @alexein/cli init <framework> [options]          write memory.ts into this project
   npx @alexein/cli create <framework> <name> [options] a new project with memory wired in
   npx @alexein/cli doctor [--json]                     check this project is set up for memory
-  npx @alexein/cli connect [options]                   add Alexein AI to Claude Code, Grok Build
+  npx @alexein/cli connect [tools] [options]           add Alexein AI to Claude Code, Grok Build
                                                        (formerly Cursor), VS Code, Copilot CLI,
                                                        Codex, Gemini CLI, Antigravity, Devin
                                                        Desktop, OpenCode, OpenClaw, Grok Build
@@ -57,9 +57,10 @@ Usage:
   openai-agents for create.
 
 connect only:
-  --only <tools>        just these, comma-separated: claude-code, cursor, vscode, copilot,
-                        codex, gemini-cli, antigravity, devin, opencode, openclaw, grok,
-                        kiro, zed, cline, muse, amp, droid, kilo, junie, qwen
+  [tools]               just these, named after connect (npx @alexein/cli connect
+                        claude-code cursor): claude-code, cursor, vscode, copilot, codex,
+                        gemini-cli, antigravity, devin, opencode, openclaw, grok, kiro, zed,
+                        cline, muse, amp, droid, kilo, junie, qwen; none names every one here
   --no-plugin           add the server alone, not Alexein AI's plugin where a tool has one
   --list                say which tools are here and which have Alexein; change nothing
   --json                with --list (or doctor): the same, as JSON
@@ -117,6 +118,8 @@ const FLAGS = {
   yes: { type: "boolean", short: "y" },
   "no-install": { type: "boolean" },
   "dry-run": { type: "boolean" },
+  // Connect's tools before 0.9.0, comma-separated; they follow connect now. Kept working, left out
+  // of --help, while pages and prompts that still say it are changed.
   only: { type: "string" },
   "no-plugin": { type: "boolean" },
   list: { type: "boolean" },
@@ -126,6 +129,17 @@ const FLAGS = {
   version: { type: "boolean" },
   help: { type: "boolean", short: "h" },
 } as const;
+
+/** The tools named after `connect` (`connect claude-code cursor`, commas too), or undefined for
+ *  every one on this computer. */
+export function connectTools(positionals: string[]): string[] | undefined {
+  const named = positionals
+    .slice(1)
+    .flatMap((word) => word.split(","))
+    .map((id) => id.trim())
+    .filter(Boolean);
+  return named.length ? named : undefined;
+}
 
 /** What was piped in; nothing at a terminal, where reading would wait for the key, echoed. */
 function readStdin(): string | undefined {
@@ -192,13 +206,10 @@ export async function main(
   }
   if (command === "connect") {
     if (v.remove && (v.key || v["no-plugin"] || v.force || v.list)) {
-      console.fail("--remove goes with --only, --dry-run and --yes");
+      console.fail("--remove goes with the tools named, --dry-run and --yes");
       return 2;
     }
-    const only = v.only
-      ?.split(",")
-      .map((id) => id.trim())
-      .filter(Boolean);
+    const only = connectTools([...positionals, ...(v.only ? [v.only] : [])]);
     const code = await connect(
       {
         only,

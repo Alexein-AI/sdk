@@ -112,9 +112,15 @@ def _parser() -> argparse.ArgumentParser:
         "Kiro, Zed, Cline, Muse Code, Amp, Factory Droid, Kilo Code, Junie and Qwen Code",
     )
     tools.add_argument(
-        "--only",
-        help="just these, comma-separated: " + ", ".join(c.id for c in connecting.CLIENTS),
+        "tools",
+        nargs="*",
+        help="just these, named after connect (connect claude-code cursor): "
+        + ", ".join(c.id for c in connecting.CLIENTS)
+        + "; none names every one here",
     )
+    # Connect's tools before 0.9.0, comma-separated; they follow connect now. Kept working, left
+    # out of --help, while pages and prompts that still say it are changed.
+    tools.add_argument("--only", help=argparse.SUPPRESS)
     tools.add_argument(
         "--no-plugin",
         action="store_true",
@@ -169,9 +175,10 @@ def _connect(args: argparse.Namespace, console: Console) -> int:
         console.fail("--json is for doctor and connect --list")
         return 2
     if args.remove and (args.key or args.no_plugin or args.force or args.list):
-        console.fail("--remove goes with --only, --dry-run and --yes")
+        console.fail("--remove goes with the tools named, --dry-run and --yes")
         return 2
-    only = [name.strip() for name in (args.only or "").split(",") if name.strip()]
+    words = [*args.tools, *([args.only] if args.only else [])]
+    only = [name.strip() for word in words for name in word.split(",") if name.strip()]
     options = connecting.ConnectOptions(
         only=only,
         key=args.key,

@@ -475,7 +475,7 @@ def test_main_parses_connect_and_its_flags(tmp_path: Path, monkeypatch: pytest.M
     computer = Computer(tmp_path, ["gemini"])
     monkeypatch.setattr(connecting, "LocalHost", lambda: computer)
     console = quiet()
-    argv = ["connect", "--only", "gemini, claude-code", "--key", "-", "--dry-run"]
+    argv = ["connect", "gemini", "claude-code", "--key", "-", "--dry-run"]
     assert (
         main(argv, console, stdin=lambda: "tm_LRMhKv2thx4Ff94-_U2xYS9BqIgcEsYO9shqmavsU98\n") == 0
     )
@@ -501,7 +501,32 @@ def test_reads_key_dash_from_stdin_and_refuses_it_when_nothing_comes() -> None:
 def test_remove_goes_only_with_what_fits_it(flag: str) -> None:
     console = quiet()
     assert main(["connect", "--remove", flag], console) == 2
-    assert "--remove goes with --only, --dry-run and --yes" in "\n".join(console.said)
+    assert "--remove goes with the tools named, --dry-run and --yes" in "\n".join(console.said)
+
+
+def test_names_the_tools_after_connect_spaces_or_commas(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    computer = Computer(tmp_path, ["gemini", "claude"])
+    monkeypatch.setattr(connecting, "LocalHost", lambda: computer)
+    console = quiet()
+    assert main(["connect", "gemini,claude-code", "--key=tm_x", "--dry-run"], console) == 0
+    said = "\n".join(console.said)
+    assert "Gemini CLI" in said and "Claude Code" in said
+    unknown = quiet()
+    assert main(["connect", "emacs", "--dry-run"], unknown) == 2
+    assert "emacs" in "\n".join(unknown.said)
+
+
+def test_still_takes_only_for_connects_tools(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    computer = Computer(tmp_path, ["gemini"])
+    monkeypatch.setattr(connecting, "LocalHost", lambda: computer)
+    console = quiet()
+    assert main(["connect", "--only", "gemini", "--key=tm_x", "--dry-run"], console) == 0
+    assert "Gemini CLI" in "\n".join(console.said)
+    assert main(["connect", "--only=emacs", "--dry-run"], quiet()) == 2
 
 
 def test_json_is_for_doctor_and_connect_list() -> None:
