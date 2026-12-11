@@ -518,11 +518,15 @@ def test_names_the_tools_after_connect_spaces_or_commas(
     assert "emacs" in "\n".join(unknown.said)
 
 
-@pytest.mark.parametrize("argv", [["--only", "claude-code"], ["--only=claude-code,cursor"]])
-def test_only_is_gone_and_says_the_new_form(argv: list[str]) -> None:
+def test_still_takes_only_for_connects_tools(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    computer = Computer(tmp_path, ["gemini"])
+    monkeypatch.setattr(connecting, "LocalHost", lambda: computer)
     console = quiet()
-    assert main(["connect", *argv], console) == 2
-    assert "alexein-cli connect claude-code" in "\n".join(console.said)
+    assert main(["connect", "--only", "gemini", "--key=tm_x", "--dry-run"], console) == 0
+    assert "Gemini CLI" in "\n".join(console.said)
+    assert main(["connect", "--only=emacs", "--dry-run"], quiet()) == 2
 
 
 def test_json_is_for_doctor_and_connect_list() -> None:

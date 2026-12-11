@@ -118,6 +118,9 @@ def _parser() -> argparse.ArgumentParser:
         + ", ".join(c.id for c in connecting.CLIENTS)
         + "; none names every one here",
     )
+    # Connect's tools before 0.9.0, comma-separated; they follow connect now. Kept working, left
+    # out of --help, while pages and prompts that still say it are changed.
+    tools.add_argument("--only", help=argparse.SUPPRESS)
     tools.add_argument(
         "--no-plugin",
         action="store_true",
@@ -174,7 +177,8 @@ def _connect(args: argparse.Namespace, console: Console) -> int:
     if args.remove and (args.key or args.no_plugin or args.force or args.list):
         console.fail("--remove goes with the tools named, --dry-run and --yes")
         return 2
-    only = [name.strip() for word in args.tools for name in word.split(",") if name.strip()]
+    words = [*args.tools, *([args.only] if args.only else [])]
+    only = [name.strip() for word in words for name in word.split(",") if name.strip()]
     options = connecting.ConnectOptions(
         only=only,
         key=args.key,
@@ -210,16 +214,7 @@ def main(
     console: Console | None = None,
     stdin: Callable[[], str | None] = _read_stdin,
 ) -> int:
-    given = list(sys.argv[1:] if argv is None else argv)
-    # --only named connect's tools until 0.9.0; they follow connect now. Said plainly, not as an
-    # unknown flag.
-    if given[:1] == ["connect"] and any(a == "--only" or a.startswith("--only=") for a in given):
-        (console or Console.for_terminal(yes=True)).fail(
-            "--only is gone: name the tools after connect, as uvx alexein-cli connect claude-code "
-            "(several: connect claude-code cursor)"
-        )
-        return 2
-    args = _parser().parse_args(given)
+    args = _parser().parse_args(argv)
     cwd = Path.cwd()
     if args.command == "doctor":
         return checking.doctor(cwd, console or Console.for_terminal(yes=True), as_json=args.json)

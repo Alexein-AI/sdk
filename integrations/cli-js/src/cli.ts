@@ -118,6 +118,9 @@ const FLAGS = {
   yes: { type: "boolean", short: "y" },
   "no-install": { type: "boolean" },
   "dry-run": { type: "boolean" },
+  // Connect's tools before 0.9.0, comma-separated; they follow connect now. Kept working, left out
+  // of --help, while pages and prompts that still say it are changed.
+  only: { type: "string" },
   "no-plugin": { type: "boolean" },
   list: { type: "boolean" },
   json: { type: "boolean" },
@@ -169,14 +172,6 @@ export async function main(
     (given ?? new Console()).line(readFileSync(`${TEMPLATES}skill/SKILL.md`, "utf8").trimEnd());
     return 0;
   }
-  // `--only` named connect's tools until 0.9.0; they follow connect now. Said plainly, not as an
-  // unknown flag.
-  if (first === "connect" && rest.some((a) => a === "--only" || a.startsWith("--only="))) {
-    (given ?? new Console()).fail(
-      "--only is gone: name the tools after connect, as npx @alexein/cli connect claude-code (several: connect claude-code cursor)",
-    );
-    return 2;
-  }
   let parsed;
   try {
     parsed = parseArgs({ args: argv, options: FLAGS, allowPositionals: true, strict: true });
@@ -214,7 +209,7 @@ export async function main(
       console.fail("--remove goes with the tools named, --dry-run and --yes");
       return 2;
     }
-    const only = connectTools(positionals);
+    const only = connectTools([...positionals, ...(v.only ? [v.only] : [])]);
     const code = await connect(
       {
         only,

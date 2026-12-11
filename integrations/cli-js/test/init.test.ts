@@ -453,15 +453,16 @@ describe("the command line", () => {
     ]);
   });
 
-  it("names the tools for connect after it, not with --only", async () => {
-    const gone = quiet();
-    expect(await main(["connect", "--only", "claude-code"], gone)).toBe(2);
-    expect(said(gone)).toContain("npx @alexein/cli connect claude-code");
-    expect(await main(["connect", "--only=claude-code,cursor"], quiet())).toBe(2);
-    // A name it does not know is refused before anything is touched.
+  it("still takes --only for connect's tools, and refuses a name it does not know", async () => {
     const unknown = quiet();
-    expect(await main(["connect", "emacs", "--dry-run"], unknown)).toBe(2);
+    expect(await main(["connect", "--only", "emacs", "--dry-run"], unknown)).toBe(2);
     expect(said(unknown)).toContain("emacs");
+    const named = quiet();
+    expect(await main(["connect", "emacs", "--dry-run"], named)).toBe(2);
+    expect(said(named)).toContain("emacs");
+    const help = quiet();
+    await main(["--help"], help);
+    expect(said(help)).not.toContain("--only <tools>");
   });
 
   it("says its version, and shows help", async () => {

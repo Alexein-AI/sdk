@@ -3,7 +3,8 @@
 ## 0.9.0 - 2026-12-11
 
 - `connect` takes the tools after it: `npx @alexein/cli connect claude-code`, several as
-  `connect claude-code cursor` (commas work too). `--only` is gone, and says so with the new form;
+  `connect claude-code cursor` (commas work too). `--only` still works for now, but is left out of the help and the
+  README, and goes in a later release;
   `alexein import`'s own `--only` (Supermemory's documents or memories) is unchanged.
 
 ## 0.8.2 - 2026-12-10
