@@ -1,6 +1,6 @@
 # Alexein SDK
 
-[Alexein](https://alexein.ai) is the self-evolving memory layer for your AI assistants and the agents you build.
+[Alexein](https://alexein.ai) is the memory layer for your AI agents, apps, and you.
 This repository gives each of your app's users a memory: the Python, TypeScript and Go clients, and memory for
 LangGraph, LangChain, the OpenAI Agents SDK, the Vercel AI SDK, CrewAI, Mastra, Google ADK, Pydantic AI, LlamaIndex,
 Agno, Strands Agents, Microsoft Agent Framework, LiveKit and n8n.

@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "Alexein",
-  "description": "The self-evolving memory layer for your AI assistants and the agents you build. Python and TypeScript SDKs give each user of your app a memory: add what they say, search it with dates and sources, read what is true about them now, and erase it with a receipt.",
+  "description": "The memory layer for your AI agents, apps, and you. Python, TypeScript and Go SDKs give each user of your app a memory: add what they say, search it with dates and sources, read what is true about them now, and erase it with a receipt.",
   "excludeFolders": ["docs", "scripts", ".github", "contract", "integrations/n8n/.agents"],
   "excludeFiles": ["CHANGELOG.md", "CONTRIBUTING.md", "CLAUDE.md", "AGENTS.md"],
   "rules": [
