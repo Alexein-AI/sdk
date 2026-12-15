@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.9 - 2026-12-15
+
+- The package's description on npm, in Alexein's new words. No code changes.
+
 ## 0.3.8 - 2026-12-09
 
 - `@alexein/sdk/mastra`: `AlexeinMemory`, memory for Mastra agents. Put it in an agent's `inputProcessors` and

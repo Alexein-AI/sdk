@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.10 - 2026-12-15
+
+- The package's description on PyPI, in Alexein's new words. No code changes.
+
 ## 0.3.9 - 2026-12-09
 
 The first release on PyPI since 0.3.7: it carries 0.3.8 below, which was not published on its own.
