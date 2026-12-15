@@ -58,7 +58,7 @@ to review its access to your conversations; Grok Build terminal: `grok plugin in
 Alexein-AI/claude-plugins#plugins/alexein`, where `--trust` approves the plugin's hooks for you,
 since it asks for that before it installs a plugin, and `connect` says so). A server `connect`
 added to OpenCode, OpenClaw or Grok Build terminal before goes first, as the plugin brings its own; `connect
---force --only opencode,openclaw,grok` moves an earlier setup to the plugins, and updates the
+opencode openclaw grok --force` moves an earlier setup to the plugins, and updates the
 plugin in Grok Build terminal where it is in already. Where a plugin does not install, the tool gets the server
 alone instead (`claude mcp add` for Claude Code, `grok mcp add` for Grok Build terminal), and `connect` says
 why; for Copilot CLI and Antigravity it says to run it again with `--no-plugin`.
@@ -102,17 +102,17 @@ named anything but `alexein`, and a server added to Antigravity without its plug
 those out in the tool's own settings, as it does for Codex's plugin. Your memory is untouched, and so is each tool's sign-in:
 disconnect a tool in My memory to end that too.
 
-| Flag             | What it does                                                                                                                                                                                                     |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--only <tools>` | just these: `claude-code`, `cursor`, `vscode`, `copilot`, `codex`, `gemini-cli`, `antigravity`, `devin`, `opencode`, `openclaw`, `grok`, `kiro`, `zed`, `cline`, `muse`, `amp`, `droid`, `kilo`, `junie`, `qwen` |
-| `--no-plugin`    | the server alone, not the plugin                                                                                                                                                                                 |
-| `--list`         | which tools are here and which have Alexein; change nothing                                                                                                                                                      |
-| `--json`         | with `--list`: the same as JSON, `{ tools: [{ id, name, found, added }] }`                                                                                                                                       |
-| `--remove`       | take out what `connect` added; goes with `--only`, `--dry-run` and `--yes`                                                                                                                                       |
-| `--key <key>`    | send this key in a header instead of signing in, for CI; no plugins. `--key -` reads it from stdin                                                                                                               |
-| `--force`        | add it again where Alexein is already                                                                                                                                                                            |
-| `--dry-run`      | say what it would run or write, change nothing                                                                                                                                                                   |
-| `--yes`          | ask nothing                                                                                                                                                                                                      |
+| Flag          | What it does                                                                                                                                                                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[tools]`     | just these, named after `connect` (`connect claude-code cursor`): `claude-code`, `cursor`, `vscode`, `copilot`, `codex`, `gemini-cli`, `antigravity`, `devin`, `opencode`, `openclaw`, `grok`, `kiro`, `zed`, `cline`, `muse`, `amp`, `droid`, `kilo`, `junie`, `qwen` |
+| `--no-plugin` | the server alone, not the plugin                                                                                                                                                                                                                                       |
+| `--list`      | which tools are here and which have Alexein; change nothing                                                                                                                                                                                                            |
+| `--json`      | with `--list`: the same as JSON, `{ tools: [{ id, name, found, added }] }`                                                                                                                                                                                             |
+| `--remove`    | take out what `connect` added; goes with the tools named, `--dry-run` and `--yes`                                                                                                                                                                                      |
+| `--key <key>` | send this key in a header instead of signing in, for CI; no plugins. `--key -` reads it from stdin                                                                                                                                                                     |
+| `--force`     | add it again where Alexein is already                                                                                                                                                                                                                                  |
+| `--dry-run`   | say what it would run or write, change nothing                                                                                                                                                                                                                         |
+| `--yes`       | ask nothing                                                                                                                                                                                                                                                            |
 
 ## Memory from the shell
 

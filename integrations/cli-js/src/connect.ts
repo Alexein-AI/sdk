@@ -180,7 +180,7 @@ const NO_PLUGIN = "run connect again with --no-plugin to add the server alone";
 interface Client {
   id: string;
   name: string;
-  /** Other ids `--only` takes for it: an older one, kept working. */
+  /** Other ids `connect` takes for it, named after it: an older one, kept working. */
   aliases?: string[];
   /** Whether it is on this computer. */
   found(host: Host): boolean;
@@ -595,7 +595,7 @@ const codexConnected = (has: CodexHas) => has.server || has.hooks;
 
 /** Why `connect` adds nothing to Codex: the plugin is there, which `connect` would only double. */
 const CODEX_PLUGIN =
-  "has the Alexein AI plugin, which connect adds nothing beside (connect --remove --only codex takes out what connect added before, and keeps the plugin)";
+  "has the Alexein AI plugin, which connect adds nothing beside (connect codex --remove takes out what connect added before, and keeps the plugin)";
 
 /** OpenCode's global settings, which `opencode mcp add --global` writes and has no command to undo. */
 const opencodeSettings = (host: Host) =>

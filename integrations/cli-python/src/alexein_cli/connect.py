@@ -210,7 +210,7 @@ class Client:
     login: Callable[[ConnectOptions], Step | None] | None = None
     # The settings file `write` edits, for `--dry-run` to name.
     file: Callable[[Host], Path] | None = None
-    # Other ids `--only` takes for it: an older one, kept working.
+    # Other ids connect takes for it, named after it: an older one, kept working.
     aliases: tuple[str, ...] = ()
     # Files put in place, or taken out, before `plan` runs, or after `write` has edited the
     # settings (Muse Code's skill); what it changed.
@@ -801,7 +801,7 @@ def _codex_connected(has: CodexHas) -> bool:
 
 # Why `connect` adds nothing to Codex: the plugin is there, which `connect` would only double.
 CODEX_PLUGIN = (
-    "has the Alexein AI plugin, which connect adds nothing beside (connect --remove --only codex "
+    "has the Alexein AI plugin, which connect adds nothing beside (connect codex --remove "
     "takes out what connect added before, and keeps the plugin)"
 )
 
