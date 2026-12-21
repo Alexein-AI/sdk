@@ -999,8 +999,10 @@ def test_takes_out_the_server_an_earlier_connect_added_before_the_plugin(tmp_pat
         ["openclaw"],
         {"openclaw plugins": "alexein  loaded", "openclaw mcp": "alexein (plugin)"},
     )
+    # Where the plugin is in already, it is updated, even with --force, and the server listed is
+    # its own: there is none of connect's to take out.
     run(again, force=True)
-    assert again.ran == ["openclaw plugins install npm:@alexein/openclaw"]
+    assert again.ran == [f"openclaw plugins update {NAME}"]
 
 
 def test_installs_opencodes_plugin_where_its_settings_hold_comments_keeping_them(
@@ -1443,3 +1445,157 @@ def test_keeps_the_persons_other_servers_when_several_runs_edit_one_file(tmp_pat
         assert json.loads(path.read_text())["mcpServers"]["other"] == {"url": "https://x.test/mcp"}
     # Nothing left behind: no lock, no half-written copy.
     assert sorted(p.name for p in (home / ".cursor").iterdir()) == ["mcp.json", "mcp.json.bak"]
+
+
+def _plugged(tmp: Path) -> Computer:
+    """A computer whose tools all have Alexein's plugin installed by an earlier connect."""
+    return Computer(
+        tmp,
+        ["claude", "copilot", "agy", "opencode", "openclaw", "grok"],
+        {
+            "claude plugin": "  ❯ alexein@alexein\n    Version: 0.3.8",  # noqa: RUF001
+            "copilot mcp": "alexein-ai (plugin)",
+            "copilot plugin": "alexein-ai@alexein-ai",
+            "agy plugin": "alexein-ai",
+            "opencode plugin": "@alexein/opencode",
+            "openclaw plugins": "alexein  loaded",
+            "grok plugin": "alexein-68617f37: alexein [git]",
+        },
+    )
+
+
+def test_updates_alexeins_plugin_where_it_is_there_with_each_tools_own_commands(
+    tmp_path: Path,
+) -> None:
+    computer = _plugged(tmp_path)
+    code, said = run(computer, ["y"])
+    assert code == 0
+    assert (
+        "Update Alexein AI in Claude Code, GitHub Copilot CLI, OpenCode, OpenClaw, "
+        "Grok Build terminal? [y/N] y"
+    ) in said
+    assert computer.ran == [
+        "claude plugin marketplace update alexein",
+        "claude plugin update alexein@alexein",
+        "copilot plugin marketplace update alexein-ai",
+        "copilot plugin update alexein-ai@alexein-ai",
+        "opencode plugin update @alexein/opencode",
+        f"grok plugin update {NAME}",
+    ]
+    # OpenClaw's update runs in the terminal, as its install does: it may ask to confirm.
+    assert computer.attached == [f"openclaw plugins update {NAME}"]
+    assert "updated  Claude Code (the Alexein AI plugin)" in said
+    assert "updated  Grok Build terminal (the Alexein AI plugin)" in said
+    assert (
+        "skipped  Antigravity: its CLI has no command that updates a plugin: "
+        "run agy plugin uninstall alexein-ai, then connect again"
+    ) in said
+    assert "Start a new session in each tool updated" in said
+    # Signed in already: no sign-in lines.
+    assert "Sign in to Alexein" not in said
+
+
+def test_says_what_an_update_would_run_with_dry_run_and_adds_beside_it(tmp_path: Path) -> None:
+    computer = _plugged(_sub(tmp_path, "a"))
+    computer.commands.append("gemini")
+    _, said = run(computer, dry_run=True)
+    assert computer.ran == []
+    assert (
+        "would    update Claude Code, with claude plugin marketplace update alexein && "
+        "claude plugin update alexein@alexein, then auto-update on in ~/.claude/settings.json"
+    ) in said
+    assert (
+        f"would    add Gemini CLI, with gemini mcp add --transport http --scope user {NAME}" in said
+    )
+
+    asked = _plugged(_sub(tmp_path, "b"))
+    asked.commands.append("gemini")
+    _, answered = run(asked, ["y"])
+    assert (
+        "Add Alexein AI to Gemini CLI, and update it in Claude Code, GitHub Copilot CLI, "
+        "OpenCode, OpenClaw, Grok Build terminal?"
+    ) in answered
+
+
+def test_updates_no_plugin_with_no_plugin_or_a_key_and_leaves_a_server_alone(
+    tmp_path: Path,
+) -> None:
+    options: dict[str, Any]
+    for name, options in (("a", {"plugins": False}), ("b", {"key": KEY})):
+        computer = _plugged(_sub(tmp_path, name))
+        _, said = run(computer, **options)
+        assert computer.ran == []
+        assert "Every tool found has Alexein already. --force adds it again." in said
+    server = Computer(_sub(tmp_path, "c"), ["claude"], {"claude mcp": "alexein:\n  Scope: User"})
+    _, said = run(server)
+    assert server.ran == []
+    assert "Every tool found has Alexein already." in said
+
+
+DECLARED = {
+    "extraKnownMarketplaces": {
+        "alexein": {"source": {"source": "github", "repo": "Alexein-AI/claude-plugins"}}
+    },
+    "theme": "dark",
+}
+
+
+def test_turns_on_auto_update_for_claude_codes_marketplace_unless_set(tmp_path: Path) -> None:
+    computer = Computer(_sub(tmp_path, "a"), ["claude"]).file(
+        ".claude/settings.json", json.dumps(DECLARED)
+    )
+    _, said = run(computer)
+    assert "added    Claude Code (the Alexein AI plugin, auto-update on)" in said
+    entry = {**DECLARED["extraKnownMarketplaces"]["alexein"], "autoUpdate": True}
+    assert computer.json(".claude/settings.json") == {
+        **DECLARED,
+        "extraKnownMarketplaces": {"alexein": entry},
+    }
+
+    # On an update too, and in CLAUDE_CONFIG_DIR where it is set.
+    moved = _plugged(_sub(tmp_path, "b"))
+    moved.commands[1:] = []
+    moved.env["CLAUDE_CONFIG_DIR"] = str(moved.home / "claude-config")
+    moved.file("claude-config/settings.json", json.dumps(DECLARED))
+    _, updated = run(moved)
+    assert "updated  Claude Code (the Alexein AI plugin, auto-update on)" in updated
+    marketplaces = moved.json("claude-config/settings.json")["extraKnownMarketplaces"]
+    assert marketplaces["alexein"]["autoUpdate"] is True
+
+    # Turned off by the person: left off. Not declared there: nothing is written.
+    off = {"extraKnownMarketplaces": {"alexein": {**entry, "autoUpdate": False}}}
+    theirs = Computer(_sub(tmp_path, "c"), ["claude"]).file(
+        ".claude/settings.json", json.dumps(off)
+    )
+    _, kept = run(theirs)
+    assert "added    Claude Code (the Alexein AI plugin)" in kept
+    assert theirs.json(".claude/settings.json") == off
+    bare = Computer(_sub(tmp_path, "d"), ["claude"])
+    run(bare)
+    assert not (bare.home / ".claude" / "settings.json").exists()
+
+
+def test_turns_on_auto_update_for_copilots_marketplace_where_declared(tmp_path: Path) -> None:
+    declared = (
+        '{\n  // mine\n  "extraKnownMarketplaces": {\n    "alexein-ai": { "source": '
+        '{ "source": "github", "repo": "Alexein-AI/copilot-plugin" } }\n  }\n}\n'
+    )
+    computer = Computer(tmp_path, ["copilot"]).file(".copilot/settings.json", declared)
+    _, said = run(computer)
+    assert "added    GitHub Copilot CLI (the Alexein AI plugin, auto-update on)" in said
+    text = computer.text(".copilot/settings.json")
+    assert "// mine" in text
+    assert re.search(r'"autoUpdate": true', text)
+
+
+def test_puts_this_versions_memory_skill_in_a_codex_that_has_alexein(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, ["codex"], {"codex mcp": f"{NAME}  {URL}"})
+    skill = connecting.skill_path(computer)
+    skill.parent.mkdir(parents=True)
+    skill.write_text(connecting.skill_text().replace("Save as you go", "Save"))
+    code, said = run(computer)
+    assert code == 0
+    assert "has      Codex" in said
+    assert computer.ran == []
+    assert "updated  Codex (Alexein's memory skill)" in said
+    assert skill.read_text() == connecting.skill_text()

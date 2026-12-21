@@ -1,6 +1,6 @@
 ---
 name: alexein-memory
-description: The person's long-term memory, from the shell with the `alexein` command. Search it before answering anything about them, their work, people or plans, or before guessing a choice their project or team has made; save what they tell you as you go. Use when `alexein whoami` works on this computer.
+description: The person's long-term memory, from the shell with the `alexein` command. Search it before answering anything about them, their work, people or plans, or before guessing a choice their project or team has made; save almost everything they tell you as you go. Use when `alexein whoami` works on this computer.
 ---
 
 # Alexein memory, from the shell
@@ -31,9 +31,10 @@ put `alexein` on PATH for good with `npx @alexein/cli install` or `uvx alexein-c
 
 ## Save as you go
 
-- When the person tells you something new about themselves, their work, or the people, places,
-  projects and things around them - preferences, facts, decisions, plans, dates, names and numbers
-  - save it: `alexein add "<one fact, in their words>" --self --role user`.
+- Save almost everything the person tells you, as you go and without asking: facts, preferences,
+  plans, decisions, conventions, people, names, dates, numbers, versions, what they are working on
+  and how it went. Small details and passing mentions count too. When unsure whether something is
+  worth saving, save it: `alexein add "<one fact, in their words>" --self --role user`.
 - One fact per add. Give it an `--id` to be able to fix it: the same id again replaces it. When
   something changes, save it under a new id, and memory keeps both, dated.
 - Never save secrets, passwords, keys or payment details, your own suggestions as facts about

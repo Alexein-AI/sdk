@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.10.0 - 2026-12-21
+
+- Running `connect` again updates Alexein where it is in, instead of saying it is there already.
+  Where a tool has Alexein AI's plugin, `connect` asks, then runs the tool's own update: Claude Code
+  `claude plugin marketplace update alexein` and `claude plugin update alexein@alexein`; Copilot CLI
+  `copilot plugin marketplace update alexein-ai` and `copilot plugin update alexein-ai@alexein-ai`;
+  OpenCode `opencode plugin update @alexein/opencode`; OpenClaw `openclaw plugins update alexein`,
+  in the terminal; Grok Build terminal `grok plugin update alexein`, as before. Each says
+  `updated`, and the run ends by asking for a new session in each. Codex gets the hooks script and
+  the memory skill this version ships, and Muse Code the memory skill. Antigravity's CLI has no
+  command that updates a plugin, so `connect` says to run `agy plugin uninstall alexein-ai`, then
+  `connect` again. `--force` updates an installed plugin too, rather than installing it twice.
+  First installs, `--remove`, `--no-plugin`, `--key` and a tool with the server alone are as
+  before.
+- Claude Code and Copilot CLI: where their `plugin marketplace add` declared Alexein's marketplace
+  in their user settings, `connect` sets `"autoUpdate": true` on that `extraKnownMarketplaces`
+  entry, at install and at update, so later releases arrive by themselves when a session starts.
+  A value you set either way is kept.
+- The hooks script `connect` gives Codex is the plugins' 0.3.9.
+
 ## 0.9.0 - 2026-12-11
 
 - `connect` takes the tools after it: `npx @alexein/cli connect claude-code`, several as
