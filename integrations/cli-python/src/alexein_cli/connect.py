@@ -14,7 +14,10 @@ Devin Desktop and Kiro without their CLIs) have their file edited, the `alexein`
 after a copy of the file is kept. A file that may hold comments is edited in its text, so they
 stay. Where a tool has an Alexein
 AI plugin, the plugin goes in instead: the same server, and the guidance on when to search and
-save. Nothing is replaced that is already there, short of `--force`.
+save. Nothing is replaced that is already there, short of `--force`; but where Alexein's plugin
+is there, running `connect` again updates it with the tool's own command, and the memory skill
+`connect` put in place is replaced by the one this version ships. Where the tool documents an
+opt-in to update a plugin by itself, it is turned on.
 
 `--remove` takes out what this adds - the plugin, the `alexein` server, or its entry in a file -
 through the tool's own command where it has one, and leaves anything else named for Alexein.
@@ -180,6 +183,9 @@ class Plan:
     fallback: Plan | None = None
     # Said after why the steps failed, where there is no fallback: what to do instead.
     hint: str | None = None
+    # The settings file, and the marketplace in it, whose entry gets `autoUpdate` once the steps
+    # succeed, so later releases of the plugin arrive by themselves.
+    auto_update: tuple[Path, str] | None = None
 
 
 # Said when a plugin does not install and nothing is added in its place.
@@ -236,6 +242,10 @@ class Client:
     key_file: Callable[[Host], Path] | None = None
     # Where its own page says how to add a key by hand, when `plan` adds nothing with one.
     key_docs: str | None = None
+    # Where Alexein is there already: what `connect` runs again to bring it up to date (the
+    # plugin's own update; or no steps, for the files `install` puts in place), or, where the
+    # tool has no command that updates a plugin, what to do by hand. None for nothing to update.
+    update: Callable[[Host, ConnectOptions], Plan | str | None] | None = None
 
     def signs_in(self, o: ConnectOptions) -> str:
         return self.sign_in(o) if callable(self.sign_in) else self.sign_in
@@ -430,6 +440,39 @@ def _with_plugin(o: ConnectOptions) -> bool:
     return o.plugins and not o.key
 
 
+def claude_settings(host: Host) -> Path:
+    """Claude Code's user settings, where `claude plugin marketplace add` declares a marketplace
+    under `extraKnownMarketplaces`."""
+    return Path(host.env.get("CLAUDE_CONFIG_DIR") or host.home / ".claude") / "settings.json"
+
+
+def copilot_settings(host: Host) -> Path:
+    """Copilot CLI's user settings, which may hold comments."""
+    return Path(host.env.get("COPILOT_HOME") or host.home / ".copilot") / "settings.json"
+
+
+def _auto_updated(at: tuple[Path, str]) -> bool:
+    """`autoUpdate: true` set on a marketplace's `extraKnownMarketplaces` entry, the opt-in Claude
+    Code and Copilot CLI document for a marketplace the person added, so its plugins update at the
+    start of a session. Only an entry that is there (the tool's `marketplace add` wrote it) and
+    that the person has not set either way is changed. Whether it is on."""
+    path, marketplace = at
+    entry = commented_servers(path, ["extraKnownMarketplaces"]).get(marketplace)
+    if not isinstance(entry, dict):
+        return False
+    if "autoUpdate" in entry:
+        return entry["autoUpdate"] is True
+    try:
+        edit_commented(
+            path,
+            lambda text: set_in(text, ["extraKnownMarketplaces", marketplace, "autoUpdate"], True),
+        )
+    except (OSError, ValueError):
+        # A file it cannot change: the plugin is in, and updates by hand.
+        return False
+    return True
+
+
 def _claude_present(host: Host) -> bool:
     return (
         host.run("claude", ["mcp", "get", NAME]).code == 0
@@ -456,8 +499,25 @@ def _claude_plan(host: Host, o: ConnectOptions) -> Plan:
                 ("claude", ["plugin", "install", "alexein@alexein"]),
             ],
             fallback=Plan("claude mcp add", [server]),
+            auto_update=(claude_settings(host), "alexein"),
         )
     return Plan("claude mcp add", [*before, server])
+
+
+def _claude_update(host: Host, o: ConnectOptions) -> Plan | None:
+    """Its marketplace first: `plugin update` reads the catalog as it was last fetched."""
+    if not _with_plugin(o) or not re.search(
+        r"alexein@alexein", host.run("claude", ["plugin", "list"]).out
+    ):
+        return None
+    return Plan(
+        "the Alexein AI plugin",
+        [
+            ("claude", ["plugin", "marketplace", "update", "alexein"]),
+            ("claude", ["plugin", "update", "alexein@alexein"]),
+        ],
+        auto_update=(claude_settings(host), "alexein"),
+    )
 
 
 def _claude_removal(host: Host) -> Plan | None:
@@ -479,7 +539,7 @@ def _vscode_plan(_host: Host, o: ConnectOptions) -> Plan:
     return Plan("code --add-mcp", [("code", ["--add-mcp", entry])])
 
 
-def _copilot_plan(_host: Host, o: ConnectOptions) -> Plan:
+def _copilot_plan(host: Host, o: ConnectOptions) -> Plan:
     if _with_plugin(o):
         return Plan(
             "the Alexein AI plugin",
@@ -488,10 +548,24 @@ def _copilot_plan(_host: Host, o: ConnectOptions) -> Plan:
                 ("copilot", ["plugin", "install", "alexein-ai@alexein-ai"]),
             ],
             hint=NO_PLUGIN,
+            auto_update=(copilot_settings(host), "alexein-ai"),
         )
     # After the name and address, as for Claude Code: --header takes every value after it.
     add = ["mcp", "add", "--transport", "http", NAME, _at(o), *header_flags("--header", o.key)]
     return Plan("copilot mcp add", [("copilot", add)])
+
+
+def _copilot_update(host: Host, o: ConnectOptions) -> Plan | None:
+    if not _with_plugin(o) or not mentions(host.run("copilot", ["plugin", "list"]).out):
+        return None
+    return Plan(
+        "the Alexein AI plugin",
+        [
+            ("copilot", ["plugin", "marketplace", "update", "alexein-ai"]),
+            ("copilot", ["plugin", "update", "alexein-ai@alexein-ai"]),
+        ],
+        auto_update=(copilot_settings(host), "alexein-ai"),
+    )
 
 
 def _copilot_removal(host: Host) -> Plan:
@@ -528,6 +602,16 @@ def _antigravity_plan(_host: Host, o: ConnectOptions) -> Plan:
     return Plan(
         "agy mcp add", [("agy", ["mcp", "add", *header_flags("--header", o.key), NAME, _at(o)])]
     )
+
+
+def _antigravity_update(host: Host, o: ConnectOptions) -> str | None:
+    """Its CLI documents no command that updates a plugin, nor reinstalling as the way to."""
+    if _with_plugin(o) and mentions(host.run("agy", ["plugin", "list"]).out):
+        return (
+            "its CLI has no command that updates a plugin: run agy plugin uninstall alexein-ai, "
+            "then connect again"
+        )
+    return None
 
 
 def _antigravity_removal(host: Host) -> Plan | None:
@@ -598,6 +682,12 @@ def _opencode_installs(host: Host, o: ConnectOptions) -> str | None:
     return None
 
 
+def _opencode_update(host: Host, o: ConnectOptions) -> Plan | None:
+    if _with_plugin(o) and _opencode_plugged(host):
+        return Plan("the Alexein AI plugin", [("opencode", ["plugin", "update", OPENCODE_PLUGIN])])
+    return None
+
+
 def _opencode_removal(host: Host) -> Plan | None:
     if _opencode_plugged(host):
         return Plan("opencode plugin remove", [("opencode", ["plugin", "remove", OPENCODE_PLUGIN])])
@@ -625,6 +715,15 @@ def _openclaw_plan(host: Host, o: ConnectOptions) -> Plan:
         steps.append(("openclaw", ["mcp", "unset", NAME]))
     steps.append(("openclaw", ["plugins", "install", OPENCLAW_PLUGIN]))
     return Plan("the Alexein AI plugin", steps, attach=True, fallback=_openclaw_server(o))
+
+
+def _openclaw_update(host: Host, o: ConnectOptions) -> Plan | None:
+    """In the terminal where there is one, as the install: it asks to confirm a package that
+    differs from what npm lists."""
+    if _with_plugin(o) and _openclaw_plugged(host):
+        update = [("openclaw", ["plugins", "update", NAME])]
+        return Plan("the Alexein AI plugin", update, attach=True)
+    return None
 
 
 def _openclaw_removal(host: Host) -> Plan:
@@ -978,20 +1077,25 @@ def _grok_server(o: ConnectOptions) -> Plan:
 
 
 def _grok_plan(host: Host, o: ConnectOptions) -> Plan:
-    """A server `connect` added before goes first: the plugin brings its own, by the same name. An
-    installed plugin is updated, with no fallback: Grok refuses to install it twice, and a failed
-    update leaves it in place. The install asks to trust the plugin's hooks, which `--trust`
-    answers, so it runs where nobody is there to answer; the line it adds says so."""
+    """A server `connect` added before goes first: the plugin brings its own, by the same name.
+    The install asks to trust the plugin's hooks, which `--trust` answers, so it runs where nobody
+    is there to answer; the line it adds says so."""
     if not _with_plugin(o):
         return _grok_server(o)
-    if mentions(host.run("grok", ["plugin", "list"]).out):
-        return Plan("the Alexein AI plugin, updated", [("grok", ["plugin", "update", NAME])])
     steps: list[Step] = []
     if mentions(host.run("grok", ["mcp", "list"]).out):
         steps.append(("grok", ["mcp", "remove", NAME]))
     steps.append(("grok", ["plugin", "install", "--trust", GROK_PLUGIN]))
     how = "the Alexein AI plugin, its hooks trusted with --trust"
     return Plan(how, steps, fallback=_grok_server(o))
+
+
+def _grok_update(host: Host, o: ConnectOptions) -> Plan | None:
+    """With no fallback: Grok refuses to install it twice, and a failed update leaves it in
+    place."""
+    if _with_plugin(o) and mentions(host.run("grok", ["plugin", "list"]).out):
+        return Plan("the Alexein AI plugin", [("grok", ["plugin", "update", NAME])])
+    return None
 
 
 def _grok_removal(host: Host) -> Plan:
@@ -1070,6 +1174,7 @@ CLIENTS: list[Client] = [
         found=lambda host: host.has("claude"),
         present=_claude_present,
         plan=_claude_plan,
+        update=_claude_update,
         # The plugin signs itself in, once, for its hooks and the memory tools (claude-plugins
         # 0.3.0): there is no sign-in to run for it.
         login=lambda o: None if _with_plugin(o) else ("claude", ["mcp", "login", NAME]),
@@ -1112,6 +1217,7 @@ CLIENTS: list[Client] = [
         found=lambda host: host.has("copilot"),
         present=lambda host: mentions(host.run("copilot", ["mcp", "list"]).out),
         plan=_copilot_plan,
+        update=_copilot_update,
         sign_in=lambda o: (
             "start copilot: the sign-in opens once"
             if _with_plugin(o)
@@ -1133,6 +1239,10 @@ CLIENTS: list[Client] = [
         key_docs=f"{DOCS}/codex#with-a-personal-key-for-scripts-and-ci",
         install=lambda host, o: None if o.key else place_skill(host),
         installs=lambda _host, o: None if o.key else "Alexein's memory skill in ~/.agents/skills",
+        # The memory skill this version ships, put in by `install`.
+        update=lambda host, o: (
+            None if o.key or codex_has(host).plugin else Plan("Alexein's memory skill", [])
+        ),
         uninstall=_codex_uninstall,
         uninstalls="Alexein's memory skill, and any hooks @alexein/cli added, taken out",
         login=lambda _o: ("codex", ["mcp", "login", NAME]),
@@ -1166,6 +1276,7 @@ CLIENTS: list[Client] = [
             or mentions(host.run("agy", ["mcp", "list"]).out)
         ),
         plan=_antigravity_plan,
+        update=_antigravity_update,
         sign_in="open /plugin in Antigravity, expand alexein-ai and choose Sign in",
         removal=_antigravity_removal,
     ),
@@ -1197,6 +1308,7 @@ CLIENTS: list[Client] = [
             _opencode_plugged(host) or mentions(host.run("opencode", ["mcp", "list"]).out)
         ),
         plan=_opencode_plan,
+        update=_opencode_update,
         # OpenCode 1 asks its `mcp add` questions at the terminal instead of taking the flags.
         refused=lambda host: (
             "needs OpenCode 2 or newer: update it, then run connect again"
@@ -1224,6 +1336,7 @@ CLIENTS: list[Client] = [
             _openclaw_plugged(host) or mentions(host.run("openclaw", ["mcp", "list"]).out)
         ),
         plan=_openclaw_plan,
+        update=_openclaw_update,
         login=lambda o: None if _with_plugin(o) else ("openclaw", ["mcp", "login", NAME]),
         sign_in=lambda o: (
             "send /alexein sign-in to your agent"
@@ -1243,6 +1356,7 @@ CLIENTS: list[Client] = [
             or mentions(host.run("grok", ["mcp", "list"]).out)
         ),
         plan=_grok_plan,
+        update=_grok_update,
         sign_in=lambda o: (
             "start grok: the sign-in opens in your browser "
             + (
@@ -1310,6 +1424,7 @@ CLIENTS: list[Client] = [
         file=muse_settings,
         install=place_skill,
         installs=lambda _host, _o: "Alexein's memory skill in ~/.agents/skills",
+        update=lambda _host, _o: Plan("Alexein's memory skill", []),
         uninstall=lambda host: drop_skill(host, "muse"),
         uninstalls="Alexein's memory skill taken out",
         login=lambda _o: ("muse", ["mcp", "login", NAME]),
@@ -1472,16 +1587,33 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
         partly = [c for c in found if c.id not in present and c.partly and c.partly(host)]
         return _remove([c for c in found if c.id in present or c in partly], o, console, host)
 
-    todo = [c for c in found if o.force or c.id not in present]
+    # Where Alexein is there, what brings it up to date: that runs instead of adding it again.
+    updates: dict[str, Plan | str] = {}
+    for c in found:
+        update = c.update(host, o) if c.update and c.id in present else None
+        if update:
+            updates[c.id] = update
+    todo = [c for c in found if o.force or c.id not in present or c.id in updates]
     if not todo:
         console.line("  Every tool found has Alexein already. --force adds it again.")
         return 0
-    names = ", ".join(c.name for c in todo)
-    if not o.dry_run and not console.confirm(f"Add Alexein AI to {names}?"):
+
+    def names(some: list[Client]) -> str:
+        return ", ".join(c.name for c in some)
+
+    adding = [c for c in todo if c.id not in updates]
+    updating = [c for c in todo if isinstance(updates.get(c.id), Plan)]
+    asks: list[str] = []
+    if adding:
+        asks.append(f"Add Alexein AI to {names(adding)}")
+    if updating:
+        asks.append(f"{'update it in' if adding else 'Update Alexein AI in'} {names(updating)}")
+    if asks and not o.dry_run and not console.confirm(f"{', and '.join(asks)}?"):
         console.line(_unchanged(console))
         return 1
 
     failed = 0
+    updated = 0
     # Each tool to sign in to, with the options it was in the end added with.
     sign_ins: list[tuple[Client, ConnectOptions]] = []
 
@@ -1491,13 +1623,16 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
                 done = Ran(host.attach(command, args), "")
             else:
                 done = host.run(command, args)
-            # A marketplace already added is fine: the install after it is what matters.
-            already = "marketplace" in args and re.search("already", done.out, re.I)
+            # A marketplace already added, or a plugin already at its newest, is fine.
+            settled = "marketplace" in args or args[1:2] == ["update"]
+            already = settled and re.search("already", done.out, re.I)
             if done.code != 0 and not already:
                 failed_with = masked(_reason(done.out), o.key)
                 raise RuntimeError(failed_with or f"{command} {args[0]} failed")
 
     def shown_plan(plan: Plan) -> str:
+        if not plan.steps:
+            return f"{plan.how} this version ships"
         return " && ".join(shown(cmd, args, o.key) for cmd, args in plan.steps)
 
     for c in todo:
@@ -1510,7 +1645,11 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
         if kept:
             console.step("skipped", f"{c.name}: {kept}")
             continue
-        plan = c.plan(host, o)
+        update = updates.get(c.id)
+        if isinstance(update, str):
+            console.step("skipped", f"{c.name}: {update}")
+            continue
+        plan = update or c.plan(host, o)
         if plan is None and c.write is None:
             console.step(
                 "skipped",
@@ -1521,6 +1660,9 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
             also = c.installs(host, o) if c.installs else None
             if plan:
                 how = f"{also}, then {shown_plan(plan)}" if also else shown_plan(plan)
+                if plan.auto_update:
+                    settings = str(plan.auto_update[0]).replace(str(host.home), "~")
+                    how = f"{how}, then auto-update on in {settings}"
                 if plan.fallback:
                     how = f"{how}; if that fails, {shown_plan(plan.fallback)}"
             else:
@@ -1531,7 +1673,7 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
                 )
                 if also:
                     how = f"{how}, then {also}"
-            console.step("would", f"add {c.name}, with {how}")
+            console.step("would", f"{'update' if update else 'add'} {c.name}, with {how}")
             continue
         added = o
         try:
@@ -1541,6 +1683,8 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
                 try:
                     steps(plan)
                     how = plan.how
+                    if plan.auto_update and _auto_updated(plan.auto_update):
+                        how = f"{how}, auto-update on"
                     # The tool wrote the key itself, in a file others may read.
                     key_file = c.key_file(host) if o.key and c.key_file else None
                     if key_file is not None and key_file.exists():
@@ -1568,11 +1712,19 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
             failed += 1
             console.step("failed", f"{c.name}: {error}")
             continue
+        if update:
+            updated += 1
+            console.step("updated", f"{c.name} ({how})")
+            continue
         console.step("added", f"{c.name} ({how})")
         if not o.key:
             sign_ins.append((c, added))
     if o.dry_run:
         return 0
+
+    if updated:
+        console.line()
+        console.line("  Start a new session in each tool updated, so it loads what changed.")
 
     if sign_ins:
         console.line()
