@@ -18,6 +18,7 @@ uvx alexein-cli create openai-agents my-agent
 uvx alexein-cli doctor                         # is it all set up?
 uvx alexein-cli connect                        # Alexein AI in Claude Code, Grok Build, VS Code, ...
 uvx alexein-cli connect --remove               # ... and out of them again
+uvx alexein-cli connect                        # again: updates Alexein where it is in
 uvx alexein-cli search "where does dana live"  # memory itself, once you have logged in
 uvx alexein-cli import mem0                    # a Mem0 or Supermemory account, moved in
 uvx alexein-cli install                        # alexein on your PATH: type alexein ... from then on
@@ -259,8 +260,7 @@ to review its access to your conversations; Grok Build terminal: `grok plugin in
 Alexein-AI/claude-plugins#plugins/alexein`, where `--trust` approves the plugin's hooks for you,
 since it asks for that before it installs a plugin, and `connect` says so). A server `connect`
 added to OpenCode, OpenClaw or Grok Build terminal before goes first, as the plugin brings its own; `connect
-opencode openclaw grok --force` moves an earlier setup to the plugins, and updates the
-plugin in Grok Build terminal where it is in already. Where a plugin does not install, the tool gets the server
+opencode openclaw grok --force` moves an earlier setup to the plugins. Where a plugin does not install, the tool gets the server
 alone instead (`claude mcp add` for Claude Code, `grok mcp add` for Grok Build terminal), and `connect` says
 why; for Copilot CLI and Antigravity it says to run it again with `--no-plugin`. The plugins sign themselves
 in: for Claude Code, Copilot CLI, OpenCode and Grok Build terminal, once, the next time the tool starts (or
@@ -269,6 +269,19 @@ and Muse Code get the server and a skill that tells them how to use it, in
 `~/.agents/skills/alexein-memory/` (Muse Code's once its settings are edited); `npx @alexein/cli
 connect` also gives Codex Alexein's hooks, which need Node.js. Where Codex has Alexein AI's plugin
 already (`codex plugin add alexein@alexein`), `connect` adds nothing beside it.
+
+To update, run `connect` again. Where a tool has Alexein AI's plugin, `connect` updates it with the
+tool's own command, and asks first: Claude Code `claude plugin marketplace update alexein`, then
+`claude plugin update alexein@alexein`; Copilot CLI `copilot plugin marketplace update alexein-ai`,
+then `copilot plugin update alexein-ai@alexein-ai`; OpenCode `opencode plugin update
+@alexein/opencode`; OpenClaw `openclaw plugins update alexein`; Grok Build terminal `grok plugin
+update alexein`. It puts in the Codex's and Muse Code's memory skill this version ships, unless you made the skill your own.
+Antigravity's CLI has no command that updates a plugin: `connect` says to run `agy plugin uninstall
+alexein-ai`, then `connect` again. Start a new session in each tool updated. For Claude Code and
+Copilot CLI, `connect` also turns on auto-update for Alexein's marketplace (`"autoUpdate": true` on
+its entry under `extraKnownMarketplaces` in the tool's user settings, unless you set it either way),
+so later releases arrive by themselves when a session starts. A tool that has the server alone is
+left as it is.
 
 Then you sign in to Alexein from each tool, and keep **Read and save** so it can save: `connect`
 says where, and starts the sign-in itself where a tool can from the terminal (Codex, Muse Code,
@@ -300,7 +313,7 @@ is each tool's sign-in: disconnect a tool in My memory to end that too.
 | `--json`         | with `--list`: the same as JSON, `{"tools": [{"id", "name", "found", "added"}]}`                    |
 | `--remove`       | take out what `connect` added; goes with the tools named, `--dry-run` and `--yes`                          |
 | `--key <key>`    | send this key in a header instead of signing in, for CI; no plugins. `--key -` reads it from stdin  |
-| `--force`        | add it again where Alexein is already                                                               |
+| `--force`        | add it again where Alexein is already; where its plugin is in, it is updated either way             |
 | `--dry-run`      | say what it would run or write, change nothing                                                      |
 | `--yes`          | ask nothing                                                                                         |
 

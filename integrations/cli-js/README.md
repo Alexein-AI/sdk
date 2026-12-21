@@ -15,6 +15,7 @@ npx @alexein/cli create langgraph my-agent      # a new one, with memory wired i
 npx @alexein/cli doctor                         # is it all set up?
 npx @alexein/cli connect                        # Alexein AI in Claude Code, Grok Build, Codex, Zed, ...
 npx @alexein/cli connect --remove               # ... and out of them again
+npx @alexein/cli connect                        # again: updates Alexein where it is in
 npx @alexein/cli search "where does dana live"  # memory itself, once you have logged in
 npx @alexein/cli import mem0                    # a Mem0 or Supermemory account, moved in
 npx @alexein/cli install                        # alexein on your PATH: type alexein ... from then on
@@ -58,8 +59,7 @@ to review its access to your conversations; Grok Build terminal: `grok plugin in
 Alexein-AI/claude-plugins#plugins/alexein`, where `--trust` approves the plugin's hooks for you,
 since it asks for that before it installs a plugin, and `connect` says so). A server `connect`
 added to OpenCode, OpenClaw or Grok Build terminal before goes first, as the plugin brings its own; `connect
-opencode openclaw grok --force` moves an earlier setup to the plugins, and updates the
-plugin in Grok Build terminal where it is in already. Where a plugin does not install, the tool gets the server
+opencode openclaw grok --force` moves an earlier setup to the plugins. Where a plugin does not install, the tool gets the server
 alone instead (`claude mcp add` for Claude Code, `grok mcp add` for Grok Build terminal), and `connect` says
 why; for Copilot CLI and Antigravity it says to run it again with `--no-plugin`.
 
@@ -77,6 +77,19 @@ you to trust new hooks before they run: run `/hooks` in Codex and trust Alexein'
 memory tools read but never save, set `"tools_save": false` in `~/.config/alexein/hooks.json` (or
 `ALEXEIN_TOOLS_SAVE=false` in Codex's environment). Where Codex has Alexein AI's plugin already
 (`codex plugin add alexein@alexein`), `connect` adds nothing beside it.
+
+To update, run `connect` again. Where a tool has Alexein AI's plugin, `connect` updates it with the
+tool's own command, and asks first: Claude Code `claude plugin marketplace update alexein`, then
+`claude plugin update alexein@alexein`; Copilot CLI `copilot plugin marketplace update alexein-ai`,
+then `copilot plugin update alexein-ai@alexein-ai`; OpenCode `opencode plugin update
+@alexein/opencode`; OpenClaw `openclaw plugins update alexein`; Grok Build terminal `grok plugin
+update alexein`. It puts in the hooks script (Codex's) and the memory skill (Codex's and Muse Code's) this version ships, unless you made the skill your own.
+Antigravity's CLI has no command that updates a plugin: `connect` says to run `agy plugin uninstall
+alexein-ai`, then `connect` again. Start a new session in each tool updated. For Claude Code and
+Copilot CLI, `connect` also turns on auto-update for Alexein's marketplace (`"autoUpdate": true` on
+its entry under `extraKnownMarketplaces` in the tool's user settings, unless you set it either way),
+so later releases arrive by themselves when a session starts. A tool that has the server alone is
+left as it is.
 
 Then you sign in to Alexein from each tool, and keep **Read and save** so it can save: `connect`
 says where, and starts the sign-in itself where a tool can from the terminal (Codex, Muse Code,
@@ -110,7 +123,7 @@ disconnect a tool in My memory to end that too.
 | `--json`      | with `--list`: the same as JSON, `{ tools: [{ id, name, found, added }] }`                                                                                                                                                                                             |
 | `--remove`    | take out what `connect` added; goes with the tools named, `--dry-run` and `--yes`                                                                                                                                                                                      |
 | `--key <key>` | send this key in a header instead of signing in, for CI; no plugins. `--key -` reads it from stdin                                                                                                                                                                     |
-| `--force`     | add it again where Alexein is already                                                                                                                                                                                                                                  |
+| `--force`     | add it again where Alexein is already; where its plugin is in, it is updated either way                                                                                                                                                                                |
 | `--dry-run`   | say what it would run or write, change nothing                                                                                                                                                                                                                         |
 | `--yes`       | ask nothing                                                                                                                                                                                                                                                            |
 

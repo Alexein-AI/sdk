@@ -664,13 +664,14 @@ describe("connect", () => {
     ]);
     expect(said).toContain("added    OpenClaw (the Alexein AI plugin)");
 
-    // Where the plugin is in already, there is no server of connect's to take out.
+    // Where the plugin is in already, it is updated, even with --force, and the server listed is
+    // its own: there is none of connect's to take out.
     const again = new Computer(["openclaw"], {
       "openclaw plugins": "alexein  loaded",
       "openclaw mcp": "alexein (plugin)",
     });
     await run(again, { force: true });
-    expect(again.ran).toEqual(["openclaw plugins install npm:@alexein/openclaw"]);
+    expect(again.ran).toEqual([`openclaw plugins update ${NAME}`]);
   });
 
   it("installs OpenCode's plugin where its opencode.json holds comments, keeping them", async () => {
@@ -1449,5 +1450,151 @@ describe("connect, beside the plugins and other runs", () => {
     expect(code).toBe(1);
     expect(fixed.text(".cursor/mcp.json")).toBe("{}");
     expect(said).toContain("mcp.json is read-only; change it by hand");
+  });
+
+  /** A computer whose tools all have Alexein's plugin installed by an earlier connect. */
+  const plugged = () =>
+    new Computer(["claude", "copilot", "agy", "opencode", "openclaw", "grok"], {
+      "claude plugin": "  ❯ alexein@alexein\n    Version: 0.3.8",
+      "copilot mcp": "alexein-ai (plugin)",
+      "copilot plugin": "alexein-ai@alexein-ai",
+      "agy plugin": "alexein-ai",
+      "opencode plugin": "@alexein/opencode",
+      "openclaw plugins": "alexein  loaded",
+      "grok plugin": "alexein-68617f37: alexein [git]",
+    });
+
+  it("updates Alexein's plugin where it is there, with each tool's own commands", async () => {
+    const computer = plugged();
+    const { code, said } = await run(computer, {}, ["y"]);
+    expect(code).toBe(0);
+    expect(said).toContain(
+      "Update Alexein AI in Claude Code, GitHub Copilot CLI, OpenCode, OpenClaw, Grok Build terminal? [y/N] y",
+    );
+    expect(computer.ran).toEqual([
+      "claude plugin marketplace update alexein",
+      "claude plugin update alexein@alexein",
+      "copilot plugin marketplace update alexein-ai",
+      "copilot plugin update alexein-ai@alexein-ai",
+      "opencode plugin update @alexein/opencode",
+      `grok plugin update ${NAME}`,
+    ]);
+    // OpenClaw's update runs in the terminal, as its install does: it may ask to confirm.
+    expect(computer.attached).toEqual([`openclaw plugins update ${NAME}`]);
+    expect(said).toContain("updated  Claude Code (the Alexein AI plugin)");
+    expect(said).toContain("updated  Grok Build terminal (the Alexein AI plugin)");
+    expect(said).toContain(
+      "skipped  Antigravity: its CLI has no command that updates a plugin: run agy plugin uninstall alexein-ai, then connect again",
+    );
+    expect(said).toContain("Start a new session in each tool updated");
+    // Signed in already: no sign-in lines.
+    expect(said).not.toContain("Sign in to Alexein");
+  });
+
+  it("says what an update would run with --dry-run, and adds beside it where Alexein is not", async () => {
+    const computer = plugged();
+    computer.commands.push("gemini");
+    const { said } = await run(computer, { dryRun: true });
+    expect(computer.ran).toEqual([]);
+    expect(said).toContain(
+      "would    update Claude Code, with claude plugin marketplace update alexein && claude plugin update alexein@alexein, then auto-update on in ~/.claude/settings.json",
+    );
+    expect(said).toContain(
+      `would    add Gemini CLI, with gemini mcp add --transport http --scope user ${NAME} ${URL}`,
+    );
+
+    const asked = plugged();
+    asked.commands.push("gemini");
+    const answered = await run(asked, {}, ["y"]);
+    expect(answered.said).toContain(
+      "Add Alexein AI to Gemini CLI, and update it in Claude Code, GitHub Copilot CLI, OpenCode, OpenClaw, Grok Build terminal? [y/N] y",
+    );
+  });
+
+  it("updates no plugin with --no-plugin or a key, and leaves a server alone as before", async () => {
+    for (const o of [{ plugins: false }, { key: "ax_test" }]) {
+      const computer = plugged();
+      const { said } = await run(computer, o);
+      expect(computer.ran).toEqual([]);
+      expect(said).toContain("Every tool found has Alexein already. --force adds it again.");
+    }
+    const server = new Computer(["claude"], { "claude mcp": "alexein:\n  Scope: User" });
+    const { said } = await run(server);
+    expect(server.ran).toEqual([]);
+    expect(said).toContain("Every tool found has Alexein already.");
+  });
+
+  it("turns on auto-update for the marketplace Claude Code's plugin comes from, unless set", async () => {
+    const declared = {
+      extraKnownMarketplaces: {
+        alexein: { source: { source: "github", repo: "Alexein-AI/claude-plugins" } },
+      },
+      theme: "dark",
+    };
+    const computer = new Computer(["claude"]).file(
+      ".claude/settings.json",
+      JSON.stringify(declared),
+    );
+    const { said } = await run(computer);
+    expect(said).toContain("added    Claude Code (the Alexein AI plugin, auto-update on)");
+    expect(computer.json(".claude/settings.json")).toEqual({
+      ...declared,
+      extraKnownMarketplaces: {
+        alexein: { ...declared.extraKnownMarketplaces.alexein, autoUpdate: true },
+      },
+    });
+
+    // On an update too, and in CLAUDE_CONFIG_DIR where it is set.
+    const moved = plugged();
+    moved.commands.splice(1);
+    moved.env.CLAUDE_CONFIG_DIR = join(moved.home, "claude-config");
+    moved.file("claude-config/settings.json", JSON.stringify(declared));
+    const updated = await run(moved);
+    expect(updated.said).toContain("updated  Claude Code (the Alexein AI plugin, auto-update on)");
+    expect(
+      moved.json("claude-config/settings.json").extraKnownMarketplaces.alexein.autoUpdate,
+    ).toBe(true);
+
+    // Turned off by the person: left off. Not declared there: nothing is written.
+    const off = {
+      extraKnownMarketplaces: {
+        alexein: { ...declared.extraKnownMarketplaces.alexein, autoUpdate: false },
+      },
+    };
+    const theirs = new Computer(["claude"]).file(".claude/settings.json", JSON.stringify(off));
+    const kept = await run(theirs);
+    expect(kept.said).toContain("added    Claude Code (the Alexein AI plugin)");
+    expect(theirs.json(".claude/settings.json")).toEqual(off);
+    const bare = new Computer(["claude"]);
+    await run(bare);
+    expect(existsSync(join(bare.home, ".claude/settings.json"))).toBe(false);
+  });
+
+  it("turns on auto-update for Copilot CLI's marketplace where its settings declare it", async () => {
+    const declared =
+      '{\n  // mine\n  "extraKnownMarketplaces": {\n    "alexein-ai": { "source": { "source": "github", "repo": "Alexein-AI/copilot-plugin" } }\n  }\n}\n';
+    const computer = new Computer(["copilot"]).file(".copilot/settings.json", declared);
+    const { said } = await run(computer);
+    expect(said).toContain("added    GitHub Copilot CLI (the Alexein AI plugin, auto-update on)");
+    const text = computer.text(".copilot/settings.json");
+    expect(text).toContain("// mine");
+    expect(text).toMatch(/"autoUpdate": true/);
+  });
+
+  it("puts this version's hooks script and memory skill in a Codex that has Alexein, without --force", async () => {
+    const computer = new Computer(["codex"], { "codex mcp": "alexein  node ..." });
+    await run(computer);
+    const skill = readFileSync(codexSkill(computer), "utf8");
+    writeFileSync(codexSkill(computer), skill.replace("Save as you go", "Save"));
+    writeFileSync(hooksScript(computer), "// an older script\n");
+    computer.ran.length = 0;
+
+    const { code, said } = await run(computer);
+    expect(code).toBe(0);
+    expect(said).toMatch(/has\s+Codex/);
+    expect(computer.ran).toEqual([]);
+    expect(said).toContain("updated  Codex (Alexein's hooks script and memory skill)");
+    expect(readFileSync(codexSkill(computer), "utf8")).toBe(skill);
+    expect(readFileSync(hooksScript(computer), "utf8")).toBe(readFileSync(SHIPPED_SCRIPT, "utf8"));
   });
 });

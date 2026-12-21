@@ -10,7 +10,10 @@
  * after a copy of the file is kept. A file that may hold comments is edited in its text, so they
  * stay. Where a tool has an Alexein AI plugin, the plugin goes in instead: the same server, and
  * the guidance on when to search and save. Nothing is replaced that is already there, short of
- * `--force`.
+ * `--force`; but where Alexein's plugin is there, running `connect` again updates it with the
+ * tool's own command, and where `connect` put files in place (Codex's hooks script, the memory
+ * skill), it puts in the ones this version ships. Where the tool documents an opt-in to update a
+ * plugin by itself, it is turned on.
  *
  * `--remove` takes out what this adds - the plugin, the `alexein` server, or its entry in a file -
  * through the tool's own command where it has one, and leaves anything else named for Alexein.
@@ -172,6 +175,9 @@ interface Plan {
   fallback?: Plan;
   /** Said after why the steps failed, where there is no fallback: what to do instead. */
   hint?: string;
+  /** The settings file, and the marketplace in it, whose entry gets `autoUpdate` once the steps
+   *  succeed, so later releases of the plugin arrive by themselves. */
+  autoUpdate?: [file: string, marketplace: string];
 }
 
 /** Said when a plugin does not install and nothing is added in its place. */
@@ -205,6 +211,10 @@ interface Client {
   keyDocs?: string;
   /** The commands that add it: with the plugin when there is one and plugins are on. */
   plan(host: Host, o: ConnectOptions): Plan | undefined;
+  /** Where Alexein is there already: what `connect` runs again to bring it up to date (the
+   *  plugin's own update; or no steps, for the files `install` puts in place), or, where the tool
+   *  has no command that updates a plugin, what to do by hand. Undefined for nothing to update. */
+  update?(host: Host, o: ConnectOptions): Plan | string | undefined;
   /** Edits a settings file instead of running a command. */
   write?(host: Host, o: ConnectOptions): string;
   /** The settings file `write` edits, for `--dry-run` to name. */
@@ -427,6 +437,33 @@ function devinSettings(host: Host): string {
 }
 
 const cursorSettings = (host: Host) => join(host.home, ".cursor", "mcp.json");
+/** Claude Code's and Copilot CLI's user settings, where their `plugin marketplace add` declares a
+ *  marketplace under `extraKnownMarketplaces`. */
+const claudeSettings = (host: Host) =>
+  join(host.env.CLAUDE_CONFIG_DIR || join(host.home, ".claude"), "settings.json");
+const copilotSettings = (host: Host) =>
+  join(host.env.COPILOT_HOME || join(host.home, ".copilot"), "settings.json");
+
+/**
+ * `autoUpdate: true` set on a marketplace's `extraKnownMarketplaces` entry, the opt-in Claude Code
+ * and Copilot CLI document for a marketplace the person added, so its plugins update at the start
+ * of a session. Only an entry that is there (the tool's `marketplace add` wrote it) and that the
+ * person has not set either way is changed. Whether it is on.
+ */
+function autoUpdated([path, marketplace]: [string, string]): boolean {
+  const entry = commentedServers(path, ["extraKnownMarketplaces"])[marketplace];
+  if (typeof entry !== "object" || entry === null) return false;
+  if ("autoUpdate" in entry) return (entry as { autoUpdate: unknown }).autoUpdate === true;
+  try {
+    editCommented(path, (text) =>
+      setIn(text, ["extraKnownMarketplaces", marketplace, "autoUpdate"], true),
+    );
+    return true;
+  } catch {
+    // A file it cannot change: the plugin is in, and updates by hand.
+    return false;
+  }
+}
 
 /** Alexein's hooks script as this package ships it: a copy of the plugins' own. */
 export const SHIPPED_SCRIPT = fileURLToPath(
@@ -829,10 +866,23 @@ export const CLIENTS: Client[] = [
               ["claude", ["plugin", "marketplace", "add", "Alexein-AI/claude-plugins"]],
               ["claude", ["plugin", "install", "alexein@alexein"]],
             ],
+            autoUpdate: [claudeSettings(host), "alexein"],
             fallback: { how: "claude mcp add", steps: [server] },
           }
         : { how: "claude mcp add", steps: [...before, server] };
     },
+    // Its marketplace first: `plugin update` reads the catalog as it was last fetched.
+    update: (host, o) =>
+      withPlugin(o) && /alexein@alexein/.test(host.run("claude", ["plugin", "list"]).out)
+        ? {
+            how: "the Alexein AI plugin",
+            steps: [
+              ["claude", ["plugin", "marketplace", "update", "alexein"]],
+              ["claude", ["plugin", "update", "alexein@alexein"]],
+            ],
+            autoUpdate: [claudeSettings(host), "alexein"],
+          }
+        : undefined,
     // The plugin signs itself in, for its hooks and its memory tools alike: there is no server
     // sign-in to run for it.
     login: (o) => (o.plugins && !o.key ? undefined : ["claude", ["mcp", "login", NAME]]),
@@ -898,7 +948,7 @@ export const CLIENTS: Client[] = [
     name: "GitHub Copilot CLI",
     found: (host) => host.has("copilot"),
     present: (host) => mentions(host.run("copilot", ["mcp", "list"]).out),
-    plan: (_host, o) =>
+    plan: (host, o) =>
       o.plugins && !o.key
         ? {
             how: "the Alexein AI plugin",
@@ -907,6 +957,7 @@ export const CLIENTS: Client[] = [
               ["copilot", ["plugin", "install", "alexein-ai@alexein-ai"]],
             ],
             hint: NO_PLUGIN,
+            autoUpdate: [copilotSettings(host), "alexein-ai"],
           }
         : {
             how: "copilot mcp add",
@@ -926,6 +977,17 @@ export const CLIENTS: Client[] = [
               ],
             ],
           },
+    update: (host, o) =>
+      withPlugin(o) && mentions(host.run("copilot", ["plugin", "list"]).out)
+        ? {
+            how: "the Alexein AI plugin",
+            steps: [
+              ["copilot", ["plugin", "marketplace", "update", "alexein-ai"]],
+              ["copilot", ["plugin", "update", "alexein-ai@alexein-ai"]],
+            ],
+            autoUpdate: [copilotSettings(host), "alexein-ai"],
+          }
+        : undefined,
     signIn: (o) =>
       o.plugins && !o.key
         ? "start copilot: the sign-in opens once"
@@ -981,6 +1043,11 @@ export const CLIENTS: Client[] = [
       return writeCodexHooks(host);
     },
     installs: () => "Alexein's hooks in its settings",
+    // The hooks script and the memory skill this version ships, put in by `install`.
+    update: (host, o) =>
+      o.key || codexHas(host).plugin
+        ? undefined
+        : { how: "Alexein's hooks script and memory skill", steps: [] },
     login: (_o, host) => ["node", [hooksScript(host), "run", "codex", "sign-in"]],
     opens: true,
     signIn: "run /hooks in Codex and trust Alexein's hooks; its sign-in opens in your browser",
@@ -1058,6 +1125,11 @@ export const CLIENTS: Client[] = [
               ],
             ],
           },
+    // Its CLI documents no command that updates a plugin, nor reinstalling as the way to.
+    update: (host, o) =>
+      withPlugin(o) && mentions(host.run("agy", ["plugin", "list"]).out)
+        ? "its CLI has no command that updates a plugin: run agy plugin uninstall alexein-ai, then connect again"
+        : undefined,
     signIn: "open /plugin in Antigravity, expand alexein-ai and choose Sign in",
     // The plugin, by its name. A server alone is taken out in Antigravity's settings: its CLI
     // documents no command for that.
@@ -1131,6 +1203,13 @@ export const CLIENTS: Client[] = [
       withPlugin(o) && opencodeHasServer(host)
         ? "the alexein server connect added before taken out of its settings"
         : undefined,
+    update: (host, o) =>
+      withPlugin(o) && mentions(host.run("opencode", ["plugin", "list"]).out)
+        ? {
+            how: "the Alexein AI plugin",
+            steps: [["opencode", ["plugin", "update", OPENCODE_PLUGIN]]],
+          }
+        : undefined,
     login: (o) => (withPlugin(o) ? undefined : ["opencode", ["mcp", "auth", NAME]]),
     signIn: (o) =>
       withPlugin(o)
@@ -1169,6 +1248,16 @@ export const CLIENTS: Client[] = [
             fallback: openclawServer(o),
           }
         : openclawServer(o),
+    // In the terminal where there is one, as the install: it asks to confirm a package that
+    // differs from what npm lists.
+    update: (host, o) =>
+      withPlugin(o) && openclawPlugin(host)
+        ? {
+            how: "the Alexein AI plugin",
+            steps: [["openclaw", ["plugins", "update", NAME]]],
+            attach: true,
+          }
+        : undefined,
     login: (o) => (withPlugin(o) ? undefined : ["openclaw", ["mcp", "login", NAME]]),
     signIn: (o) =>
       withPlugin(o) ? "send /alexein sign-in to your agent" : "run openclaw mcp login alexein",
@@ -1189,25 +1278,27 @@ export const CLIENTS: Client[] = [
     present: (host) =>
       mentions(host.run("grok", ["plugin", "list"]).out) ||
       mentions(host.run("grok", ["mcp", "list"]).out),
-    // A server `connect` added before goes first: the plugin brings its own, by the same name. An
-    // installed plugin is updated, with no fallback: Grok refuses to install it twice, and a
-    // failed update leaves it in place. The install asks to trust the plugin's hooks, which
-    // `--trust` answers, so it runs where nobody is there to answer; the line it adds says so.
+    // A server `connect` added before goes first: the plugin brings its own, by the same name.
+    // The install asks to trust the plugin's hooks, which `--trust` answers, so it runs where
+    // nobody is there to answer; the line it adds says so.
     plan: (host, o) =>
       !withPlugin(o)
         ? grokServer(o)
-        : mentions(host.run("grok", ["plugin", "list"]).out)
-          ? { how: "the Alexein AI plugin, updated", steps: [["grok", ["plugin", "update", NAME]]] }
-          : {
-              how: "the Alexein AI plugin, its hooks trusted with --trust",
-              steps: [
-                ...(mentions(host.run("grok", ["mcp", "list"]).out)
-                  ? [["grok", ["mcp", "remove", NAME]] as [string, string[]]]
-                  : []),
-                ["grok", ["plugin", "install", "--trust", GROK_PLUGIN]],
-              ],
-              fallback: grokServer(o),
-            },
+        : {
+            how: "the Alexein AI plugin, its hooks trusted with --trust",
+            steps: [
+              ...(mentions(host.run("grok", ["mcp", "list"]).out)
+                ? [["grok", ["mcp", "remove", NAME]] as [string, string[]]]
+                : []),
+              ["grok", ["plugin", "install", "--trust", GROK_PLUGIN]],
+            ],
+            fallback: grokServer(o),
+          },
+    // With no fallback: Grok refuses to install it twice, and a failed update leaves it in place.
+    update: (host, o) =>
+      withPlugin(o) && mentions(host.run("grok", ["plugin", "list"]).out)
+        ? { how: "the Alexein AI plugin", steps: [["grok", ["plugin", "update", NAME]]] }
+        : undefined,
     signIn: (o) =>
       withPlugin(o)
         ? "start grok: the sign-in opens in your browser (or run /alexein:sign-in)"
@@ -1322,6 +1413,7 @@ export const CLIENTS: Client[] = [
       return codexSkill(host);
     },
     installs: () => "Alexein's memory skill in ~/.agents/skills",
+    update: () => ({ how: "Alexein's memory skill", steps: [] }),
     login: () => ["muse", ["mcp", "login", NAME]],
     signIn: "run muse mcp login alexein",
     unwrite: (host) => dropCommented(museSettings(host), ["mcp_servers"]),
@@ -1525,13 +1617,29 @@ export async function connect(
       host,
     );
 
-  const todo = found.filter((c) => o.force || !present.has(c.id));
+  // Where Alexein is there, what brings it up to date: that runs instead of adding it again.
+  const updates = new Map<string, Plan | string>();
+  for (const c of found) {
+    const update = present.has(c.id) ? c.update?.(host, o) : undefined;
+    if (update) updates.set(c.id, update);
+  }
+  const todo = found.filter((c) => o.force || !present.has(c.id) || updates.has(c.id));
   if (!todo.length) {
     console.line("  Every tool found has Alexein already. --force adds it again.");
     return 0;
   }
-  const names = todo.map((c) => c.name).join(", ");
-  if (!o.dryRun && !(await console.confirm(`Add Alexein AI to ${names}?`))) {
+  const names = (some: Client[]) => some.map((c) => c.name).join(", ");
+  const adding = todo.filter((c) => !updates.has(c.id));
+  const updating = todo.filter((c) => typeof updates.get(c.id) === "object");
+  const question = [
+    adding.length ? `Add Alexein AI to ${names(adding)}` : "",
+    updating.length
+      ? `${adding.length ? "update it in" : "Update Alexein AI in"} ${names(updating)}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(", and ");
+  if (question && !o.dryRun && !(await console.confirm(`${question}?`))) {
     console.line(
       console.interactive
         ? "  Nothing changed."
@@ -1541,6 +1649,7 @@ export async function connect(
   }
 
   let failed = 0;
+  let updated = 0;
   /** Each tool to sign in to, with the options it was in the end added with. */
   const signIns: [Client, ConnectOptions][] = [];
   const steps = (plan: Plan) => {
@@ -1549,8 +1658,9 @@ export async function connect(
         plan.attach && console.interactive
           ? { code: host.attach(command, args), out: "" }
           : host.run(command, args);
-      // A marketplace already added is fine: the install after it is what matters.
-      if (done.code !== 0 && !(args.includes("marketplace") && /already/i.test(done.out)))
+      // A marketplace already added, or a plugin already at its newest, is fine.
+      const settled = args.includes("marketplace") || args[1] === "update";
+      if (done.code !== 0 && !(settled && /already/i.test(done.out)))
         throw new Error(masked(reason(done.out), o.key) || `${command} ${args[0]} failed`);
     }
   };
@@ -1566,7 +1676,12 @@ export async function connect(
       console.step("skipped", `${c.name}: ${kept}`);
       continue;
     }
-    const plan = c.plan(host, o);
+    const update = updates.get(c.id);
+    if (typeof update === "string") {
+      console.step("skipped", `${c.name}: ${update}`);
+      continue;
+    }
+    const plan = update ?? c.plan(host, o);
     if (!plan && !c.write) {
       console.step(
         "skipped",
@@ -1579,11 +1694,17 @@ export async function connect(
         ? `an alexein entry in ${c.file(host).replace(host.home, "~")}`
         : "an entry in its settings";
       const also = c.installs?.(host, o);
-      const run = (p: Plan) => p.steps.map(([cmd, args]) => shown(cmd, args, o.key)).join(" && ");
+      const run = (p: Plan) =>
+        p.steps.length
+          ? p.steps.map(([cmd, args]) => shown(cmd, args, o.key)).join(" && ")
+          : `${p.how} this version ships`;
+      const auto = plan?.autoUpdate
+        ? `, then auto-update on in ${plan.autoUpdate[0].replace(host.home, "~")}`
+        : "";
       const how = plan
-        ? `${also ? `${also}, then ` : ""}${run(plan)}${plan.fallback ? `; if that fails, ${run(plan.fallback)}` : ""}`
+        ? `${also ? `${also}, then ` : ""}${run(plan)}${auto}${plan.fallback ? `; if that fails, ${run(plan.fallback)}` : ""}`
         : `${entry}${also ? `, then ${also}` : ""}`;
-      console.step("would", `add ${c.name}, with ${how}`);
+      console.step("would", `${update ? "update" : "add"} ${c.name}, with ${how}`);
       continue;
     }
     try {
@@ -1594,6 +1715,7 @@ export async function connect(
         try {
           steps(plan);
           how = plan.how;
+          if (plan.autoUpdate && autoUpdated(plan.autoUpdate)) how += ", auto-update on";
           // The tool wrote the key itself, in a file others may read.
           const keyFile = o.key ? c.keyFile?.(host) : undefined;
           if (keyFile && existsSync(keyFile)) chmodSync(keyFile, 0o600);
@@ -1615,8 +1737,13 @@ export async function connect(
         how = c.write!(host, o).replace(host.home, "~");
         c.install?.(host, o);
       }
-      console.step("added", `${c.name} (${how})`);
-      if (!o.key) signIns.push([c, added]);
+      if (update) {
+        updated++;
+        console.step("updated", `${c.name} (${how})`);
+      } else {
+        console.step("added", `${c.name} (${how})`);
+        if (!o.key) signIns.push([c, added]);
+      }
     } catch (error) {
       failed++;
       console.step("failed", `${c.name}: ${(error as Error).message}`);
@@ -1624,6 +1751,10 @@ export async function connect(
   }
   if (o.dryRun) return 0;
 
+  if (updated) {
+    console.line();
+    console.line("  Start a new session in each tool updated, so it loads what changed.");
+  }
   if (signIns.length) {
     console.line();
     console.line("  Sign in to Alexein from each, and keep Read and save so it can save:");
