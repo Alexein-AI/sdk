@@ -35,7 +35,8 @@ class Procedure(TypedDict):
 class Item(TypedDict, total=False):
     """One thing to remember. Only `text` is required. Send it again with the same `id` to edit
     it; set `expires` (an ISO date) for what stops being true. `procedure`, on the app user's own
-    words (an `author` with `self`), waits in `rules()` for their yes; None takes it back."""
+    words (an `author` with `self`), waits in `rules()` for their yes; None takes it back while it
+    waits."""
 
     text: str
     kind: Literal["message", "document", "note"]

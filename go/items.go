@@ -51,7 +51,8 @@ type Item struct {
 	// Procedure, on the app user's own words (an Author with Self), is how they want a job done
 	// from now on. It waits in Rules for their yes.
 	Procedure *Procedure
-	// DropProcedure sends "procedure": null, taking back the one an earlier version carried.
+	// DropProcedure sends "procedure": null, taking back the one an earlier version carried, while it
+	// waits: one the person said yes to stands until they stop it.
 	DropProcedure bool
 	Metadata      map[string]any
 }

@@ -162,7 +162,7 @@ entry across pages, following `next` until it is null.
 of either. A string is `{"text": s}`. The keyword fields fill each item that does not set its own.
 Item fields: `text` (required), `kind`, `id`, `session`, `role`, `author` (string or
 `{id, name, email, handle, self}`), `title`, `about` (list of `kind:name`), `at`, `expires`, `procedure`
-(`{when, steps}`, on the app user's own words; null takes it back, in Go `DropProcedure`),
+(`{when, steps}`, on the app user's own words; null takes it back while it waits, in Go `DropProcedure`),
 `metadata`. The keyword `id` names one item: with more than one item it is a `ValueError` / `RangeError`
 before sending, since one id would make them edits of one another. More than 500 items go as several requests of 500; each request carries
 `Idempotency-Key: <one uuid4 for the call>-<batch index>`. The results merge into one `AddResult`.

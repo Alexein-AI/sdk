@@ -4774,7 +4774,7 @@
         "type": "null"
        }
       ],
-      "description": "On what the person said themself (`author` with `self`): how they want a job done from now on, `when` it applies and its `steps` in order. It waits under `/memory/rules` for their yes, and no assistant is given it before. Send the item again with other steps to change it, or with `procedure: null` to take it back."
+      "description": "On what the person said themself (`author` with `self`): how they want a job done from now on, `when` it applies and its `steps` in order. It waits under `/memory/rules` for their yes, and no assistant is given it before. Send the item again with other steps to change it, or with `procedure: null` to take it back while it waits; one they said yes to stands until they stop it."
      },
      "expires": {
       "anyOf": [

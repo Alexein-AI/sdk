@@ -42,7 +42,7 @@ export interface Item {
   at?: string | null;
   /**
    * On the app user's own words (an `author` with `self`): how they want a job done from now on.
-   * It waits in `rules()` for their yes; `null` takes it back.
+   * It waits in `rules()` for their yes; `null` takes it back while it waits.
    */
   procedure?: Procedure | null;
   expires?: string | null;
