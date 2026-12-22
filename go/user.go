@@ -215,8 +215,9 @@ type AnswerRuleOptions struct {
 }
 
 // AnswerRule keeps the person's yes or no to one of Rules, by its id: keep, and every assistant is
-// given it; not, and none is. The options may be left out; only the first is read. Send only what
-// the person chose. Takes a key that writes. An empty rule is an error matching
+// given it; not, and none is. A yes ends an earlier one for the same job: the answer's Replaced.
+// The options may be left out; only the first is read. Send only what the person chose: on a
+// person's own memory a key cannot say yes to words it sent itself. Takes a key that writes. An empty rule is an error matching
 // [ErrInvalidArgument], before sending.
 func (u *User) AnswerRule(ctx context.Context, rule string, keep bool, opts ...*AnswerRuleOptions) (*RuleAnswer, error) {
 	if rule == "" {

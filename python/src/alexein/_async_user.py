@@ -190,8 +190,9 @@ class AsyncUser:
     ) -> RuleAnswer:
         """The person's yes or no to one of `rules()`, by itself or its id: kept, every assistant
         is given it; not kept, none is. `procedure`, only with a yes, is the rule as the person
-        reworded it, kept in those words under the id this answers. Send only what the person
-        chose. Needs a key that writes."""
+        reworded it, kept in those words under the id this answers. A yes ends an earlier one for
+        the same job: the answer's `replaced`. Send only what the person chose: on a person's own
+        memory a key cannot say yes to words it sent itself. Needs a key that writes."""
         ident = rule.rule if isinstance(rule, Rule) else rule
         return await self._send(_calls.answer_rule(ident, keep, procedure=procedure))
 

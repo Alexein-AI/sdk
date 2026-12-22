@@ -10,6 +10,8 @@
 - `Rules`: what the person taught their assistants, those they said yes to and those waiting for their answer.
   `AnswerRule` keeps their yes or no. An assistant is given a rule only after a yes.
   `AnswerRule(ctx, rule, true, &AnswerRuleOptions{Procedure: ...})` keeps it in the words the person put right, under the id the answer gives.
+  A yes ends an earlier one for the same job: a waiting rule names it in `Replaces`, so the person can see it first, and the
+  answer in `Replaced`. On a person's own memory, a key cannot say yes to words it sent itself: they answer in the Alexein app.
 - `HowTheyWork` is how the person writes: the API no longer counts routines, so `Procedures` is always empty and no card
   is a `routine`. The lessons for a task are those the person said yes to.
 - `Procedures(ctx, job)`: the steps the person wants for a kind of job, by its name: the five closest of the procedures they said yes

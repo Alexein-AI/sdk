@@ -240,8 +240,8 @@ func TestASuggestedProcedureWaitsAndOpens(t *testing.T) {
 		t.Fatalf("%+v", added)
 	}
 	r := must[*Rules](t)(answered(t, `{"rules": [], "proposed": [{"rule": "r3", "text": "x", "refs": [],
-		"when": "When releasing", "steps": ["Run the tests"], "by": "Claude", "said": "s"}]}`).Rules(bg))
-	if p := r.Proposed[0]; p.When != "When releasing" || len(p.Steps) != 1 || p.By != "Claude" || p.Said != "s" {
+		"when": "When releasing", "steps": ["Run the tests"], "by": "Claude", "said": "s", "replaces": ["r1"]}]}`).Rules(bg))
+	if p := r.Proposed[0]; len(p.Replaces) != 1 || p.Replaces[0] != "r1" || p.When != "When releasing" || len(p.Steps) != 1 || p.By != "Claude" || p.Said != "s" {
 		t.Fatalf("%+v", p)
 	}
 	o := must[*Opened](t)(answered(t, `{"memory": {"type": "procedure", "ref": "mem_r3", "text": "x",
@@ -256,8 +256,8 @@ func TestRulesAndTheirAnswer(t *testing.T) {
 	if r.Rules[0].Text != "Ask before a paid run" || r.Proposed[0].Rule != "r2" || r.Proposed[0].Refs[0] != "mem_f5" {
 		t.Fatalf("%+v", r)
 	}
-	a := must[*RuleAnswer](t)(answered(t, `{"rule": "r2", "keep": true}`).AnswerRule(bg, "r2", true))
-	if a.Rule != "r2" || !a.Keep {
+	a := must[*RuleAnswer](t)(answered(t, `{"rule": "r2", "keep": true, "replaced": ["r1"]}`).AnswerRule(bg, "r2", true))
+	if a.Rule != "r2" || !a.Keep || len(a.Replaced) != 1 {
 		t.Fatalf("%+v", a)
 	}
 	if _, err := answered(t, `{}`).AnswerRule(bg, "", true); !errors.Is(err, ErrInvalidArgument) {

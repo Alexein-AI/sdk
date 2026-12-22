@@ -217,6 +217,8 @@ export interface Rule {
   readonly steps: string[] | null;
   readonly by: string | null;
   readonly said: string | null;
+  /** On one that waits: the ids of the rules followed now that a yes to it ends. Show the person those first. */
+  readonly replaces: string[];
 }
 
 const parseRule = (raw: Json): Rule => ({
@@ -227,6 +229,7 @@ const parseRule = (raw: Json): Rule => ({
   steps: maybeStrings(raw.steps),
   by: maybe(raw.by),
   said: maybe(raw.said),
+  replaces: strings(raw.replaces),
 });
 
 /**
@@ -249,15 +252,16 @@ export function parseRules(value: unknown): Rules {
 }
 
 /**
- * The person's answer to a rule, kept: its id, a new one when they reworded it, and whether
- * assistants are given it.
+ * The person's answer to a rule, kept: its id, a new one when they reworded it, whether assistants
+ * are given it, and the ids of the rules a yes `replaced`, for the same job or in its earlier words.
  */
 export interface RuleAnswer {
   readonly rule: string;
   readonly keep: boolean;
+  readonly replaced: string[];
 }
 
 export function parseRuleAnswer(value: unknown): RuleAnswer {
   const raw = object(value);
-  return { rule: text(raw.rule), keep: raw.keep === true };
+  return { rule: text(raw.rule), keep: raw.keep === true, replaced: strings(raw.replaced) };
 }

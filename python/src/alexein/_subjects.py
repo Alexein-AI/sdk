@@ -202,7 +202,8 @@ class Rule:
     (`rule`), its words, and the refs of the facts it came from. One suggested with an item's
     `procedure` has no refs: it has `when` and `steps`, `by`, the app or key that sent it, and
     `said`, the item's own words. The four are None on any other, but for `when` and `steps` once
-    the person reworded it."""
+    the person reworded it. On one that waits, `replaces` holds the ids of the rules followed now
+    that a yes to it ends: show the person those before they answer."""
 
     rule: str
     text: str
@@ -211,6 +212,7 @@ class Rule:
     steps: list[str] | None = None
     by: str | None = None
     said: str | None = None
+    replaces: list[str] = field(default_factory=list[str])
 
     @classmethod
     def parse(cls, raw: Json) -> Rule:
@@ -222,6 +224,7 @@ class Rule:
             steps=raw.get("steps"),
             by=raw.get("by"),
             said=raw.get("said"),
+            replaces=listed(raw, "replaces"),
         )
 
 
@@ -245,12 +248,14 @@ class Rules:
 
 @dataclass(frozen=True)
 class RuleAnswer:
-    """The person's answer to a rule, kept: its id, a new one when they reworded it, and whether
-    assistants are given it."""
+    """The person's answer to a rule, kept: its id, a new one when they reworded it, whether
+    assistants are given it, and the ids of the rules a yes `replaced`, for the same job or in its
+    earlier words, which assistants are no longer given."""
 
     rule: str
     keep: bool
+    replaced: list[str] = field(default_factory=list[str])
 
     @classmethod
     def parse(cls, raw: Json) -> RuleAnswer:
-        return cls(raw.get("rule", ""), raw.get("keep") is True)
+        return cls(raw.get("rule", ""), raw.get("keep") is True, listed(raw, "replaced"))

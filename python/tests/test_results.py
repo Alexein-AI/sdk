@@ -346,8 +346,9 @@ def test_rules_and_their_answer(dana):
         ("r1", "Ask before a paid run", ["mem_f4"])
     ]
     (waiting,) = found.proposed
+    assert waiting.replaces == ["r1"]
     said = dana.answer_rule(waiting, True)
-    assert (said.rule, said.keep) == ("r2", True)
+    assert (said.rule, said.keep, said.replaced) == ("r2", True, ["r1"])
     with pytest.raises(ValueError):
         dana.answer_rule("", True)
 

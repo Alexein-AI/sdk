@@ -295,7 +295,9 @@ PROCEDURES = {
 }
 RULES = {
     "rules": [{"rule": "r1", "text": "Ask before a paid run", "refs": ["mem_f4"]}],
-    "proposed": [{"rule": "r2", "text": "Send write-ups as HTML", "refs": ["mem_f5"]}],
+    "proposed": [
+        {"rule": "r2", "text": "Send write-ups as HTML", "refs": ["mem_f5"], "replaces": ["r1"]}
+    ],
 }
 STEPS = ["Run the tests", "Put it on staging"]
 SUGGESTED = {
@@ -334,7 +336,7 @@ BY_ROUTE: dict[str, Any] = {
     "lessons": LESSONS,
     "procedures": PROCEDURES,
     "rules": RULES,
-    "rules/answer": {"rule": "r2", "keep": True},
+    "rules/answer": {"rule": "r2", "keep": True, "replaced": ["r1"]},
     "feedback": FEEDBACK,
     "refresh": REFRESHED,
 }

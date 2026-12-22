@@ -10,6 +10,8 @@
 - `user.rules()`: what the person taught their assistants, those they said yes to and those waiting for their answer.
   `user.answer_rule(rule, keep)` keeps their yes or no. An assistant is given a rule only after a yes.
   `answer_rule(rule, True, procedure={"when": ..., "steps": [...]})` keeps it in the words the person put right, under the id the answer gives.
+  A yes ends an earlier one for the same job: a waiting rule names it in `replaces`, so the person can see it first, and the
+  answer in `replaced`. On a person's own memory, a key cannot say yes to words it sent itself: they answer in the Alexein app.
 - `how_they_work()` is how the person writes: the API no longer counts routines, so `procedures` is always empty and no card
   is a `routine`. The lessons for a task are those the person said yes to.
 - `user.procedures(job)`: the steps the person wants for a kind of job, by its name: the five closest of the procedures they said yes

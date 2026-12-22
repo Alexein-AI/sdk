@@ -174,21 +174,24 @@ func parseProcedures(raw json.RawMessage) *Procedures {
 // names it by, its words, and the refs of the facts it came from. One suggested with an item's
 // Procedure has no Refs: it has When and Steps, By, the app or key that sent it, and Said, the
 // item's own words. The four are empty on any other, but for When and Steps once the person
-// reworded it.
+// reworded it. On one that waits, Replaces holds the ids of the rules followed now that a yes to
+// it ends: show the person those before they answer.
 type Rule struct {
-	Rule  string
-	Text  string
-	Refs  []string
-	When  string
-	Steps []string
-	By    string
-	Said  string
+	Rule     string
+	Text     string
+	Refs     []string
+	When     string
+	Steps    []string
+	By       string
+	Said     string
+	Replaces []string
 }
 
 func parseRule(raw json.RawMessage) Rule {
 	f, _ := fieldsOf(raw)
 	return Rule{Rule: f.text("rule"), Text: f.text("text"), Refs: f.strings("refs"),
-		When: f.text("when"), Steps: f.maybeStrings("steps"), By: f.text("by"), Said: f.text("said")}
+		When: f.text("when"), Steps: f.maybeStrings("steps"), By: f.text("by"), Said: f.text("said"),
+		Replaces: f.strings("replaces")}
 }
 
 // Rules is what the person taught their assistants: Rules, which they said yes to and every
@@ -206,15 +209,17 @@ func parseRules(raw json.RawMessage) *Rules {
 	}
 }
 
-// RuleAnswer is the person's answer to a rule, kept: its id, a new one when they reworded it, and
-// whether assistants are given it.
+// RuleAnswer is the person's answer to a rule, kept: its id, a new one when they reworded it,
+// whether assistants are given it, and the ids of the rules a yes Replaced, for the same job or in
+// its earlier words.
 type RuleAnswer struct {
-	Rule string
-	Keep bool
-	Raw  json.RawMessage
+	Rule     string
+	Keep     bool
+	Replaced []string
+	Raw      json.RawMessage
 }
 
 func parseRuleAnswer(raw json.RawMessage) *RuleAnswer {
 	f, _ := fieldsOf(raw)
-	return &RuleAnswer{Rule: f.text("rule"), Keep: f.boolean("keep"), Raw: rawOf(raw)}
+	return &RuleAnswer{Rule: f.text("rule"), Keep: f.boolean("keep"), Replaced: f.strings("replaced"), Raw: rawOf(raw)}
 }

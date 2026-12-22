@@ -52,7 +52,8 @@ type Item struct {
 	// from now on. It waits in Rules for their yes.
 	Procedure *Procedure
 	// DropProcedure sends "procedure": null, taking back the one an earlier version carried, while it
-	// waits: one the person said yes to stands until they stop it.
+	// waits: one the person said yes to stands until they stop it, or say yes to another for the
+	// same job.
 	DropProcedure bool
 	Metadata      map[string]any
 }

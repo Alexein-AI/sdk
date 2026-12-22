@@ -312,6 +312,7 @@ describe("people and things", () => {
       ...procedure,
       by: "Claude",
       said: "Test, then staging.",
+      replaces: ["r1"],
     };
     expect((await answering({ rules: [], proposed: [card] }).rules()).proposed).toEqual([card]);
     const memory = { type: "procedure", ref: "mem_r3", text: card.text, ...procedure };
@@ -323,8 +324,12 @@ describe("people and things", () => {
     expect(found.rules).toMatchObject([
       { rule: "r1", text: "Ask before a paid run", refs: ["mem_f4"], steps: null },
     ]);
-    const user = answering({ rule: "r2", keep: true });
-    expect(await user.answerRule(found.proposed[0]!, true)).toEqual({ rule: "r2", keep: true });
+    const user = answering({ rule: "r2", keep: true, replaced: ["r1"] });
+    expect(await user.answerRule(found.proposed[0]!, true)).toEqual({
+      rule: "r2",
+      keep: true,
+      replaced: ["r1"],
+    });
     await expect(user.answerRule("", true)).rejects.toThrow(RangeError);
   });
 });

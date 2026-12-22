@@ -148,8 +148,9 @@ export class User {
   /**
    * The person's yes or no to one of `rules()`, by itself or its id: kept, every assistant is given
    * it; not kept, none is. `procedure`, only with a yes, is the rule as the person reworded it, kept
-   * in those words under the id this answers. Send only what the person chose. Takes a key that
-   * writes.
+   * in those words under the id this answers. A yes ends an earlier one for the same job: the
+   * answer's `replaced`. Send only what the person chose: on a person's own memory a key cannot say
+   * yes to words it sent itself. Takes a key that writes.
    */
   async answerRule(
     rule: Rule | string,

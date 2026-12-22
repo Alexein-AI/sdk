@@ -2827,7 +2827,7 @@
   "/memory/rules": {
    "post": {
     "summary": "Rules",
-    "description": "What the person taught their assistants, for a page where they look it over: `rules`, which\nevery assistant is given, as the person said yes to them, and `proposed`, which none is given\nuntil the person says yes (`rules/answer`). Each has its\n`rule`, the id an answer names, and the refs of the facts it came from. One an assistant\nsuggested (an item's `procedure`) also has `when` it applies, its `steps`, `by`, the app that\nsent it, and `said`, the person's words it was saved with; the four are null on the others. Not\nfor an assistant to act on. Takes a key that writes. Free.",
+    "description": "What the person taught their assistants, for a page where they look it over: `rules`, which\nevery assistant is given, as the person said yes to them, and `proposed`, which none is given\nuntil the person says yes (`rules/answer`). Each has its\n`rule`, the id an answer names, and the refs of the facts it came from. One an assistant\nsuggested (an item's `procedure`) also has `when` it applies, its `steps`, `by`, the app that\nsent it, and `said`, the person's words it was saved with; the four are null on the others, but\nfor the `when` and `steps` of one the person reworded. One proposed has `replaces`, the\n`rule` of each one followed now that a yes to it ends: for the same job, or its earlier words.\nThe newest 100 suggested wait at once. Not for an assistant to act on. Takes a key that\nwrites. Free.",
     "operationId": "memory_rules",
     "responses": {
      "200": {
@@ -2951,7 +2951,7 @@
   "/memory/rules/answer": {
    "post": {
     "summary": "Answer Rule",
-    "description": "The person's yes or no to one of `rules`: kept, every assistant is given it from now on; not\nkept, none is, and it is not proposed again. Forgetting what it came from takes the answer with\nit. With `procedure`, a yes is to those words instead, and the answer's `rule` is their id.\nSend only what the person themself chose. Takes a key that writes. Free.",
+    "description": "The person's yes or no to one of `rules`: kept, every assistant is given it from now on; not\nkept, none is, and it is not proposed again. Forgetting what it came from takes the answer with\nit. With `procedure`, a yes is to those words instead, and the answer's `rule` is their id.\nA yes ends an earlier one for the same job, `replaced`: the ids of those no longer followed.\nSend only what the person themself chose: on a person's own memory, a key cannot say yes to what\nit suggested, or to words it sends (403), and they answer in the Alexein app. Takes a key that\nwrites. Free.",
     "operationId": "memory_rules_answer",
     "requestBody": {
      "content": {
@@ -4907,7 +4907,7 @@
         "type": "null"
        }
       ],
-      "description": "On what the person said themself (`author` with `self`): how they want a job done from now on, `when` it applies and its `steps` in order. It waits under `/memory/rules` for their yes, and no assistant is given it before. Send the item again with other steps to change it, or with `procedure: null` to take it back while it waits; one they said yes to stands until they stop it."
+      "description": "On what the person said themself (`author` with `self`): how they want a job done from now on, `when` it applies and its `steps` in order. It waits under `/memory/rules` for their yes, and no assistant is given it before. Send the item again with other steps to change it, or with `procedure: null` to take it back while it waits; one they said yes to stands until they stop it, or say yes to another for the same job."
      },
      "expires": {
       "anyOf": [
