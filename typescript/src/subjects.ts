@@ -1,7 +1,6 @@
 /**
- * What the routes about people and things answer: one subject whole, what a memory links to, how
- * the person writes, the lessons they taught assistants, and the rules they said yes or no to. Each
- * keeps its JSON in `raw`.
+ * What the routes about people and things answer: one subject whole, what a memory links to, and
+ * how the person writes. Each keeps its JSON in `raw`.
  */
 
 import { type Json, count, maybe, maybeStrings, object, objects, strings, text } from "./json.js";
@@ -103,8 +102,8 @@ export function parseRelated(value: unknown): Related {
 
 /**
  * A plain line for a model, and the refs of the facts it cites. `kind` says what it is: `style`
- * from `howTheyWork()` (`surface` names where it is for), or `lesson` from `lessons()` (`from` says
- * what it came from: `correction`, `feedback` or `said`). The counts a card rests on are in `raw`.
+ * from `howTheyWork()`, where `surface` names the place it is for. The counts a card rests on are in
+ * `raw`.
  */
 export interface Card {
   readonly kind: string;
@@ -146,71 +145,4 @@ export function parseWays(value: unknown): Ways {
     voice: maybe(raw.voice),
     raw,
   };
-}
-
-/**
- * What an assistant should know before a task like `task`: `cards`, the lessons the person taught and
- * said yes to, most like it first. `lessons` is empty: the API does not fill it.
- */
-export interface Lessons {
-  readonly task: string;
-  readonly cards: Card[];
-  readonly lessons: Card[];
-  readonly raw: Json;
-}
-
-export function parseLessons(value: unknown): Lessons {
-  const raw = object(value);
-  return {
-    task: text(raw.task),
-    cards: objects(raw.cards).map(parseCard),
-    lessons: objects(raw.lessons).map(parseCard),
-    raw,
-  };
-}
-
-/**
- * Something the person said that may be how they always want it: the id an answer names it by
- * (`rule`), its words, and the refs of the facts it came from.
- */
-export interface Rule {
-  readonly rule: string;
-  readonly text: string;
-  readonly refs: string[];
-}
-
-const parseRule = (raw: Json): Rule => ({
-  rule: text(raw.rule),
-  text: text(raw.text),
-  refs: strings(raw.refs),
-});
-
-/**
- * What the person taught their assistants: `rules`, which they said yes to and every assistant is
- * given; `proposed`, which wait for their answer and none is given.
- */
-export interface Rules {
-  readonly rules: Rule[];
-  readonly proposed: Rule[];
-  readonly raw: Json;
-}
-
-export function parseRules(value: unknown): Rules {
-  const raw = object(value);
-  return {
-    rules: objects(raw.rules).map(parseRule),
-    proposed: objects(raw.proposed).map(parseRule),
-    raw,
-  };
-}
-
-/** The person's answer to a rule, kept: its id, and whether assistants are given it. */
-export interface RuleAnswer {
-  readonly rule: string;
-  readonly keep: boolean;
-}
-
-export function parseRuleAnswer(value: unknown): RuleAnswer {
-  const raw = object(value);
-  return { rule: text(raw.rule), keep: raw.keep === true };
 }

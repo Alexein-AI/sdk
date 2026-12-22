@@ -10,7 +10,6 @@ from conftest import answer, memory, ok
 from alexein import (
     AddedItem,
     AppUser,
-    Card,
     Erased,
     Excerpt,
     Fact,
@@ -276,32 +275,6 @@ def test_how_they_work(dana):
     assert found.cards[0].raw["voice"] == {"messages": 41}
     assert found.procedures == []
     assert found.voice == "slack: 412 messages"
-
-
-def test_lessons(dana):
-    found = dana.lessons("Draft a reply to Ada")
-    assert found.task == "Draft a reply to Ada"
-    (card,) = found.cards
-    assert (card.kind, card.text, card.from_, card.refs) == (
-        "lesson",
-        "Keep drafts for Ada under 100 words",
-        ["correction"],
-        ["mem_f3"],
-    )
-    assert found.lessons == []
-    assert isinstance(card, Card)
-
-
-def test_rules_and_their_answer(dana):
-    found = dana.rules()
-    assert [(r.rule, r.text, r.refs) for r in found.rules] == [
-        ("r1", "Ask before a paid run", ["mem_f4"])
-    ]
-    (waiting,) = found.proposed
-    said = dana.answer_rule(waiting, True)
-    assert (said.rule, said.keep) == ("r2", True)
-    with pytest.raises(ValueError):
-        dana.answer_rule("", True)
 
 
 def test_feedback_and_refresh(dana):

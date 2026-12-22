@@ -259,24 +259,6 @@ export const WAYS = {
   voice: "slack: 412 messages",
 };
 
-export const LESSONS = {
-  task: "Draft a reply to Ada",
-  cards: [
-    {
-      kind: "lesson",
-      text: "Keep drafts for Ada under 100 words",
-      from: ["correction"],
-      refs: ["mem_f3"],
-    },
-  ],
-  lessons: [],
-};
-
-export const RULES = {
-  rules: [{ rule: "r1", text: "Ask before a paid run", refs: ["mem_f4"] }],
-  proposed: [{ rule: "r2", text: "Send write-ups as HTML", refs: ["mem_f5"] }],
-};
-
 export const FEEDBACK = { search_id: "srch_7Hq2mN4xKd9", verdict: "wrong", status: "queued" };
 
 export const REFRESHED = { status: "queued" };

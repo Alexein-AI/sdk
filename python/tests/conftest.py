@@ -274,22 +274,6 @@ WAYS = {
     "procedures": [],
     "voice": "slack: 412 messages",
 }
-LESSONS = {
-    "task": "Draft a reply to Ada",
-    "cards": [
-        {
-            "kind": "lesson",
-            "text": "Keep drafts for Ada under 100 words",
-            "from": ["correction"],
-            "refs": ["mem_f3"],
-        }
-    ],
-    "lessons": [],
-}
-RULES = {
-    "rules": [{"rule": "r1", "text": "Ask before a paid run", "refs": ["mem_f4"]}],
-    "proposed": [{"rule": "r2", "text": "Send write-ups as HTML", "refs": ["mem_f5"]}],
-}
 FEEDBACK = {"search_id": "srch_7Hq2mN4xKd9", "verdict": "wrong", "status": "queued"}
 REFRESHED = {"status": "queued"}
 
@@ -319,9 +303,6 @@ BY_ROUTE: dict[str, Any] = {
     "subject": SUBJECT,
     "related": RELATED,
     "how_they_work": WAYS,
-    "lessons": LESSONS,
-    "rules": RULES,
-    "rules/answer": {"rule": "r2", "keep": True},
     "feedback": FEEDBACK,
     "refresh": REFRESHED,
 }

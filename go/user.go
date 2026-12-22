@@ -186,29 +186,6 @@ func (u *User) HowTheyWork(ctx context.Context, opts *HowTheyWorkOptions) (*Ways
 	return call(ctx, u, post("how_they_work", body{"who": o.Who, "surface": o.Surface}), parseWays)
 }
 
-// Lessons is what an assistant should know before task: how the person corrected assistants
-// and the notes they left on answers, most like it first. Only what they said yes to.
-func (u *User) Lessons(ctx context.Context, task string) (*Lessons, error) {
-	return call(ctx, u, post("lessons", body{"task": task}), parseLessons)
-}
-
-// Rules is what the person taught their assistants, for a page where they look it over: those they
-// said yes to, and those waiting for their answer. Not for a model to act on. Takes a key that
-// writes.
-func (u *User) Rules(ctx context.Context) (*Rules, error) {
-	return call(ctx, u, post("rules", nil), parseRules)
-}
-
-// AnswerRule keeps the person's yes or no to one of Rules, by its id: keep, and every assistant is
-// given it; not, and none is. Send only what the person chose. Takes a key that writes. An empty
-// rule is an error matching [ErrInvalidArgument], before sending.
-func (u *User) AnswerRule(ctx context.Context, rule string, keep bool) (*RuleAnswer, error) {
-	if rule == "" {
-		return nil, invalid("AnswerRule needs the id of a rule from Rules")
-	}
-	return call(ctx, u, post("rules/answer", body{"rule": rule, "keep": &keep}), parseRuleAnswer)
-}
-
 // HistoryOptions narrow a history to one attribute.
 type HistoryOptions struct {
 	Attribute string

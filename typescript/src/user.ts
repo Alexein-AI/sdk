@@ -14,7 +14,7 @@ import {
 import type { Fact } from "./memories.js";
 import type { History, Memories, OpenItems, Opened, Profile, Sources, Summary } from "./reads.js";
 import { SearchResult } from "./search.js";
-import type { Lessons, Related, Rule, RuleAnswer, Rules, Subject, Ways } from "./subjects.js";
+import type { Related, Subject, Ways } from "./subjects.js";
 import type { Call, Transport } from "./transport.js";
 import {
   type AddResult,
@@ -108,31 +108,6 @@ export class User {
    */
   howTheyWork(options: calls.HowTheyWorkOptions = {}): Promise<Ways> {
     return this.send(calls.howTheyWork(options));
-  }
-
-  /**
-   * What an assistant should know before `task`: how the person corrected assistants and the notes
-   * they left on answers, most like it first. Only what they said yes to.
-   */
-  lessons(task: string): Promise<Lessons> {
-    return this.send(calls.lessons(task));
-  }
-
-  /**
-   * What the person taught their assistants, for a page where they look it over: the `rules` they
-   * said yes to, and those `proposed`, waiting for their answer. Not for a model to act on. Takes a
-   * key that writes.
-   */
-  rules(): Promise<Rules> {
-    return this.send(calls.rules());
-  }
-
-  /**
-   * The person's yes or no to one of `rules()`, by itself or its id: kept, every assistant is given
-   * it; not kept, none is. Send only what the person chose. Takes a key that writes.
-   */
-  async answerRule(rule: Rule | string, keep: boolean): Promise<RuleAnswer> {
-    return this.send(calls.answerRule(typeof rule === "string" ? rule : rule.rule, keep));
   }
 
   /** Every value a subject was stated to have, by attribute, oldest first. */
