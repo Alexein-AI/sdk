@@ -2427,7 +2427,7 @@
   "/memory/how_they_work": {
    "post": {
     "summary": "How They Work",
-    "description": "How the person works: `cards`, plain lines on the routines they follow before an action\nand on how they write on each surface, each with the counts it rests on and the refs of the\nfacts it cites; then `procedures`, those routines' counts in full, and `voice`, how they\nwrite on `surface`, or where they write most. `who` names someone else in this memory. Free.",
+    "description": "How the person writes: `cards`, a plain line for each surface, with the counts it rests on\nand the refs of the facts it cites; then `voice`, how they write on `surface`, or where they\nwrite most. `who` names someone else in this memory. `procedures` is always empty. Free.",
     "operationId": "memory_how_they_work",
     "requestBody": {
      "content": {
@@ -2560,7 +2560,7 @@
   "/memory/lessons": {
    "post": {
     "summary": "Lessons",
-    "description": "What an assistant should know for a task like this one: `cards`, lessons from the person\n- how they corrected an assistant, and the notes they left on answers - the most like `task`\nfirst, each with the refs of the facts it cites; then `lessons`, what earlier attempts at\nsimilar tasks taught. Free.",
+    "description": "What an assistant should know for a task like this one: `cards`, lessons from the person\n- how they corrected an assistant, and the notes they left on answers - the most like `task`\nfirst, each with the refs of the facts it cites. Only those the person said yes to\n(`rules`). `lessons` is always empty. Free.",
     "operationId": "memory_lessons",
     "requestBody": {
      "content": {
@@ -2607,6 +2607,264 @@
      },
      "403": {
       "description": "The organisation has no access to memory.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "No memory for this app user yet, or nothing by this ref.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "The body is over a megabyte.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The body is not what the route takes: `detail` says what was expected and links the route's page; `errors` names each field and what it takes.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests at once or in a minute: retry after the Retry-After header's seconds. X-RateLimit-Scope says whose limit: `org`, the organisation's plan's, or `user`, the app user's.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Briefly unavailable: retry after the Retry-After header's seconds.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Alexein-User",
+      "in": "header",
+      "required": true,
+      "description": "The app user whose memory this is: your own id for them. Letters, digits, '.', '_' and '-', beginning with a letter or digit, and at most 35 characters.",
+      "schema": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 64
+      }
+     },
+     {
+      "name": "X-Request-Id",
+      "in": "header",
+      "required": false,
+      "description": "Your id for this request, returned on the response and kept in the log.",
+      "schema": {
+       "type": "string",
+       "maxLength": 128
+      }
+     }
+    ]
+   }
+  },
+  "/memory/rules": {
+   "post": {
+    "summary": "Rules",
+    "description": "What the person taught their assistants, for a page where they look it over: `rules`, which\nevery assistant is given, as the person said yes to them, and `proposed`, which none is given\nuntil the person says yes (`rules/answer`). Each has its\n`rule`, the id an answer names, and the refs of the facts it came from. Not for an assistant to\nact on. Takes a key that writes. Free.",
+    "operationId": "memory_rules",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Rules Memory Rules Post"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "X-Alexein-User is missing, or is not a usable app user id.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No bearer, or one this service did not issue.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "This key reads; the route takes a key that writes. Or: the organisation has no access to memory.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "No memory for this app user yet, or nothing by this ref.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "The body is over a megabyte.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The body is not what the route takes: `detail` says what was expected and links the route's page; `errors` names each field and what it takes.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Too many requests at once or in a minute: retry after the Retry-After header's seconds. X-RateLimit-Scope says whose limit: `org`, the organisation's plan's, or `user`, the app user's.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Briefly unavailable: retry after the Retry-After header's seconds.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "X-Alexein-User",
+      "in": "header",
+      "required": true,
+      "description": "The app user whose memory this is: your own id for them. Letters, digits, '.', '_' and '-', beginning with a letter or digit, and at most 35 characters.",
+      "schema": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 64
+      }
+     },
+     {
+      "name": "X-Request-Id",
+      "in": "header",
+      "required": false,
+      "description": "Your id for this request, returned on the response and kept in the log.",
+      "schema": {
+       "type": "string",
+       "maxLength": 128
+      }
+     }
+    ]
+   }
+  },
+  "/memory/rules/answer": {
+   "post": {
+    "summary": "Answer Rule",
+    "description": "The person's yes or no to one of `rules`: kept, every assistant is given it from now on; not\nkept, none is, and it is not proposed again. Forgetting what it came from takes the answer with\nit. Send only what the person themself chose. Takes a key that writes. Free.",
+    "operationId": "memory_rules_answer",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Answer"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Answer Rule Memory Rules Answer Post"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "X-Alexein-User is missing, or is not a usable app user id.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No bearer, or one this service did not issue.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "This key reads; the route takes a key that writes.",
       "content": {
        "application/json": {
         "schema": {
@@ -5279,6 +5537,27 @@
     "required": [
      "detail"
     ]
+   },
+   "Answer": {
+    "properties": {
+     "rule": {
+      "type": "string",
+      "maxLength": 512,
+      "title": "Rule",
+      "description": "The `rule` it came with."
+     },
+     "keep": {
+      "type": "boolean",
+      "title": "Keep",
+      "description": "true: assistants follow it; false: none is given it."
+     }
+    },
+    "type": "object",
+    "required": [
+     "rule",
+     "keep"
+    ],
+    "title": "Answer"
    }
   },
   "securitySchemes": {

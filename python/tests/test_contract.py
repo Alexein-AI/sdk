@@ -61,6 +61,8 @@ def every_request() -> list[httpx.Request]:
     dana.related("mem_f1")
     dana.how_they_work(who="Ada", surface="slack")
     dana.lessons("Draft a reply")
+    dana.rules()
+    dana.answer_rule("r1", True)
     dana.history("s", attribute="a")
     dana.summary()
     dana.profile(max_tokens=800)

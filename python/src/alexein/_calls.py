@@ -23,7 +23,7 @@ from alexein._results import (
     Summary,
     UsersPage,
 )
-from alexein._subjects import Lessons, Related, Subject, Ways
+from alexein._subjects import Lessons, Related, RuleAnswer, Rules, Subject, Ways
 from alexein._types import Item, Json
 from alexein._writes import (
     AddResult,
@@ -163,6 +163,16 @@ def how_they_work(*, who: str | None, surface: str | None) -> Call[Ways]:
 
 def lessons(task: str) -> Call[Lessons]:
     return _post("lessons", Lessons.parse, {"task": task})
+
+
+def rules() -> Call[Rules]:
+    return _post("rules", Rules.parse)
+
+
+def answer_rule(rule: str, keep: bool) -> Call[RuleAnswer]:
+    if not rule:
+        raise ValueError("answer_rule needs a rule from rules()")
+    return _post("rules/answer", RuleAnswer.parse, {"rule": rule, "keep": keep})
 
 
 def history(subject: str, *, attribute: str | None) -> Call[History]:

@@ -53,7 +53,18 @@ export type { FieldError } from "./errors.js";
 export type { Json } from "./json.js";
 export type { Excerpt, Fact, Known, MemoryEntry } from "./memories.js";
 export { SearchResult } from "./search.js";
-export type { Card, Lessons, Line, Link, Related, Subject, Ways } from "./subjects.js";
+export type {
+  Card,
+  Lessons,
+  Line,
+  Link,
+  Related,
+  Rule,
+  RuleAnswer,
+  Rules,
+  Subject,
+  Ways,
+} from "./subjects.js";
 export type {
   FollowUp,
   History,

@@ -3,7 +3,7 @@ package alexein
 import "encoding/json"
 
 // What the routes about people and things answer: one subject whole, what a memory links to, how
-// the person works, and the lessons they taught assistants.
+// the person writes, the lessons they taught assistants, and the rules they said yes or no to.
 
 // Link is how one person or thing relates to another, in words: the day it was said, the ref of
 // the fact that says it, and Source, the ref of the excerpt that fact was learned from ("" when
@@ -86,9 +86,8 @@ func parseRelated(raw json.RawMessage) *Related {
 }
 
 // Card is a plain line for a model, and the refs of the facts it cites. Kind says what it is:
-// "routine" or "style" from HowTheyWork (Surface names where a style is for), "lesson" from
-// Lessons (From says what it came from: "correction", "feedback" or "said"), or "strategy",
-// "failure" or "workflow" among a Lessons' Lessons. The counts a card rests on are in Raw.
+// "style" from HowTheyWork (Surface names where it is for), or "lesson" from Lessons (From says
+// what it came from: "correction", "feedback" or "said"). The counts a card rests on are in Raw.
 type Card struct {
 	Kind    string
 	Text    string
@@ -106,9 +105,9 @@ func parseCard(raw json.RawMessage) Card {
 	}
 }
 
-// Ways is how someone works: Cards, each a routine or a writing style; Procedures, each
-// routine's counts written out for a model; Voice, how they write, or "" when memory has too
-// few of their messages to say.
+// Ways is how someone writes: Cards, each their style on one surface; Voice, how they write, or
+// "" when memory has too few of their messages to say. Procedures is empty: the API no longer
+// fills it.
 type Ways struct {
 	Who        string
 	Cards      []Card
@@ -126,7 +125,7 @@ func parseWays(raw json.RawMessage) *Ways {
 }
 
 // Lessons is what an assistant should know before a task like Task: Cards, the lessons the
-// person taught, most like it first; Lessons, what earlier attempts at similar tasks taught.
+// person taught and said yes to, most like it first. Lessons is empty: the API does not fill it.
 type Lessons struct {
 	Task    string
 	Cards   []Card
@@ -140,4 +139,44 @@ func parseLessons(raw json.RawMessage) *Lessons {
 		Task: f.text("task"), Cards: each(f, "cards", parseCard), Lessons: each(f, "lessons", parseCard),
 		Raw: rawOf(raw),
 	}
+}
+
+// Rule is something the person said that may be how they always want it: Rule, the id an answer
+// names it by, its words, and the refs of the facts it came from.
+type Rule struct {
+	Rule string
+	Text string
+	Refs []string
+}
+
+func parseRule(raw json.RawMessage) Rule {
+	f, _ := fieldsOf(raw)
+	return Rule{Rule: f.text("rule"), Text: f.text("text"), Refs: f.strings("refs")}
+}
+
+// Rules is what the person taught their assistants: Rules, which they said yes to and every
+// assistant is given; Proposed, which wait for their answer and none is given.
+type Rules struct {
+	Rules    []Rule
+	Proposed []Rule
+	Raw      json.RawMessage
+}
+
+func parseRules(raw json.RawMessage) *Rules {
+	f, _ := fieldsOf(raw)
+	return &Rules{
+		Rules: each(f, "rules", parseRule), Proposed: each(f, "proposed", parseRule), Raw: rawOf(raw),
+	}
+}
+
+// RuleAnswer is the person's answer to a rule, kept: its id, and whether assistants are given it.
+type RuleAnswer struct {
+	Rule string
+	Keep bool
+	Raw  json.RawMessage
+}
+
+func parseRuleAnswer(raw json.RawMessage) *RuleAnswer {
+	f, _ := fieldsOf(raw)
+	return &RuleAnswer{Rule: f.text("rule"), Keep: f.boolean("keep"), Raw: rawOf(raw)}
 }

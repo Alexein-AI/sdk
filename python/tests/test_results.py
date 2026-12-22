@@ -270,11 +270,11 @@ def test_how_they_work(dana):
     found = dana.how_they_work()
     assert found.who == "Alice Chen"
     assert [(c.kind, c.surface, c.refs) for c in found.cards] == [
-        ("routine", None, ["mem_f8"]),
+        ("style", "mail", ["mem_f8"]),
         ("style", "slack", []),
     ]
-    assert found.cards[0].raw["procedures"] == [{"anchor": "merged", "occurrences": 41}]
-    assert found.procedures == ["merged: ran 38/41"]
+    assert found.cards[0].raw["voice"] == {"messages": 41}
+    assert found.procedures == []
     assert found.voice == "slack: 412 messages"
 
 
@@ -288,8 +288,20 @@ def test_lessons(dana):
         ["correction"],
         ["mem_f3"],
     )
-    assert [(c.kind, c.text) for c in found.lessons] == [("strategy", "Lead with the decision.")]
+    assert found.lessons == []
     assert isinstance(card, Card)
+
+
+def test_rules_and_their_answer(dana):
+    found = dana.rules()
+    assert [(r.rule, r.text, r.refs) for r in found.rules] == [
+        ("r1", "Ask before a paid run", ["mem_f4"])
+    ]
+    (waiting,) = found.proposed
+    said = dana.answer_rule(waiting, True)
+    assert (said.rule, said.keep) == ("r2", True)
+    with pytest.raises(ValueError):
+        dana.answer_rule("", True)
 
 
 def test_feedback_and_refresh(dana):

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `user.rules()`: what the person taught their assistants, those they said yes to and those waiting for their answer.
+  `user.answerRule(rule, keep)` keeps their yes or no. An assistant is given a rule only after a yes.
+- `howTheyWork()` is how the person writes: the API no longer counts routines, so `procedures` is always empty and no card
+  is a `routine`. The lessons for a task are those the person said yes to.
+
 ## 0.3.9 - 2026-12-15
 
 - The package's description on npm, in Alexein's new words. No code changes.

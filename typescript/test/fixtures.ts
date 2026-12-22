@@ -247,14 +247,15 @@ export const WAYS = {
   who: "Alice Chen",
   cards: [
     {
-      kind: "routine",
-      text: "Before merging a pull request: runs the checks",
-      procedures: [{ anchor: "merged", occurrences: 41 }],
+      kind: "style",
+      text: "A greeting, then the ask in one line",
+      surface: "mail",
+      voice: { messages: 41 },
       refs: ["mem_f8"],
     },
     { kind: "style", text: "Short lowercase one-liners", surface: "slack", refs: [] },
   ],
-  procedures: ["merged: ran 38/41"],
+  procedures: [],
   voice: "slack: 412 messages",
 };
 
@@ -268,7 +269,12 @@ export const LESSONS = {
       refs: ["mem_f3"],
     },
   ],
-  lessons: [{ kind: "strategy", text: "Lead with the decision." }],
+  lessons: [],
+};
+
+export const RULES = {
+  rules: [{ rule: "r1", text: "Ask before a paid run", refs: ["mem_f4"] }],
+  proposed: [{ rule: "r2", text: "Send write-ups as HTML", refs: ["mem_f5"] }],
 };
 
 export const FEEDBACK = { search_id: "srch_7Hq2mN4xKd9", verdict: "wrong", status: "queued" };
