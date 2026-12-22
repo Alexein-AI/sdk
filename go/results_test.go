@@ -224,8 +224,12 @@ func TestASuggestedProcedureWaitsAndOpens(t *testing.T) {
 	if held, sent := item["procedure"]; !sent || held != nil {
 		t.Fatalf("taking it back is a null, sent: %v", item)
 	}
-	added := parseAddResult([]byte(`{"items": [{"id": "r", "status": "stored", "procedure": "waiting"}]}`))
-	if added.Items[0].Procedure != "waiting" {
+	added := parseAddResult([]byte(`{"items": [{"id": "r", "status": "stored", "procedure": "waiting",
+		"rule": "r3", "review": "https://app.example/rules/r3"}, {"id": "s", "status": "stored"}]}`))
+	if a := added.Items[0]; a.Procedure != "waiting" || a.Rule != "r3" || a.Review != "https://app.example/rules/r3" {
+		t.Fatalf("%+v", added)
+	}
+	if a := added.Items[1]; a.Procedure != "" || a.Rule != "" || a.Review != "" {
 		t.Fatalf("%+v", added)
 	}
 	r := must[*Rules](t)(answered(t, `{"rules": [], "proposed": [{"rule": "r3", "text": "x", "refs": [],

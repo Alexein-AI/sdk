@@ -128,7 +128,7 @@ better. It takes the result or its `result.searchId`, and needs a key that write
 | `user.howTheyWork({ who, surface })`                     | `how_they_work`       |
 | `user.lessons(task)`                                     | `lessons`             |
 | `user.rules()`                                           | `rules`               |
-| `user.answerRule(rule, keep)`                            | `rules/answer`        |
+| `user.answerRule(rule, keep, { procedure })`             | `rules/answer`        |
 | `user.history(subject, { attribute })`                   | `history`             |
 | `user.summary()`                                         | `summary`             |
 | `user.profile({ maxTokens })`                            | `profile`             |

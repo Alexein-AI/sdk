@@ -2818,7 +2818,7 @@
   "/memory/rules/answer": {
    "post": {
     "summary": "Answer Rule",
-    "description": "The person's yes or no to one of `rules`: kept, every assistant is given it from now on; not\nkept, none is, and it is not proposed again. Forgetting what it came from takes the answer with\nit. Send only what the person themself chose. Takes a key that writes. Free.",
+    "description": "The person's yes or no to one of `rules`: kept, every assistant is given it from now on; not\nkept, none is, and it is not proposed again. Forgetting what it came from takes the answer with\nit. With `procedure`, a yes is to those words instead, and the answer's `rule` is their id.\nSend only what the person themself chose. Takes a key that writes. Free.",
     "operationId": "memory_rules_answer",
     "requestBody": {
      "content": {
@@ -5561,6 +5561,17 @@
       "type": "boolean",
       "title": "Keep",
       "description": "true: assistants follow it; false: none is given it."
+     },
+     "procedure": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Procedure"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "With `keep` true, the rule as the person reworded it: kept in these words instead of the ones it was asked in."
      }
     },
     "type": "object",

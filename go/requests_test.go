@@ -87,6 +87,12 @@ func TestEachMethodsRouteAndBody(t *testing.T) {
 		{func() error { _, err := user.Rules(bg); return err }, "rules", `{}`},
 		{func() error { _, err := user.AnswerRule(bg, "r2", true); return err }, "rules/answer", `{"rule": "r2", "keep": true}`},
 		{func() error { _, err := user.AnswerRule(bg, "r2", false); return err }, "rules/answer", `{"rule": "r2", "keep": false}`},
+		{func() error { _, err := user.AnswerRule(bg, "r2", true, nil); return err }, "rules/answer", `{"rule": "r2", "keep": true}`},
+		{func() error {
+			_, err := user.AnswerRule(bg, "r2", true, &AnswerRuleOptions{Procedure: &Procedure{When: "w", Steps: []string{"s"}}})
+			return err
+		},
+			"rules/answer", `{"rule": "r2", "keep": true, "procedure": {"when": "w", "steps": ["s"]}}`},
 		{func() error { _, err := user.History(bg, "s", &HistoryOptions{Attribute: "a"}); return err }, "history", `{"subject": "s", "attribute": "a"}`},
 		{func() error { _, err := user.Summary(bg); return err }, "summary", `{}`},
 		{func() error { _, err := user.Profile(bg, &ProfileOptions{MaxTokens: 800}); return err }, "profile", `{"max_tokens": 800}`},

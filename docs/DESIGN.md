@@ -135,7 +135,7 @@ memory.close(); context manager / `using`-free in TS
 | `how_they_work(*, who, surface)` / `howTheyWork({who, surface})`                                | how_they_work |                                                         |
 | `lessons(task)`                                                                                 | lessons      | `{task}`                                                 |
 | `rules()`                                                                                       | rules        | `{}`                                                     |
-| `answer_rule(rule, keep)` / `answerRule(rule, keep)`                                            | rules/answer | `{rule, keep}`; `rule` is a `Rule` or its id (Go: its id); an empty one is a `ValueError` / `RangeError` before sending |
+| `answer_rule(rule, keep, *, procedure)` / `answerRule(rule, keep, {procedure})`                 | rules/answer | `{rule, keep, procedure?}`; `procedure`, with a yes, is the rule as the person reworded it (Go: an optional `*AnswerRuleOptions`); `rule` is a `Rule` or its id (Go: its id); an empty one is a `ValueError` / `RangeError` before sending |
 | `history(subject, *, attribute)`                                                                | history      |                                                          |
 | `summary()`                                                                                     | summary      | `{}`                                                     |
 | `profile(*, max_tokens)` / `profile({maxTokens})`                                               | profile      | `{max_tokens?}`                                          |
@@ -200,7 +200,7 @@ Results:
 - `FactsPage(facts, next)`, `ItemsPage(items: [StoredItem], next)`, `UsersPage(users: [AppUser(user, items, facts, last_write, raw)], next)`, `ExportPage(user, exported_at, records, next, withheld)`.
 - `OpenItems(items: [OpenItem(ref, text, date, added_at, age_days)], follow_ups: [FollowUp(title, who, date, age_days)])`.
 - `StoredItem` - an item as it was added, plus `status` (`queued`|`stored`); `item(id)` answers it, or `None` when `found` is false.
-- `AddResult(items: [AddedItem(id, status, redacted, procedure)], waiting, failed)`; `.ids`.
+- `AddResult(items: [AddedItem(id, status, redacted, procedure, rule, review)], waiting, failed)`; `.ids`.
 - `Statuses(items: [ItemStatus(id, status, reason)])`; `.by_id` -> `{id: status}`.
 - `Forgotten(erased: Erased(items, facts, versions, waiting, relearning), complete)`.
 - `Correction(retracted, text, replacement)`.

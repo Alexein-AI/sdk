@@ -172,8 +172,9 @@ export function parseLessons(value: unknown): Lessons {
 /**
  * Something the person said that may be how they always want it: the id an answer names it by
  * (`rule`), its words, and the refs of the facts it came from. One suggested with an item's
- * `procedure` has no refs: it has `when` and `steps` as sent, `by`, the app or key that sent it,
- * and `said`, the item's own words. The four are null on any other.
+ * `procedure` has no refs: it has `when` and `steps`, `by`, the app or key that sent it, and `said`,
+ * the item's own words. The four are null on any other, but for `when` and `steps` once the person
+ * reworded it.
  */
 export interface Rule {
   readonly rule: string;
@@ -214,7 +215,10 @@ export function parseRules(value: unknown): Rules {
   };
 }
 
-/** The person's answer to a rule, kept: its id, and whether assistants are given it. */
+/**
+ * The person's answer to a rule, kept: its id, a new one when they reworded it, and whether
+ * assistants are given it.
+ */
 export interface RuleAnswer {
   readonly rule: string;
   readonly keep: boolean;

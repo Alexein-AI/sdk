@@ -3,10 +3,13 @@
 ## Unreleased
 
 - Suggest how the person wants a job done as you save their words: `{ text, role: "user", author: { self: true }, procedure: { when, steps } }`.
-  It waits in the person's rules, with who suggested it and what they said, until they say yes. A `Rule` has `when`,
+  It waits in the person's rules, with who suggested it and what they said, until they say yes. The add answers
+  `rule` and `review` on the item: the id it waits under and, only in a person's own memory, a link that opens it in the
+  Alexein app for them to answer. A `Rule` has `when`,
   `steps`, `by` and `said`, and opening a procedure's ref answers an `OpenedProcedure`.
 - `user.rules()`: what the person taught their assistants, those they said yes to and those waiting for their answer.
   `user.answerRule(rule, keep)` keeps their yes or no. An assistant is given a rule only after a yes.
+  `answerRule(rule, true, { procedure: { when, steps } })` keeps it in the words the person put right, under the id the answer gives.
 - `howTheyWork()` is how the person writes: the API no longer counts routines, so `procedures` is always empty and no card
   is a `routine`. The lessons for a task are those the person said yes to.
 

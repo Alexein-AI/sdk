@@ -320,12 +320,16 @@ func parseMe(raw json.RawMessage) *Me {
 
 // AddedItem is one item of an add: Status is "stored" (searchable) or "queued" (searchable in a
 // moment). With Redact, Redacted is how many of each kind were replaced ({"PHONE": 1}); nil when
-// none. Procedure is "waiting" on an item sent with one, until the person answers it; else "".
+// none. Procedure is "waiting" on an item sent with one, until the person answers it; Rule is then
+// the id Rules lists it under, for AnswerRule, and Review, only in a person's own memory, a link
+// that opens it in the Alexein app for them to answer. All "" otherwise.
 type AddedItem struct {
 	ID        string
 	Status    string
 	Redacted  map[string]int
 	Procedure string
+	Rule      string
+	Review    string
 	Raw       json.RawMessage
 }
 
@@ -353,7 +357,8 @@ func parseAddResult(raw json.RawMessage) *AddResult {
 	return &AddResult{
 		Items: each(f, "items", func(raw json.RawMessage) AddedItem {
 			i, _ := fieldsOf(raw)
-			item := AddedItem{ID: i.text("id"), Status: i.text("status"), Procedure: i.text("procedure"), Raw: rawOf(raw)}
+			item := AddedItem{ID: i.text("id"), Status: i.text("status"), Procedure: i.text("procedure"),
+				Rule: i.text("rule"), Review: i.text("review"), Raw: rawOf(raw)}
 			if redacted := i.object("redacted"); redacted != nil {
 				r, _ := fieldsOf(redacted)
 				item.Redacted = map[string]int{}

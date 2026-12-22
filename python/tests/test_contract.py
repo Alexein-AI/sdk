@@ -68,7 +68,7 @@ def every_request() -> list[httpx.Request]:
     dana.how_they_work(who="Ada", surface="slack")
     dana.lessons("Draft a reply")
     dana.rules()
-    dana.answer_rule("r1", True)
+    dana.answer_rule("r1", True, procedure={"when": "When releasing", "steps": ["Run the tests"]})
     dana.history("s", attribute="a")
     dana.summary()
     dana.profile(max_tokens=800)

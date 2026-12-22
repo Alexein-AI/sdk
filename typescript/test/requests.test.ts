@@ -64,6 +64,11 @@ describe("bodies", () => {
       [() => dana.rules(), "rules", {}],
       [() => dana.answerRule("r2", true), "rules/answer", { rule: "r2", keep: true }],
       [() => dana.answerRule("r2", false), "rules/answer", { rule: "r2", keep: false }],
+      [
+        () => dana.answerRule("r2", true, { procedure: { when: "w", steps: ["s"] } }),
+        "rules/answer",
+        { rule: "r2", keep: true, procedure: { when: "w", steps: ["s"] } },
+      ],
       [() => dana.history("Dana"), "history", { subject: "Dana" }],
       [() => dana.summary(), "summary", {}],
       [() => dana.profile(), "profile", {}],

@@ -129,10 +129,16 @@ export class User {
 
   /**
    * The person's yes or no to one of `rules()`, by itself or its id: kept, every assistant is given
-   * it; not kept, none is. Send only what the person chose. Takes a key that writes.
+   * it; not kept, none is. `procedure`, only with a yes, is the rule as the person reworded it, kept
+   * in those words under the id this answers. Send only what the person chose. Takes a key that
+   * writes.
    */
-  async answerRule(rule: Rule | string, keep: boolean): Promise<RuleAnswer> {
-    return this.send(calls.answerRule(typeof rule === "string" ? rule : rule.rule, keep));
+  async answerRule(
+    rule: Rule | string,
+    keep: boolean,
+    options: calls.AnswerRuleOptions = {},
+  ): Promise<RuleAnswer> {
+    return this.send(calls.answerRule(typeof rule === "string" ? rule : rule.rule, keep, options));
   }
 
   /** Every value a subject was stated to have, by attribute, oldest first. */

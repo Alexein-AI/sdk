@@ -284,14 +284,21 @@ describe("people and things", () => {
 
   it("a suggested procedure waits, and opens by its ref once followed", async () => {
     const procedure = { when: "When releasing", steps: ["Run the tests", "Put it on staging"] };
+    const link = "https://app.example/rules/r3";
     const added = await answering({
-      items: [{ id: "r", status: "stored", procedure: "waiting" }],
+      items: [
+        { id: "r", status: "stored", procedure: "waiting", rule: "r3", review: link },
+        { id: "s", status: "stored" },
+      ],
     }).add({
       text: "Test, then staging.",
       author: { self: true },
       procedure,
     });
-    expect(added.items[0]!.procedure).toBe("waiting");
+    expect(added.items).toMatchObject([
+      { procedure: "waiting", rule: "r3", review: link },
+      { procedure: null, rule: null, review: null },
+    ]);
     const card = {
       rule: "r3",
       text: "When releasing: ...",

@@ -97,7 +97,9 @@ async function everyRequest(): Promise<Sent[]> {
   await dana.howTheyWork({ who: "Ada", surface: "slack" });
   await dana.lessons("Draft a reply");
   await dana.rules();
-  await dana.answerRule("r1", true);
+  await dana.answerRule("r1", true, {
+    procedure: { when: "When releasing", steps: ["Run the tests"] },
+  });
   await dana.history("s", { attribute: "a" });
   await dana.summary();
   await dana.profile({ maxTokens: 800 });

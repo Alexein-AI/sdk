@@ -22,7 +22,7 @@ from alexein._results import (
     Summary,
 )
 from alexein._subjects import Lessons, Related, Rule, RuleAnswer, Rules, Subject, Ways
-from alexein._types import Author, Item, Json, Kinds, Verdict
+from alexein._types import Author, Item, Json, Kinds, Procedure, Verdict
 from alexein._writes import (
     AddResult,
     Correction,
@@ -180,12 +180,15 @@ class User:
         model to act on. Needs a key that writes."""
         return self._send(_calls.rules())
 
-    def answer_rule(self, rule: str | Rule, keep: bool) -> RuleAnswer:
+    def answer_rule(
+        self, rule: str | Rule, keep: bool, *, procedure: Procedure | None = None
+    ) -> RuleAnswer:
         """The person's yes or no to one of `rules()`, by itself or its id: kept, every assistant
-        is given it; not kept, none is. Send only what the person chose. Needs a key that
-        writes."""
+        is given it; not kept, none is. `procedure`, only with a yes, is the rule as the person
+        reworded it, kept in those words under the id this answers. Send only what the person
+        chose. Needs a key that writes."""
         ident = rule.rule if isinstance(rule, Rule) else rule
-        return self._send(_calls.answer_rule(ident, keep))
+        return self._send(_calls.answer_rule(ident, keep, procedure=procedure))
 
     def history(self, subject: str, *, attribute: str | None = None) -> History:
         """Every value a subject was stated to have, and since when."""

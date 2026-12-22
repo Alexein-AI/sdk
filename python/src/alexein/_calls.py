@@ -24,7 +24,7 @@ from alexein._results import (
     UsersPage,
 )
 from alexein._subjects import Lessons, Related, RuleAnswer, Rules, Subject, Ways
-from alexein._types import Item, Json
+from alexein._types import Item, Json, Procedure
 from alexein._writes import (
     AddResult,
     Correction,
@@ -169,10 +169,11 @@ def rules() -> Call[Rules]:
     return _post("rules", Rules.parse)
 
 
-def answer_rule(rule: str, keep: bool) -> Call[RuleAnswer]:
+def answer_rule(rule: str, keep: bool, *, procedure: Procedure | None) -> Call[RuleAnswer]:
     if not rule:
         raise ValueError("answer_rule needs a rule from rules()")
-    return _post("rules/answer", RuleAnswer.parse, {"rule": rule, "keep": keep})
+    body = _set(rule=rule, keep=keep, procedure=procedure)
+    return _post("rules/answer", RuleAnswer.parse, body)
 
 
 def history(subject: str, *, attribute: str | None) -> Call[History]:

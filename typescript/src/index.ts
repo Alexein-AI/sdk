@@ -23,6 +23,7 @@ export { DEFAULT_BASE_URL, DEFAULT_RETRIES, DEFAULT_TIMEOUT_MS } from "./setting
 export type { MemoryOptions } from "./settings.js";
 export { VERSION } from "./version.js";
 export type {
+  AnswerRuleOptions,
   Filters,
   ForgetOptions,
   GrepOptions,

@@ -199,14 +199,26 @@ func (u *User) Rules(ctx context.Context) (*Rules, error) {
 	return call(ctx, u, post("rules", nil), parseRules)
 }
 
+// AnswerRuleOptions say more of a yes.
+type AnswerRuleOptions struct {
+	// Procedure, only with a yes, is the rule as the person reworded it, kept in these words
+	// under the id the answer gives.
+	Procedure *Procedure
+}
+
 // AnswerRule keeps the person's yes or no to one of Rules, by its id: keep, and every assistant is
-// given it; not, and none is. Send only what the person chose. Takes a key that writes. An empty
-// rule is an error matching [ErrInvalidArgument], before sending.
-func (u *User) AnswerRule(ctx context.Context, rule string, keep bool) (*RuleAnswer, error) {
+// given it; not, and none is. The options may be left out; only the first is read. Send only what
+// the person chose. Takes a key that writes. An empty rule is an error matching
+// [ErrInvalidArgument], before sending.
+func (u *User) AnswerRule(ctx context.Context, rule string, keep bool, opts ...*AnswerRuleOptions) (*RuleAnswer, error) {
 	if rule == "" {
 		return nil, invalid("AnswerRule needs the id of a rule from Rules")
 	}
-	return call(ctx, u, post("rules/answer", body{"rule": rule, "keep": &keep}), parseRuleAnswer)
+	answer := body{"rule": rule, "keep": &keep}
+	if len(opts) > 0 && opts[0] != nil && opts[0].Procedure != nil {
+		answer["procedure"] = opts[0].Procedure
+	}
+	return call(ctx, u, post("rules/answer", answer), parseRuleAnswer)
 }
 
 // HistoryOptions narrow a history to one attribute.

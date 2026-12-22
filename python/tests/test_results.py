@@ -294,9 +294,19 @@ def test_lessons(dana):
     assert isinstance(card, Card)
 
 
+LINK = "https://app.example/rules/r3"
+
+
 def test_a_suggested_procedure_waits_and_opens_once_followed():
     answers = {
-        "add": {"items": [{"id": "r", "status": "stored", "procedure": "waiting"}], "waiting": 0},
+        "add": {
+            "items": [
+                {"id": "r", "status": "stored"}
+                | {"procedure": "waiting", "rule": "r3", "review": LINK},
+                {"id": "s", "status": "stored"},
+            ],
+            "waiting": 0,
+        },
         "rules": {"rules": [], "proposed": [api.SUGGESTED]},
         "open": {
             "memory": {
@@ -309,7 +319,9 @@ def test_a_suggested_procedure_waits_and_opens_once_followed():
     dana = client.user("dana")
     steps: Procedure = {"when": "When releasing", "steps": api.STEPS}
     added = dana.add({"text": "Test, then staging.", "author": {"self": True}, "procedure": steps})
-    assert added.items[0].procedure == "waiting"
+    waits, plain = added.items
+    assert (waits.procedure, waits.rule, waits.review) == ("waiting", "r3", LINK)
+    assert (plain.procedure, plain.rule, plain.review) == (None, None, None)
     (rule,) = dana.rules().proposed
     assert (rule.when, rule.steps, rule.by) == ("When releasing", api.STEPS, "Claude")
     assert (rule.said, rule.refs) == ("Test, then staging.", [])

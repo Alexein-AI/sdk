@@ -161,7 +161,10 @@ func everyRequest(t *testing.T) []sent {
 		},
 		func() error { _, err := user.Lessons(bg, "Draft a reply"); return err },
 		func() error { _, err := user.Rules(bg); return err },
-		func() error { _, err := user.AnswerRule(bg, "r1", true); return err },
+		func() error {
+			_, err := user.AnswerRule(bg, "r1", true, &AnswerRuleOptions{Procedure: &Procedure{When: "When releasing", Steps: []string{"Run the tests"}}})
+			return err
+		},
 		func() error { _, err := user.History(bg, "s", &HistoryOptions{Attribute: "a"}); return err },
 		func() error { _, err := user.Summary(bg); return err },
 		func() error { _, err := user.Profile(bg, &ProfileOptions{MaxTokens: 800}); return err },
