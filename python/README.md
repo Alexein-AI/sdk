@@ -138,8 +138,7 @@ agent's turn. `before` and `after` (ISO dates), `filters`, `provider`, `source` 
 | `user.open(ref)`                                              | one memory whole                                  |
 | `user.subject(name, limit=None)`                              | one person or thing whole: story, values, links   |
 | `user.related(ref)`                                           | what the people and things in a memory link to    |
-| `user.how_they_work(who=None, surface=None)`                  | the person's routines and writing style           |
-| `user.lessons(task)`                                          | what the person taught assistants, for a task     |
+| `user.how_they_work(who=None, surface=None)`                  | the person's writing style                        |
 | `user.history(subject, attribute=None)`                       | every value a subject was stated to have          |
 | `user.summary()`                                              | counts, dates, connected apps and the known lines |
 | `user.profile(max_tokens=400)`                                | what is true now, as text for a system prompt     |

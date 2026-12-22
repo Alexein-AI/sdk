@@ -1,5 +1,5 @@
-"""What the routes about people and things answer: one subject whole, what a memory links to, how
-the person works, and the lessons they taught assistants. Each keeps its JSON in `raw`."""
+"""What the routes about people and things answer: one subject whole, what a memory links to, and
+how the person writes. Each keeps its JSON in `raw`."""
 
 from __future__ import annotations
 
@@ -97,10 +97,8 @@ class Related:
 @dataclass(frozen=True)
 class Card:
     """A plain line for a model, and the refs of the facts it cites. `kind` says what it is:
-    `routine` or `style` from `how_they_work()` (`surface` names where a style is for), `lesson`
-    from `lessons()` (`from_` says what it came from: `correction`, `feedback` or `said`), or
-    `strategy`, `failure` or `workflow` among a `Lessons`' `lessons`. The counts a card rests on
-    are in its `raw`."""
+    `style` from `how_they_work()`, where `surface` names the place it is for. The counts a card
+    rests on are in its `raw`."""
 
     kind: str
     text: str
@@ -123,9 +121,9 @@ class Card:
 
 @dataclass(frozen=True)
 class Ways:
-    """How someone works: `cards`, each a routine or a writing style; `procedures`, each
-    routine's counts written out for a model; `voice`, how they write, or None when memory has
-    too few of their messages to say."""
+    """How someone writes: `cards`, each their style on one surface; `voice`, how they write, or
+    None when memory has too few of their messages to say. `procedures` is empty: the API no
+    longer fills it."""
 
     who: str
     cards: list[Card]
@@ -140,25 +138,5 @@ class Ways:
             cards=[Card.parse(c) for c in listed(raw, "cards")],
             procedures=listed(raw, "procedures"),
             voice=raw.get("voice"),
-            raw=raw,
-        )
-
-
-@dataclass(frozen=True)
-class Lessons:
-    """What an assistant should know before a task like `task`: `cards`, the lessons the person
-    taught, most like it first; `lessons`, what earlier attempts at similar tasks taught."""
-
-    task: str
-    cards: list[Card]
-    lessons: list[Card]
-    raw: Json = field(default_factory=dict[str, Any], repr=False, compare=False)
-
-    @classmethod
-    def parse(cls, raw: Json) -> Lessons:
-        return cls(
-            task=raw.get("task", ""),
-            cards=[Card.parse(c) for c in listed(raw, "cards")],
-            lessons=[Card.parse(c) for c in listed(raw, "lessons")],
             raw=raw,
         )

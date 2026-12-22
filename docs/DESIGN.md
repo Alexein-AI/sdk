@@ -133,7 +133,6 @@ memory.close(); context manager / `using`-free in TS
 | `subject(name, *, limit)`                                                                       | subject      |                                                          |
 | `related(ref)`                                                                                  | related      | `{ref}`                                                  |
 | `how_they_work(*, who, surface)` / `howTheyWork({who, surface})`                                | how_they_work |                                                         |
-| `lessons(task)`                                                                                 | lessons      | `{task}`                                                 |
 | `history(subject, *, attribute)`                                                                | history      |                                                          |
 | `summary()`                                                                                     | summary      | `{}`                                                     |
 | `profile(*, max_tokens)` / `profile({maxTokens})`                                               | profile      | `{max_tokens?}`                                          |
@@ -204,7 +203,7 @@ Results:
 - `Versions` - whatever `/memory/versions` answers, typed as far as its documented fields go.
 - `Subject(name, facts, about: [Line(text, refs)], values: [Value], timeline: [Fact], conversations: [Line(text, refs, date)], links: [Link(link, ref, date, source)], suggestions)`.
 - `Related(links: [Link])`, iterable.
-- `Ways(who, cards: [Card], procedures: list[str], voice)` and `Lessons(task, cards: [Card], lessons: [Card])`;
+- `Ways(who, cards: [Card], procedures: list[str], voice)`;
   `Card(kind, text, refs, surface, from_ / from, raw)`, the counts it rests on in `raw`.
 - `Feedback(search_id, verdict, status)`, `Refreshed(status)`.
 - `Me` - the key: `org`, `project`, `key_id`, `writes`, `label`, `created_by`, `org_name`, `project_name`, `space`, and `raw` for the rest. Read `twin-memory/src/twin_memory/api/tools.py` for its exact fields.

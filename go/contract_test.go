@@ -159,7 +159,6 @@ func everyRequest(t *testing.T) []sent {
 			_, err := user.HowTheyWork(bg, &HowTheyWorkOptions{Who: "Ada", Surface: "slack"})
 			return err
 		},
-		func() error { _, err := user.Lessons(bg, "Draft a reply"); return err },
 		func() error { _, err := user.History(bg, "s", &HistoryOptions{Attribute: "a"}); return err },
 		func() error { _, err := user.Summary(bg); return err },
 		func() error { _, err := user.Profile(bg, &ProfileOptions{MaxTokens: 800}); return err },

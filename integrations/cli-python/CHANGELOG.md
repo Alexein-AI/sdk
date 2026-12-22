@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The memory skill `connect` installs tells the assistant to suggest how you want a repeated job done, as it saves
+  what you said. It waits for your yes in the Alexein app, and the assistant gives you the link that
+  opens it.
+
 ## 0.10.0 - 2026-12-21
 
 - Running `connect` again updates Alexein where it is in, instead of saying it is there already.

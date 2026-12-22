@@ -21,7 +21,7 @@ from alexein._results import (
     StoredItem,
     Summary,
 )
-from alexein._subjects import Lessons, Related, Subject, Ways
+from alexein._subjects import Related, Subject, Ways
 from alexein._types import Author, Item, Json, Kinds, Verdict
 from alexein._writes import (
     AddResult,
@@ -165,14 +165,9 @@ class User:
         return self._send(_calls.related(ref))
 
     def how_they_work(self, *, who: str | None = None, surface: str | None = None) -> Ways:
-        """How the person works - their routines before an action and how they write on each
-        `surface` - for an agent about to act or write for them. `who` names someone else."""
+        """How the person writes on each `surface`, for an agent about to write for them. `who`
+        names someone else."""
         return self._send(_calls.how_they_work(who=who, surface=surface))
-
-    def lessons(self, task: str) -> Lessons:
-        """What an assistant should know before `task`: how the person corrected assistants and
-        the notes they left on answers, most like it first."""
-        return self._send(_calls.lessons(task))
 
     def history(self, subject: str, *, attribute: str | None = None) -> History:
         """Every value a subject was stated to have, and since when."""

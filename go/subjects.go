@@ -2,8 +2,8 @@ package alexein
 
 import "encoding/json"
 
-// What the routes about people and things answer: one subject whole, what a memory links to, how
-// the person works, and the lessons they taught assistants.
+// What the routes about people and things answer: one subject whole, what a memory links to, and
+// how the person writes.
 
 // Link is how one person or thing relates to another, in words: the day it was said, the ref of
 // the fact that says it, and Source, the ref of the excerpt that fact was learned from ("" when
@@ -86,9 +86,8 @@ func parseRelated(raw json.RawMessage) *Related {
 }
 
 // Card is a plain line for a model, and the refs of the facts it cites. Kind says what it is:
-// "routine" or "style" from HowTheyWork (Surface names where a style is for), "lesson" from
-// Lessons (From says what it came from: "correction", "feedback" or "said"), or "strategy",
-// "failure" or "workflow" among a Lessons' Lessons. The counts a card rests on are in Raw.
+// "style" from HowTheyWork, where Surface names the place it is for. The counts a card rests on are
+// in Raw.
 type Card struct {
 	Kind    string
 	Text    string
@@ -106,9 +105,9 @@ func parseCard(raw json.RawMessage) Card {
 	}
 }
 
-// Ways is how someone works: Cards, each a routine or a writing style; Procedures, each
-// routine's counts written out for a model; Voice, how they write, or "" when memory has too
-// few of their messages to say.
+// Ways is how someone writes: Cards, each their style on one surface; Voice, how they write, or
+// "" when memory has too few of their messages to say. Procedures is empty: the API no longer
+// fills it.
 type Ways struct {
 	Who        string
 	Cards      []Card
@@ -122,22 +121,5 @@ func parseWays(raw json.RawMessage) *Ways {
 	return &Ways{
 		Who: f.text("who"), Cards: each(f, "cards", parseCard),
 		Procedures: f.strings("procedures"), Voice: f.text("voice"), Raw: rawOf(raw),
-	}
-}
-
-// Lessons is what an assistant should know before a task like Task: Cards, the lessons the
-// person taught, most like it first; Lessons, what earlier attempts at similar tasks taught.
-type Lessons struct {
-	Task    string
-	Cards   []Card
-	Lessons []Card
-	Raw     json.RawMessage
-}
-
-func parseLessons(raw json.RawMessage) *Lessons {
-	f, _ := fieldsOf(raw)
-	return &Lessons{
-		Task: f.text("task"), Cards: each(f, "cards", parseCard), Lessons: each(f, "lessons", parseCard),
-		Raw: rawOf(raw),
 	}
 }

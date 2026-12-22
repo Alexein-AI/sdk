@@ -1,6 +1,6 @@
 /**
- * What the routes about people and things answer: one subject whole, what a memory links to, how
- * the person works, and the lessons they taught assistants. Each keeps its JSON in `raw`.
+ * What the routes about people and things answer: one subject whole, what a memory links to, and
+ * how the person writes. Each keeps its JSON in `raw`.
  */
 
 import { type Json, count, maybe, maybeStrings, object, objects, strings, text } from "./json.js";
@@ -101,10 +101,9 @@ export function parseRelated(value: unknown): Related {
 }
 
 /**
- * A plain line for a model, and the refs of the facts it cites. `kind` says what it is: `routine`
- * or `style` from `howTheyWork()` (`surface` names where a style is for), `lesson` from
- * `lessons()` (`from` says what it came from: `correction`, `feedback` or `said`), or `strategy`,
- * `failure` or `workflow` among a `Lessons`' `lessons`. The counts a card rests on are in `raw`.
+ * A plain line for a model, and the refs of the facts it cites. `kind` says what it is: `style`
+ * from `howTheyWork()`, where `surface` names the place it is for. The counts a card rests on are in
+ * `raw`.
  */
 export interface Card {
   readonly kind: string;
@@ -125,9 +124,9 @@ const parseCard = (raw: Json): Card => ({
 });
 
 /**
- * How someone works: `cards`, each a routine or a writing style; `procedures`, each routine's
- * counts written out for a model; `voice`, how they write, or null when memory has too few of
- * their messages to say.
+ * How someone writes: `cards`, each their style on one surface; `voice`, how they write, or null
+ * when memory has too few of their messages to say. `procedures` is empty: the API no longer fills
+ * it.
  */
 export interface Ways {
   readonly who: string;
@@ -144,27 +143,6 @@ export function parseWays(value: unknown): Ways {
     cards: objects(raw.cards).map(parseCard),
     procedures: strings(raw.procedures),
     voice: maybe(raw.voice),
-    raw,
-  };
-}
-
-/**
- * What an assistant should know before a task like `task`: `cards`, the lessons the person taught,
- * most like it first; `lessons`, what earlier attempts at similar tasks taught.
- */
-export interface Lessons {
-  readonly task: string;
-  readonly cards: Card[];
-  readonly lessons: Card[];
-  readonly raw: Json;
-}
-
-export function parseLessons(value: unknown): Lessons {
-  const raw = object(value);
-  return {
-    task: text(raw.task),
-    cards: objects(raw.cards).map(parseCard),
-    lessons: objects(raw.lessons).map(parseCard),
     raw,
   };
 }

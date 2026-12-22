@@ -88,7 +88,6 @@ async function everyRequest(): Promise<Sent[]> {
   await dana.subject("Acme", { limit: 10 });
   await dana.related("mem_1");
   await dana.howTheyWork({ who: "Ada", surface: "slack" });
-  await dana.lessons("Draft a reply");
   await dana.history("s", { attribute: "a" });
   await dana.summary();
   await dana.profile({ maxTokens: 800 });

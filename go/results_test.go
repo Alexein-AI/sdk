@@ -187,7 +187,7 @@ func TestMeUsersAndDelete(t *testing.T) {
 	}
 }
 
-func TestSubjectRelatedWaysAndLessons(t *testing.T) {
+func TestSubjectRelatedAndWays(t *testing.T) {
 	s := must[*Subject](t)(answered(t, subjectJSON).Subject(bg, "Acme billing migration", nil))
 	if s.Facts != 23 || strings.Join(s.About[0].Refs, ",") != "mem_f6,mem_f3" || s.Values[0].Value != "2026-11-23" ||
 		s.Timeline[0].Source != "mem_e1" || s.Conversations[0].Refs[0] != "mem_e1" || s.Conversations[0].Date != "2026-08-04" ||
@@ -204,12 +204,8 @@ func TestSubjectRelatedWaysAndLessons(t *testing.T) {
 	}
 	w := must[*Ways](t)(answered(t, waysJSON).HowTheyWork(bg, nil))
 	if w.Who != "Alice Chen" || len(w.Cards) != 2 || w.Cards[1].Surface != "slack" || w.Voice != "slack: 412 messages" ||
-		!strings.Contains(string(w.Cards[0].Raw), "occurrences") {
+		!strings.Contains(string(w.Cards[0].Raw), "messages") {
 		t.Fatalf("%+v", w)
-	}
-	l := must[*Lessons](t)(answered(t, lessonsJSON).Lessons(bg, "Draft a reply to Ada"))
-	if l.Cards[0].From[0] != "correction" || l.Lessons[0].Kind != "strategy" || len(l.Lessons[0].Refs) != 0 {
-		t.Fatalf("%+v", l)
 	}
 }
 

@@ -10,7 +10,6 @@ from conftest import answer, memory, ok
 from alexein import (
     AddedItem,
     AppUser,
-    Card,
     Erased,
     Excerpt,
     Fact,
@@ -270,26 +269,12 @@ def test_how_they_work(dana):
     found = dana.how_they_work()
     assert found.who == "Alice Chen"
     assert [(c.kind, c.surface, c.refs) for c in found.cards] == [
-        ("routine", None, ["mem_f8"]),
+        ("style", "mail", ["mem_f8"]),
         ("style", "slack", []),
     ]
-    assert found.cards[0].raw["procedures"] == [{"anchor": "merged", "occurrences": 41}]
-    assert found.procedures == ["merged: ran 38/41"]
+    assert found.cards[0].raw["voice"] == {"messages": 41}
+    assert found.procedures == []
     assert found.voice == "slack: 412 messages"
-
-
-def test_lessons(dana):
-    found = dana.lessons("Draft a reply to Ada")
-    assert found.task == "Draft a reply to Ada"
-    (card,) = found.cards
-    assert (card.kind, card.text, card.from_, card.refs) == (
-        "lesson",
-        "Keep drafts for Ada under 100 words",
-        ["correction"],
-        ["mem_f3"],
-    )
-    assert [(c.kind, c.text) for c in found.lessons] == [("strategy", "Lead with the decision.")]
-    assert isinstance(card, Card)
 
 
 def test_feedback_and_refresh(dana):

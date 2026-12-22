@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Removed: `Lessons` is gone, and the types it answered with. The API no longer offers lessons for an app user: it answers an
+  earlier version of this client with an empty list.
+- `HowTheyWork` is how the person writes: the API no longer counts routines, so `Procedures` is always empty and no card
+  is a `routine`.
+
 ## 0.3.0 - 2026-12-09
 
 The first release of the Go client, `github.com/Alexein-AI/sdk/go`: the same client as `alexein` on PyPI and

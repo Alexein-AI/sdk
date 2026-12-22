@@ -60,7 +60,6 @@ describe("bodies", () => {
         "how_they_work",
         { who: "Ada", surface: "slack" },
       ],
-      [() => dana.lessons("Draft a reply"), "lessons", { task: "Draft a reply" }],
       [() => dana.history("Dana"), "history", { subject: "Dana" }],
       [() => dana.summary(), "summary", {}],
       [() => dana.profile(), "profile", {}],

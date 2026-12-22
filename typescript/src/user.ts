@@ -14,7 +14,7 @@ import {
 import type { Fact } from "./memories.js";
 import type { History, Memories, OpenItems, Opened, Profile, Sources, Summary } from "./reads.js";
 import { SearchResult } from "./search.js";
-import type { Lessons, Related, Subject, Ways } from "./subjects.js";
+import type { Related, Subject, Ways } from "./subjects.js";
 import type { Call, Transport } from "./transport.js";
 import {
   type AddResult,
@@ -103,19 +103,11 @@ export class User {
   }
 
   /**
-   * How the person works - their routines before an action and how they write on each `surface` -
-   * for an agent about to act or write for them. `who` names someone else.
+   * How the person writes on each `surface`, for an agent about to write for them. `who` names
+   * someone else.
    */
   howTheyWork(options: calls.HowTheyWorkOptions = {}): Promise<Ways> {
     return this.send(calls.howTheyWork(options));
-  }
-
-  /**
-   * What an assistant should know before `task`: how the person corrected assistants and the notes
-   * they left on answers, most like it first.
-   */
-  lessons(task: string): Promise<Lessons> {
-    return this.send(calls.lessons(task));
   }
 
   /** Every value a subject was stated to have, by attribute, oldest first. */
