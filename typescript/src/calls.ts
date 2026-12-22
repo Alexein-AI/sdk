@@ -159,16 +159,6 @@ export const related = (ref: string): Call<subjects.Related> =>
 export const howTheyWork = (o: HowTheyWorkOptions): Call<subjects.Ways> =>
   post("how_they_work", subjects.parseWays, { who: o.who, surface: o.surface });
 
-export const lessons = (task: string): Call<subjects.Lessons> =>
-  post("lessons", subjects.parseLessons, { task });
-
-export const rules = (): Call<subjects.Rules> => post("rules", subjects.parseRules);
-
-export function answerRule(rule: string, keep: boolean): Call<subjects.RuleAnswer> {
-  if (!rule) throw new RangeError("answerRule needs a rule from rules()");
-  return post("rules/answer", subjects.parseRuleAnswer, { rule, keep });
-}
-
 export const history = (subject: string, attribute: string | undefined): Call<reads.History> =>
   post("history", reads.parseHistory, { subject, attribute });
 

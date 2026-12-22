@@ -2,7 +2,6 @@ package alexein
 
 import (
 	"encoding/json"
-	"errors"
 	"strings"
 	"testing"
 )
@@ -188,7 +187,7 @@ func TestMeUsersAndDelete(t *testing.T) {
 	}
 }
 
-func TestSubjectRelatedWaysAndLessons(t *testing.T) {
+func TestSubjectRelatedAndWays(t *testing.T) {
 	s := must[*Subject](t)(answered(t, subjectJSON).Subject(bg, "Acme billing migration", nil))
 	if s.Facts != 23 || strings.Join(s.About[0].Refs, ",") != "mem_f6,mem_f3" || s.Values[0].Value != "2026-11-23" ||
 		s.Timeline[0].Source != "mem_e1" || s.Conversations[0].Refs[0] != "mem_e1" || s.Conversations[0].Date != "2026-08-04" ||
@@ -207,24 +206,6 @@ func TestSubjectRelatedWaysAndLessons(t *testing.T) {
 	if w.Who != "Alice Chen" || len(w.Cards) != 2 || w.Cards[1].Surface != "slack" || w.Voice != "slack: 412 messages" ||
 		!strings.Contains(string(w.Cards[0].Raw), "messages") {
 		t.Fatalf("%+v", w)
-	}
-	l := must[*Lessons](t)(answered(t, lessonsJSON).Lessons(bg, "Draft a reply to Ada"))
-	if l.Cards[0].From[0] != "correction" || len(l.Lessons) != 0 {
-		t.Fatalf("%+v", l)
-	}
-}
-
-func TestRulesAndTheirAnswer(t *testing.T) {
-	r := must[*Rules](t)(answered(t, rulesJSON).Rules(bg))
-	if r.Rules[0].Text != "Ask before a paid run" || r.Proposed[0].Rule != "r2" || r.Proposed[0].Refs[0] != "mem_f5" {
-		t.Fatalf("%+v", r)
-	}
-	a := must[*RuleAnswer](t)(answered(t, `{"rule": "r2", "keep": true}`).AnswerRule(bg, "r2", true))
-	if a.Rule != "r2" || !a.Keep {
-		t.Fatalf("%+v", a)
-	}
-	if _, err := answered(t, `{}`).AnswerRule(bg, "", true); !errors.Is(err, ErrInvalidArgument) {
-		t.Fatalf("%v", err)
 	}
 }
 

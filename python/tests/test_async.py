@@ -85,9 +85,6 @@ def test_every_route_has_a_method_on_both():
         "subject",
         "related",
         "how_they_work",
-        "lessons",
-        "rules",
-        "answer_rule",
         "feedback",
         "refresh",
     }

@@ -118,13 +118,6 @@ const waysJSON = `{"who": "Alice Chen", "cards": [
   {"kind": "style", "text": "Short lowercase one-liners", "surface": "slack", "refs": []}],
   "procedures": [], "voice": "slack: 412 messages"}`
 
-const lessonsJSON = `{"task": "Draft a reply to Ada", "cards": [
-  {"kind": "lesson", "text": "Keep drafts for Ada under 100 words", "from": ["correction"], "refs": ["mem_f3"]}],
-  "lessons": []}`
-
-const rulesJSON = `{"rules": [{"rule": "r1", "text": "Ask before a paid run", "refs": ["mem_f4"]}],
-  "proposed": [{"rule": "r2", "text": "Send write-ups as HTML", "refs": ["mem_f5"]}]}`
-
 const feedbackJSON = `{"search_id": "srch_7Hq2mN4xKd9", "verdict": "wrong", "status": "queued"}`
 
 const refreshedJSON = `{"status": "queued"}`

@@ -21,7 +21,7 @@ from alexein._results import (
     StoredItem,
     Summary,
 )
-from alexein._subjects import Lessons, Related, Rule, RuleAnswer, Rules, Subject, Ways
+from alexein._subjects import Related, Subject, Ways
 from alexein._types import Author, Item, Json, Kinds, Verdict
 from alexein._writes import (
     AddResult,
@@ -168,24 +168,6 @@ class User:
         """How the person writes on each `surface`, for an agent about to write for them. `who`
         names someone else."""
         return self._send(_calls.how_they_work(who=who, surface=surface))
-
-    def lessons(self, task: str) -> Lessons:
-        """What an assistant should know before `task`: how the person corrected assistants and
-        the notes they left on answers, most like it first. Only what they said yes to."""
-        return self._send(_calls.lessons(task))
-
-    def rules(self) -> Rules:
-        """What the person taught their assistants, for a page where they look it over: the
-        `rules` they said yes to, and those `proposed`, waiting for their answer. Not for a
-        model to act on. Needs a key that writes."""
-        return self._send(_calls.rules())
-
-    def answer_rule(self, rule: str | Rule, keep: bool) -> RuleAnswer:
-        """The person's yes or no to one of `rules()`, by itself or its id: kept, every assistant
-        is given it; not kept, none is. Send only what the person chose. Needs a key that
-        writes."""
-        ident = rule.rule if isinstance(rule, Rule) else rule
-        return self._send(_calls.answer_rule(ident, keep))
 
     def history(self, subject: str, *, attribute: str | None = None) -> History:
         """Every value a subject was stated to have, and since when."""

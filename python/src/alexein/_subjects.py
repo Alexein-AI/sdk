@@ -1,6 +1,5 @@
-"""What the routes about people and things answer: one subject whole, what a memory links to, how
-the person writes, the lessons they taught assistants, and the rules they said yes or no to. Each
-keeps its JSON in `raw`."""
+"""What the routes about people and things answer: one subject whole, what a memory links to, and
+how the person writes. Each keeps its JSON in `raw`."""
 
 from __future__ import annotations
 
@@ -98,9 +97,8 @@ class Related:
 @dataclass(frozen=True)
 class Card:
     """A plain line for a model, and the refs of the facts it cites. `kind` says what it is:
-    `style` from `how_they_work()` (`surface` names where it is for), or `lesson` from
-    `lessons()` (`from_` says what it came from: `correction`, `feedback` or `said`). The counts a
-    card rests on are in its `raw`."""
+    `style` from `how_they_work()`, where `surface` names the place it is for. The counts a card
+    rests on are in its `raw`."""
 
     kind: str
     text: str
@@ -142,67 +140,3 @@ class Ways:
             voice=raw.get("voice"),
             raw=raw,
         )
-
-
-@dataclass(frozen=True)
-class Lessons:
-    """What an assistant should know before a task like `task`: `cards`, the lessons the person
-    taught and said yes to, most like it first. `lessons` is empty: the API does not fill it."""
-
-    task: str
-    cards: list[Card]
-    lessons: list[Card]
-    raw: Json = field(default_factory=dict[str, Any], repr=False, compare=False)
-
-    @classmethod
-    def parse(cls, raw: Json) -> Lessons:
-        return cls(
-            task=raw.get("task", ""),
-            cards=[Card.parse(c) for c in listed(raw, "cards")],
-            lessons=[Card.parse(c) for c in listed(raw, "lessons")],
-            raw=raw,
-        )
-
-
-@dataclass(frozen=True)
-class Rule:
-    """Something the person said that may be how they always want it: the id an answer names it by
-    (`rule`), its words, and the refs of the facts it came from."""
-
-    rule: str
-    text: str
-    refs: list[str] = field(default_factory=list[str])
-
-    @classmethod
-    def parse(cls, raw: Json) -> Rule:
-        return cls(raw.get("rule", ""), raw.get("text", ""), listed(raw, "refs"))
-
-
-@dataclass(frozen=True)
-class Rules:
-    """What the person taught their assistants: `rules`, which they said yes to and every assistant
-    is given; `proposed`, which wait for their answer and none is given."""
-
-    rules: list[Rule]
-    proposed: list[Rule]
-    raw: Json = field(default_factory=dict[str, Any], repr=False, compare=False)
-
-    @classmethod
-    def parse(cls, raw: Json) -> Rules:
-        return cls(
-            rules=[Rule.parse(r) for r in listed(raw, "rules")],
-            proposed=[Rule.parse(r) for r in listed(raw, "proposed")],
-            raw=raw,
-        )
-
-
-@dataclass(frozen=True)
-class RuleAnswer:
-    """The person's answer to a rule, kept: its id, and whether assistants are given it."""
-
-    rule: str
-    keep: bool
-
-    @classmethod
-    def parse(cls, raw: Json) -> RuleAnswer:
-        return cls(raw.get("rule", ""), raw.get("keep") is True)

@@ -53,13 +53,9 @@ from alexein._results import (
 )
 from alexein._subjects import (
     Card,
-    Lessons,
     Line,
     Link,
     Related,
-    Rule,
-    RuleAnswer,
-    Rules,
     Subject,
     Ways,
 )
@@ -110,7 +106,6 @@ __all__ = [
     "ItemStatus",
     "ItemsPage",
     "Known",
-    "Lessons",
     "Line",
     "Link",
     "Me",
@@ -126,9 +121,6 @@ __all__ = [
     "RateLimitError",
     "Refreshed",
     "Related",
-    "Rule",
-    "RuleAnswer",
-    "Rules",
     "SearchResult",
     "ServiceUnavailableError",
     "Source",

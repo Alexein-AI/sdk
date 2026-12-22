@@ -270,25 +270,6 @@ describe("people and things", () => {
     expect(found.cards[0]!.raw.voice).toEqual({ messages: 41 });
     expect([found.procedures, found.voice]).toEqual([[], "slack: 412 messages"]);
   });
-
-  it("lessons: the person's cards", async () => {
-    const found = await answering(F.LESSONS).lessons("Draft a reply to Ada");
-    expect(found.task).toBe("Draft a reply to Ada");
-    expect(found.cards[0]).toMatchObject({
-      kind: "lesson",
-      from: ["correction"],
-      refs: ["mem_f3"],
-    });
-    expect(found.lessons).toEqual([]);
-  });
-
-  it("rules: those followed and those waiting, and an answer to one", async () => {
-    const found = await answering(F.RULES).rules();
-    expect(found.rules).toEqual([{ rule: "r1", text: "Ask before a paid run", refs: ["mem_f4"] }]);
-    const user = answering({ rule: "r2", keep: true });
-    expect(await user.answerRule(found.proposed[0]!, true)).toEqual({ rule: "r2", keep: true });
-    await expect(user.answerRule("", true)).rejects.toThrow(RangeError);
-  });
 });
 
 describe("feedback and refresh", () => {
