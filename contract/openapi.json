@@ -966,7 +966,7 @@
   "/memory/open": {
    "post": {
     "summary": "Open Ref",
-    "description": "One memory by its ref, whole: an excerpt in full, or a fact with the excerpts it was\nlearned from, each with who said it by name (`speakers`) and what was added (`kind`); or a\nprocedure the person said yes to, by the ref a profile names it with, as its `steps`. With\n`around`, also `before` and `after`: what was said just before and after it in the same\nconversation, in order. Free.",
+    "description": "One memory by its ref, whole: an excerpt in full, or a fact with the excerpts it was\nlearned from, each with who said it by name (`speakers`) and what was added (`kind`). With\n`around`, also `before` and `after`: what was said just before and after it in the same\nconversation, in order. Free.",
     "operationId": "memory_open",
     "requestBody": {
      "content": {
@@ -2691,143 +2691,10 @@
     ]
    }
   },
-  "/memory/procedures": {
-   "post": {
-    "summary": "Procedures",
-    "description": "Use this when starting a job for the person, such as cutting a release, writing a report or\nsending an invoice, to find the steps they want for it. `procedures` are the five saved\nprocedures closest to `job`, nearest first: `when`, the job each is for, its `steps` in order,\nand its `ref`. The person said yes to each. Closest is not the same job: most jobs have no\nprocedure, and then none of these is it. A long one after the first has `steps` null, and its\n`ref` opens it whole. Without `job`, the names of the newest 100. `total` is how many there\nare. Free.",
-    "operationId": "memory_procedures",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/Procedures"
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "type": "object",
-         "title": "Response Procedures Memory Procedures Post"
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "X-Alexein-User is missing, or is not a usable app user id.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "No bearer, or one this service did not issue.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "The organisation has no access to memory.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "No memory for this app user yet, or nothing by this ref.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "The body is over a megabyte.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "The body is not what the route takes: `detail` says what was expected and links the route's page; `errors` names each field and what it takes.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "429": {
-      "description": "Too many requests at once or in a minute: retry after the Retry-After header's seconds. X-RateLimit-Scope says whose limit: `org`, the organisation's plan's, or `user`, the app user's.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "503": {
-      "description": "Briefly unavailable: retry after the Retry-After header's seconds.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    },
-    "parameters": [
-     {
-      "name": "X-Alexein-User",
-      "in": "header",
-      "required": true,
-      "description": "The app user whose memory this is: your own id for them. Letters, digits, '.', '_' and '-', beginning with a letter or digit, and at most 35 characters.",
-      "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 64
-      }
-     },
-     {
-      "name": "X-Request-Id",
-      "in": "header",
-      "required": false,
-      "description": "Your id for this request, returned on the response and kept in the log.",
-      "schema": {
-       "type": "string",
-       "maxLength": 128
-      }
-     }
-    ]
-   }
-  },
   "/memory/rules": {
    "post": {
     "summary": "Rules",
-    "description": "What the person taught their assistants, for a page where they look it over: `rules`, which\nevery assistant is given, as the person said yes to them, and `proposed`, which none is given\nuntil the person says yes (`rules/answer`). Each has its\n`rule`, the id an answer names, and the refs of the facts it came from. One an assistant\nsuggested (an item's `procedure`) also has `when` it applies, its `steps`, `by`, the app that\nsent it, and `said`, the person's words it was saved with; the four are null on the others, but\nfor the `when` and `steps` of one the person reworded. One proposed has `replaces`, the\n`rule` of each one followed now that a yes to it ends: for the same job, or its earlier words.\nThe newest 100 suggested wait at once. Not for an assistant to act on. Takes a key that\nwrites. Free.",
+    "description": "What the person taught their assistants, for a page where they look it over: `rules`, which\nevery assistant is given, as the person said yes to them, and `proposed`, which none is given\nuntil the person says yes (`rules/answer`). Each has its\n`rule`, the id an answer names, and the refs of the facts it came from. Not for an assistant to\nact on. Takes a key that writes. Free.",
     "operationId": "memory_rules",
     "responses": {
      "200": {
@@ -2951,7 +2818,7 @@
   "/memory/rules/answer": {
    "post": {
     "summary": "Answer Rule",
-    "description": "The person's yes or no to one of `rules`: kept, every assistant is given it from now on; not\nkept, none is, and it is not proposed again. Forgetting what it came from takes the answer with\nit. With `procedure`, a yes is to those words instead, and the answer's `rule` is their id.\nA yes ends an earlier one for the same job, `replaced`: the ids of those no longer followed.\nSend only what the person themself chose: on a person's own memory, a key cannot say yes to what\nit suggested, or to words it sends (403), and they answer in the Alexein app. Takes a key that\nwrites. Free.",
+    "description": "The person's yes or no to one of `rules`: kept, every assistant is given it from now on; not\nkept, none is, and it is not proposed again. Forgetting what it came from takes the answer with\nit. Send only what the person themself chose. Takes a key that writes. Free.",
     "operationId": "memory_rules_answer",
     "requestBody": {
      "content": {
@@ -4898,17 +4765,6 @@
       ],
       "title": "About"
      },
-     "procedure": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/Procedure"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "On what the person said themself (`author` with `self`): how they want a job done from now on, `when` it applies and its `steps` in order. It waits under `/memory/rules` for their yes, and no assistant is given it before. Send the item again with other steps to change it, or with `procedure: null` to take it back while it waits; one they said yes to stands until they stop it, or say yes to another for the same job."
-     },
      "expires": {
       "anyOf": [
        {
@@ -5694,17 +5550,6 @@
       "type": "boolean",
       "title": "Keep",
       "description": "true: assistants follow it; false: none is given it."
-     },
-     "procedure": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/Procedure"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "With `keep` true, the rule as the person reworded it: kept in these words instead of the ones it was asked in."
      }
     },
     "type": "object",
@@ -5713,54 +5558,6 @@
      "keep"
     ],
     "title": "Answer"
-   },
-   "Procedure": {
-    "properties": {
-     "when": {
-      "type": "string",
-      "maxLength": 120,
-      "minLength": 1,
-      "title": "When"
-     },
-     "steps": {
-      "items": {
-       "type": "string",
-       "maxLength": 240,
-       "minLength": 1
-      },
-      "type": "array",
-      "maxItems": 12,
-      "minItems": 1,
-      "title": "Steps"
-     }
-    },
-    "type": "object",
-    "required": [
-     "when",
-     "steps"
-    ],
-    "title": "Procedure",
-    "description": "How the person wants a job done, as an assistant understood it: shown to them to say yes\nor no to, and given to no assistant before a yes."
-   },
-   "Procedures": {
-    "properties": {
-     "job": {
-      "anyOf": [
-       {
-        "type": "string",
-        "maxLength": 2000,
-        "minLength": 1
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Job",
-      "description": "The kind of job, named by the doing, not its topic: \"cutting a release\"."
-     }
-    },
-    "type": "object",
-    "title": "Procedures"
    }
   },
   "securitySchemes": {

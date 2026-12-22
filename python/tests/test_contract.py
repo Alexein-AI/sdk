@@ -23,13 +23,7 @@ def every_request() -> list[httpx.Request]:
     client.me()
     client.users(limit=10, cursor="ann")
     dana.add(
-        {
-            "text": "t",
-            "id": "i",
-            "at": "2026-10-01",
-            "about": ["project:atlas"],
-            "procedure": {"when": "When releasing", "steps": ["Run the tests"]},
-        },
+        {"text": "t", "id": "i", "at": "2026-10-01", "about": ["project:atlas"]},
         wait=True,
         redact=True,
         kind="note",
@@ -67,9 +61,8 @@ def every_request() -> list[httpx.Request]:
     dana.related("mem_f1")
     dana.how_they_work(who="Ada", surface="slack")
     dana.lessons("Draft a reply")
-    dana.procedures("cutting a release")
     dana.rules()
-    dana.answer_rule("r1", True, procedure={"when": "When releasing", "steps": ["Run the tests"]})
+    dana.answer_rule("r1", True)
     dana.history("s", attribute="a")
     dana.summary()
     dana.profile(max_tokens=800)

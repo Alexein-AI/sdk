@@ -215,39 +215,16 @@ class Memories:
 
 
 @dataclass(frozen=True)
-class OpenedProcedure:
-    """How the person wants a job done, which they said yes to: `when` it applies and its
-    `steps`, in order. A long one is named in `profile()` by its `ref`."""
-
-    ref: str
-    text: str
-    when: str
-    steps: list[str]
-    type: Literal["procedure"] = "procedure"
-
-    @classmethod
-    def parse(cls, raw: Json) -> OpenedProcedure:
-        return cls(
-            ref=raw.get("ref", ""),
-            text=raw.get("text", ""),
-            when=raw.get("when", ""),
-            steps=listed(raw, "steps"),
-        )
-
-
-@dataclass(frozen=True)
 class Opened:
-    """One memory whole: an excerpt in full, a fact with the excerpts it was learned from, or a
-    procedure the person said yes to."""
+    """One memory whole: an excerpt in full, or a fact with the excerpts it was learned from."""
 
-    memory: Fact | Excerpt | OpenedProcedure
+    memory: Fact | Excerpt
     sources: list[Excerpt]
     raw: Json = field(default_factory=dict[str, Any], repr=False, compare=False)
 
     @classmethod
     def parse(cls, raw: Json) -> Opened:
         given: Json = raw.get("memory") or {}
-        kinds = {"fact": Fact, "procedure": OpenedProcedure}
-        memory = kinds.get(given.get("type", ""), Excerpt).parse(given)
+        memory = Fact.parse(given) if given.get("type") == "fact" else Excerpt.parse(given)
         sources = [Excerpt.parse(s) for s in listed(raw, "sources")]
         return cls(memory=memory, sources=sources, raw=raw)

@@ -282,54 +282,11 @@ describe("people and things", () => {
     expect(found.lessons).toEqual([]);
   });
 
-  it("procedures: the closest with their steps, a long one by name", async () => {
-    const found = await answering(F.PROCEDURES).procedures("cutting a release");
-    expect(found.procedures).toEqual(F.PROCEDURES.procedures);
-    expect(found.total).toBe(7);
-  });
-
-  it("a suggested procedure waits, and opens by its ref once followed", async () => {
-    const procedure = { when: "When releasing", steps: ["Run the tests", "Put it on staging"] };
-    const link = "https://app.example/rules/r3";
-    const added = await answering({
-      items: [
-        { id: "r", status: "stored", procedure: "waiting", rule: "r3", review: link },
-        { id: "s", status: "stored" },
-      ],
-    }).add({
-      text: "Test, then staging.",
-      author: { self: true },
-      procedure,
-    });
-    expect(added.items).toMatchObject([
-      { procedure: "waiting", rule: "r3", review: link },
-      { procedure: null, rule: null, review: null },
-    ]);
-    const card = {
-      rule: "r3",
-      text: "When releasing: ...",
-      refs: [],
-      ...procedure,
-      by: "Claude",
-      said: "Test, then staging.",
-      replaces: ["r1"],
-    };
-    expect((await answering({ rules: [], proposed: [card] }).rules()).proposed).toEqual([card]);
-    const memory = { type: "procedure", ref: "mem_r3", text: card.text, ...procedure };
-    expect((await answering({ memory }).open("mem_r3")).memory).toMatchObject(memory);
-  });
-
   it("rules: those followed and those waiting, and an answer to one", async () => {
     const found = await answering(F.RULES).rules();
-    expect(found.rules).toMatchObject([
-      { rule: "r1", text: "Ask before a paid run", refs: ["mem_f4"], steps: null },
-    ]);
-    const user = answering({ rule: "r2", keep: true, replaced: ["r1"] });
-    expect(await user.answerRule(found.proposed[0]!, true)).toEqual({
-      rule: "r2",
-      keep: true,
-      replaced: ["r1"],
-    });
+    expect(found.rules).toEqual([{ rule: "r1", text: "Ask before a paid run", refs: ["mem_f4"] }]);
+    const user = answering({ rule: "r2", keep: true });
+    expect(await user.answerRule(found.proposed[0]!, true)).toEqual({ rule: "r2", keep: true });
     await expect(user.answerRule("", true)).rejects.toThrow(RangeError);
   });
 });

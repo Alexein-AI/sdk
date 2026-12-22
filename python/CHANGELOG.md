@@ -2,20 +2,10 @@
 
 ## Unreleased
 
-- Suggest how the person wants a job done as you save their words: `{"text": ..., "role": "user", "author": {"self": True}, "procedure": {"when": ..., "steps": [...]}}`.
-  It waits in the person's rules, with who suggested it and what they said, until they say yes. The add answers
-  `rule` and `review` on the item: the id it waits under and, only in a person's own memory, a link that opens it in the
-  Alexein app for them to answer. A `Rule` has `when`,
-  `steps`, `by` and `said`, and opening a procedure's ref answers an `OpenedProcedure`.
 - `user.rules()`: what the person taught their assistants, those they said yes to and those waiting for their answer.
   `user.answer_rule(rule, keep)` keeps their yes or no. An assistant is given a rule only after a yes.
-  `answer_rule(rule, True, procedure={"when": ..., "steps": [...]})` keeps it in the words the person put right, under the id the answer gives.
-  A yes ends an earlier one for the same job: a waiting rule names it in `replaces`, so the person can see it first, and the
-  answer in `replaced`. On a person's own memory, a key cannot say yes to words it sent itself: they answer in the Alexein app.
 - `how_they_work()` is how the person writes: the API no longer counts routines, so `procedures` is always empty and no card
   is a `routine`. The lessons for a task are those the person said yes to.
-- `user.procedures(job)`: the steps the person wants for a kind of job, by its name: the five closest of the procedures they said yes
-  to, nearest first. `profile`, `summary` and `search` no longer return procedures.
 
 ## 0.3.10 - 2026-12-15
 

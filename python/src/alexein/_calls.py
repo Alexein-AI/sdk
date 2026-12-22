@@ -23,8 +23,8 @@ from alexein._results import (
     Summary,
     UsersPage,
 )
-from alexein._subjects import Lessons, Procedures, Related, RuleAnswer, Rules, Subject, Ways
-from alexein._types import Item, Json, Procedure
+from alexein._subjects import Lessons, Related, RuleAnswer, Rules, Subject, Ways
+from alexein._types import Item, Json
 from alexein._writes import (
     AddResult,
     Correction,
@@ -165,19 +165,14 @@ def lessons(task: str) -> Call[Lessons]:
     return _post("lessons", Lessons.parse, {"task": task})
 
 
-def procedures(job: str | None) -> Call[Procedures]:
-    return _post("procedures", Procedures.parse, _set(job=job))
-
-
 def rules() -> Call[Rules]:
     return _post("rules", Rules.parse)
 
 
-def answer_rule(rule: str, keep: bool, *, procedure: Procedure | None) -> Call[RuleAnswer]:
+def answer_rule(rule: str, keep: bool) -> Call[RuleAnswer]:
     if not rule:
         raise ValueError("answer_rule needs a rule from rules()")
-    body = _set(rule=rule, keep=keep, procedure=procedure)
-    return _post("rules/answer", RuleAnswer.parse, body)
+    return _post("rules/answer", RuleAnswer.parse, {"rule": rule, "keep": keep})
 
 
 def history(subject: str, *, attribute: str | None) -> Call[History]:

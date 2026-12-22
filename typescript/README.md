@@ -82,8 +82,7 @@ await dana.add("Vegetarian, allergic to peanuts.", { id: "diet", kind: "note" })
 ```
 
 The item fields are `text` (required), `kind`, `id`, `session`, `role`, `author`, `title`, `about`,
-`at`, `expires`, `procedure` (how they want a job done, `{ when, steps }`, which waits in `rules()` for their yes)
-and `metadata`. The same `id` again is an edit; as an option, `id` names the one item
+`at`, `expires` and `metadata`. The same `id` again is an edit; as an option, `id` names the one item
 added, and with several items it is a `RangeError`. `wait: true` answers once the items
 are searchable, so search straight after an add with `wait: true`. On what the app user says
 themselves, pass `author: { name, self: true }`: memory then knows the words are theirs and what they
@@ -127,9 +126,8 @@ better. It takes the result or its `result.searchId`, and needs a key that write
 | `user.related(ref)`                                      | `related`             |
 | `user.howTheyWork({ who, surface })`                     | `how_they_work`       |
 | `user.lessons(task)`                                     | `lessons`             |
-| `user.procedures(job)`                                   | `procedures`          |
 | `user.rules()`                                           | `rules`               |
-| `user.answerRule(rule, keep, { procedure })`             | `rules/answer`        |
+| `user.answerRule(rule, keep)`                            | `rules/answer`        |
 | `user.history(subject, { attribute })`                   | `history`             |
 | `user.summary()`                                         | `summary`             |
 | `user.profile({ maxTokens })`                            | `profile`             |

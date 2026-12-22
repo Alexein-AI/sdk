@@ -286,24 +286,10 @@ LESSONS = {
     ],
     "lessons": [],
 }
-PROCEDURES = {
-    "procedures": [
-        {"when": "When releasing", "steps": ["Run the tests", "Ask me"], "ref": "mem_p1"},
-        {"when": "Writing the report", "steps": None, "ref": "mem_p2"},
-    ],
-    "total": 7,
-}
 RULES = {
     "rules": [{"rule": "r1", "text": "Ask before a paid run", "refs": ["mem_f4"]}],
-    "proposed": [
-        {"rule": "r2", "text": "Send write-ups as HTML", "refs": ["mem_f5"], "replaces": ["r1"]}
-    ],
+    "proposed": [{"rule": "r2", "text": "Send write-ups as HTML", "refs": ["mem_f5"]}],
 }
-STEPS = ["Run the tests", "Put it on staging"]
-SUGGESTED = {
-    "rule": "r3", "text": "When releasing: 1. Run the tests; 2. Put it on staging", "refs": [],
-    "when": "When releasing", "steps": STEPS, "by": "Claude", "said": "Test, then staging.",
-}  # fmt: skip
 FEEDBACK = {"search_id": "srch_7Hq2mN4xKd9", "verdict": "wrong", "status": "queued"}
 REFRESHED = {"status": "queued"}
 
@@ -334,9 +320,8 @@ BY_ROUTE: dict[str, Any] = {
     "related": RELATED,
     "how_they_work": WAYS,
     "lessons": LESSONS,
-    "procedures": PROCEDURES,
     "rules": RULES,
-    "rules/answer": {"rule": "r2", "keep": True, "replaced": ["r1"]},
+    "rules/answer": {"rule": "r2", "keep": True},
     "feedback": FEEDBACK,
     "refresh": REFRESHED,
 }

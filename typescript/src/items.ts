@@ -18,12 +18,6 @@ export interface Author {
   self?: boolean | null;
 }
 
-/** How the person wants a repeated job done: `when` it applies and its `steps`, in order. */
-export interface Procedure {
-  when: string;
-  steps: string[];
-}
-
 /**
  * One thing to remember. Only `text` is required. The same `id` again is an edit of it; set
  * `expires` (an ISO date) for what stops being true, or `null` to lift an expiry.
@@ -40,11 +34,6 @@ export interface Item {
   about?: string[] | null;
   /** When it happened: an ISO date or timestamp. */
   at?: string | null;
-  /**
-   * On the app user's own words (an `author` with `self`): how they want a job done from now on.
-   * It waits in `rules()` for their yes; `null` takes it back while it waits.
-   */
-  procedure?: Procedure | null;
   expires?: string | null;
   metadata?: Json | null;
 }

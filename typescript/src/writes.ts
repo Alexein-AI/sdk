@@ -8,15 +8,6 @@ export interface AddedItem {
   readonly status: string;
   /** With `redact`: how many of each kind were replaced (`{PHONE: 1}`); null when none. */
   readonly redacted: Record<string, number> | null;
-  /** `waiting` on an item sent with a `procedure`, until the person answers it; else null. */
-  readonly procedure: string | null;
-  /** The id `rules()` lists that `procedure` under, for `answerRule`; else null. */
-  readonly rule: string | null;
-  /**
-   * Only in a person's own memory: a link that opens that rule in the Alexein app for them to
-   * answer; else null.
-   */
-  readonly review: string | null;
   readonly raw: Json;
 }
 
@@ -43,9 +34,6 @@ export function parseAddResult(value: unknown): AddResult {
     id: text(i.id),
     status: text(i.status),
     redacted: i.redacted ? (object(i.redacted) as Record<string, number>) : null,
-    procedure: maybe(i.procedure),
-    rule: maybe(i.rule),
-    review: maybe(i.review),
     raw: i,
   }));
   return addResult(items, count(raw.waiting), false, raw);

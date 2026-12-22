@@ -163,9 +163,8 @@ _, err = dana.Feedback(ctx, result.SearchID, alexein.VerdictWrong, &alexein.Feed
 | `user.Related(ctx, ref)` | `related` |
 | `user.HowTheyWork(ctx, &HowTheyWorkOptions{Who, Surface})` | `how_they_work` |
 | `user.Lessons(ctx, task)` | `lessons` |
-| `user.Procedures(ctx, job)` | `procedures` |
 | `user.Rules(ctx)` | `rules` |
-| `user.AnswerRule(ctx, rule, keep, &AnswerRuleOptions{Procedure})` | `rules/answer` |
+| `user.AnswerRule(ctx, rule, keep)` | `rules/answer` |
 | `user.History(ctx, subject, &HistoryOptions{Attribute})` | `history` |
 | `user.Summary(ctx)` | `summary` |
 | `user.Profile(ctx, &ProfileOptions{MaxTokens})` | `profile` |

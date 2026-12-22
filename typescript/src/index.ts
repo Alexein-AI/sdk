@@ -23,7 +23,6 @@ export { DEFAULT_BASE_URL, DEFAULT_RETRIES, DEFAULT_TIMEOUT_MS } from "./setting
 export type { MemoryOptions } from "./settings.js";
 export { VERSION } from "./version.js";
 export type {
-  AnswerRuleOptions,
   Filters,
   ForgetOptions,
   GrepOptions,
@@ -37,7 +36,7 @@ export type {
   SearchOptions,
   Verdict,
 } from "./calls.js";
-export type { AddOptions, Adding, Author, Item, ItemDefaults, Procedure } from "./items.js";
+export type { AddOptions, Adding, Author, Item, ItemDefaults } from "./items.js";
 export {
   APIConnectionError,
   APITimeoutError,
@@ -59,8 +58,6 @@ export type {
   Lessons,
   Line,
   Link,
-  NamedProcedure,
-  Procedures,
   Related,
   Rule,
   RuleAnswer,
@@ -75,7 +72,6 @@ export type {
   OpenItem,
   OpenItems,
   Opened,
-  OpenedProcedure,
   Profile,
   Source,
   Sources,

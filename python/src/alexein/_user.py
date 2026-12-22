@@ -21,8 +21,8 @@ from alexein._results import (
     StoredItem,
     Summary,
 )
-from alexein._subjects import Lessons, Procedures, Related, Rule, RuleAnswer, Rules, Subject, Ways
-from alexein._types import Author, Item, Json, Kinds, Procedure, Verdict
+from alexein._subjects import Lessons, Related, Rule, RuleAnswer, Rules, Subject, Ways
+from alexein._types import Author, Item, Json, Kinds, Verdict
 from alexein._writes import (
     AddResult,
     Correction,
@@ -174,29 +174,18 @@ class User:
         the notes they left on answers, most like it first. Only what they said yes to."""
         return self._send(_calls.lessons(task))
 
-    def procedures(self, job: str | None = None) -> Procedures:
-        """The steps the person wants for a kind of job, by its name, such as "cutting a release":
-        the five closest of the procedures they said yes to, nearest first. Most jobs have none,
-        so let your model pick the one that is for this job, or none. Without `job`, the names of
-        the newest 100."""
-        return self._send(_calls.procedures(job))
-
     def rules(self) -> Rules:
         """What the person taught their assistants, for a page where they look it over: the
         `rules` they said yes to, and those `proposed`, waiting for their answer. Not for a
         model to act on. Needs a key that writes."""
         return self._send(_calls.rules())
 
-    def answer_rule(
-        self, rule: str | Rule, keep: bool, *, procedure: Procedure | None = None
-    ) -> RuleAnswer:
+    def answer_rule(self, rule: str | Rule, keep: bool) -> RuleAnswer:
         """The person's yes or no to one of `rules()`, by itself or its id: kept, every assistant
-        is given it; not kept, none is. `procedure`, only with a yes, is the rule as the person
-        reworded it, kept in those words under the id this answers. A yes ends an earlier one for
-        the same job: the answer's `replaced`. Send only what the person chose: on a person's own
-        memory a key cannot say yes to words it sent itself. Needs a key that writes."""
+        is given it; not kept, none is. Send only what the person chose. Needs a key that
+        writes."""
         ident = rule.rule if isinstance(rule, Rule) else rule
-        return self._send(_calls.answer_rule(ident, keep, procedure=procedure))
+        return self._send(_calls.answer_rule(ident, keep))
 
     def history(self, subject: str, *, attribute: str | None = None) -> History:
         """Every value a subject was stated to have, and since when."""

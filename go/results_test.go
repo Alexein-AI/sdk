@@ -214,50 +214,13 @@ func TestSubjectRelatedWaysAndLessons(t *testing.T) {
 	}
 }
 
-func TestProceduresAreTheClosestToAJob(t *testing.T) {
-	p := must[*Procedures](t)(answered(t, proceduresJSON).Procedures(bg, "cutting a release"))
-	if p.Total != 7 || p.Procedures[0].Steps[1] != "Ask me" || p.Procedures[1].Steps != nil || p.Procedures[1].Ref != "mem_p2" {
-		t.Fatalf("%+v", p)
-	}
-}
-
-func TestASuggestedProcedureWaitsAndOpens(t *testing.T) {
-	steps := &Procedure{When: "When releasing", Steps: []string{"Run the tests", "Put it on staging"}}
-	item, err := shape(Item{Text: "t", Procedure: steps}, AddOptions{})
-	if err != nil || item["procedure"] != steps {
-		t.Fatalf("%v %v", item, err)
-	}
-	item, _ = shape(Item{Text: "t", DropProcedure: true}, AddOptions{})
-	if held, sent := item["procedure"]; !sent || held != nil {
-		t.Fatalf("taking it back is a null, sent: %v", item)
-	}
-	added := parseAddResult([]byte(`{"items": [{"id": "r", "status": "stored", "procedure": "waiting",
-		"rule": "r3", "review": "https://app.example/rules/r3"}, {"id": "s", "status": "stored"}]}`))
-	if a := added.Items[0]; a.Procedure != "waiting" || a.Rule != "r3" || a.Review != "https://app.example/rules/r3" {
-		t.Fatalf("%+v", added)
-	}
-	if a := added.Items[1]; a.Procedure != "" || a.Rule != "" || a.Review != "" {
-		t.Fatalf("%+v", added)
-	}
-	r := must[*Rules](t)(answered(t, `{"rules": [], "proposed": [{"rule": "r3", "text": "x", "refs": [],
-		"when": "When releasing", "steps": ["Run the tests"], "by": "Claude", "said": "s", "replaces": ["r1"]}]}`).Rules(bg))
-	if p := r.Proposed[0]; len(p.Replaces) != 1 || p.Replaces[0] != "r1" || p.When != "When releasing" || len(p.Steps) != 1 || p.By != "Claude" || p.Said != "s" {
-		t.Fatalf("%+v", p)
-	}
-	o := must[*Opened](t)(answered(t, `{"memory": {"type": "procedure", "ref": "mem_r3", "text": "x",
-		"when": "When releasing", "steps": ["Run the tests"]}}`).Open(bg, "mem_r3"))
-	if p, ok := o.Memory.(OpenedProcedure); !ok || p.Steps[0] != "Run the tests" {
-		t.Fatalf("%+v", o)
-	}
-}
-
 func TestRulesAndTheirAnswer(t *testing.T) {
 	r := must[*Rules](t)(answered(t, rulesJSON).Rules(bg))
 	if r.Rules[0].Text != "Ask before a paid run" || r.Proposed[0].Rule != "r2" || r.Proposed[0].Refs[0] != "mem_f5" {
 		t.Fatalf("%+v", r)
 	}
-	a := must[*RuleAnswer](t)(answered(t, `{"rule": "r2", "keep": true, "replaced": ["r1"]}`).AnswerRule(bg, "r2", true))
-	if a.Rule != "r2" || !a.Keep || len(a.Replaced) != 1 {
+	a := must[*RuleAnswer](t)(answered(t, `{"rule": "r2", "keep": true}`).AnswerRule(bg, "r2", true))
+	if a.Rule != "r2" || !a.Keep {
 		t.Fatalf("%+v", a)
 	}
 	if _, err := answered(t, `{}`).AnswerRule(bg, "", true); !errors.Is(err, ErrInvalidArgument) {

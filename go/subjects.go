@@ -141,57 +141,17 @@ func parseLessons(raw json.RawMessage) *Lessons {
 	}
 }
 
-// NamedProcedure is how the person wants one kind of job done: When, the job it is for, its Steps
-// in order, and its Ref. Steps is nil where only its name was given: Open(Ref) reads it whole.
-type NamedProcedure struct {
-	When  string
-	Steps []string
-	Ref   string
-}
-
-func parseNamedProcedure(raw json.RawMessage) NamedProcedure {
-	f, _ := fieldsOf(raw)
-	return NamedProcedure{When: f.text("when"), Steps: f.maybeStrings("steps"), Ref: f.text("ref")}
-}
-
-// Procedures is the procedures the person said yes to: those closest to a job, nearest first, or
-// the names of the newest. Total is how many they have. Closest is not the same job: often none
-// of them is it.
-type Procedures struct {
-	Procedures []NamedProcedure
-	Total      int
-	Raw        json.RawMessage
-}
-
-func parseProcedures(raw json.RawMessage) *Procedures {
-	f, _ := fieldsOf(raw)
-	return &Procedures{
-		Procedures: each(f, "procedures", parseNamedProcedure), Total: f.count("total"), Raw: rawOf(raw),
-	}
-}
-
 // Rule is something the person said that may be how they always want it: Rule, the id an answer
-// names it by, its words, and the refs of the facts it came from. One suggested with an item's
-// Procedure has no Refs: it has When and Steps, By, the app or key that sent it, and Said, the
-// item's own words. The four are empty on any other, but for When and Steps once the person
-// reworded it. On one that waits, Replaces holds the ids of the rules followed now that a yes to
-// it ends: show the person those before they answer.
+// names it by, its words, and the refs of the facts it came from.
 type Rule struct {
-	Rule     string
-	Text     string
-	Refs     []string
-	When     string
-	Steps    []string
-	By       string
-	Said     string
-	Replaces []string
+	Rule string
+	Text string
+	Refs []string
 }
 
 func parseRule(raw json.RawMessage) Rule {
 	f, _ := fieldsOf(raw)
-	return Rule{Rule: f.text("rule"), Text: f.text("text"), Refs: f.strings("refs"),
-		When: f.text("when"), Steps: f.maybeStrings("steps"), By: f.text("by"), Said: f.text("said"),
-		Replaces: f.strings("replaces")}
+	return Rule{Rule: f.text("rule"), Text: f.text("text"), Refs: f.strings("refs")}
 }
 
 // Rules is what the person taught their assistants: Rules, which they said yes to and every
@@ -209,17 +169,14 @@ func parseRules(raw json.RawMessage) *Rules {
 	}
 }
 
-// RuleAnswer is the person's answer to a rule, kept: its id, a new one when they reworded it,
-// whether assistants are given it, and the ids of the rules a yes Replaced, for the same job or in
-// its earlier words.
+// RuleAnswer is the person's answer to a rule, kept: its id, and whether assistants are given it.
 type RuleAnswer struct {
-	Rule     string
-	Keep     bool
-	Replaced []string
-	Raw      json.RawMessage
+	Rule string
+	Keep bool
+	Raw  json.RawMessage
 }
 
 func parseRuleAnswer(raw json.RawMessage) *RuleAnswer {
 	f, _ := fieldsOf(raw)
-	return &RuleAnswer{Rule: f.text("rule"), Keep: f.boolean("keep"), Replaced: f.strings("replaced"), Raw: rawOf(raw)}
+	return &RuleAnswer{Rule: f.text("rule"), Keep: f.boolean("keep"), Raw: rawOf(raw)}
 }

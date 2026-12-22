@@ -3,7 +3,6 @@
  * sent by the client; the same requests the Python client sends. Fields left unset are not sent.
  */
 
-import type { Procedure } from "./items.js";
 import { type Json, compact } from "./json.js";
 import { type Memories, parseMemoriesResult } from "./reads.js";
 import * as reads from "./reads.js";
@@ -79,11 +78,6 @@ export interface HowTheyWorkOptions {
   who?: string;
   /** Where the writing is for, such as a channel or a repository; absent, where they write most. */
   surface?: string;
-}
-
-export interface AnswerRuleOptions {
-  /** Only with a yes: the rule as the person reworded it, kept in these words instead. */
-  procedure?: Procedure;
 }
 
 /** How a search went: wrong, the answer missing from it, or fine. */
@@ -168,18 +162,11 @@ export const howTheyWork = (o: HowTheyWorkOptions): Call<subjects.Ways> =>
 export const lessons = (task: string): Call<subjects.Lessons> =>
   post("lessons", subjects.parseLessons, { task });
 
-export const procedures = (job: string | undefined): Call<subjects.Procedures> =>
-  post("procedures", subjects.parseProcedures, { job });
-
 export const rules = (): Call<subjects.Rules> => post("rules", subjects.parseRules);
 
-export function answerRule(
-  rule: string,
-  keep: boolean,
-  o: AnswerRuleOptions,
-): Call<subjects.RuleAnswer> {
+export function answerRule(rule: string, keep: boolean): Call<subjects.RuleAnswer> {
   if (!rule) throw new RangeError("answerRule needs a rule from rules()");
-  return post("rules/answer", subjects.parseRuleAnswer, { rule, keep, procedure: o.procedure });
+  return post("rules/answer", subjects.parseRuleAnswer, { rule, keep });
 }
 
 export const history = (subject: string, attribute: string | undefined): Call<reads.History> =>

@@ -136,7 +136,7 @@ func everyRequest(t *testing.T) []sent {
 		func() error { _, err := client.Me(bg); return err },
 		func() error { _, err := client.Users(bg, &PageOptions{Limit: 10, Cursor: "c"}); return err },
 		func() error {
-			_, err := user.AddItems(bg, []Item{{Text: "t", ID: "i", At: "2026-10-01", About: []string{"project:atlas"}, LiftExpiry: true, Procedure: &Procedure{When: "When releasing", Steps: []string{"Run the tests"}}}},
+			_, err := user.AddItems(bg, []Item{{Text: "t", ID: "i", At: "2026-10-01", About: []string{"project:atlas"}, LiftExpiry: true}},
 				&AddOptions{Wait: true, Redact: true, Kind: "note", Session: "s", Role: "user", Title: "T",
 					Author:   &Author{ID: "u1", Name: "Dana", Email: "d@x", Handle: "@d", Self: true},
 					Metadata: map[string]any{"k": 1}})
@@ -160,12 +160,8 @@ func everyRequest(t *testing.T) []sent {
 			return err
 		},
 		func() error { _, err := user.Lessons(bg, "Draft a reply"); return err },
-		func() error { _, err := user.Procedures(bg, "a release"); return err },
 		func() error { _, err := user.Rules(bg); return err },
-		func() error {
-			_, err := user.AnswerRule(bg, "r1", true, &AnswerRuleOptions{Procedure: &Procedure{When: "When releasing", Steps: []string{"Run the tests"}}})
-			return err
-		},
+		func() error { _, err := user.AnswerRule(bg, "r1", true); return err },
 		func() error { _, err := user.History(bg, "s", &HistoryOptions{Attribute: "a"}); return err },
 		func() error { _, err := user.Summary(bg); return err },
 		func() error { _, err := user.Profile(bg, &ProfileOptions{MaxTokens: 800}); return err },

@@ -12,17 +12,11 @@ from alexein._types import Json, listed
 @dataclass(frozen=True)
 class AddedItem:
     """One item an add took: "stored" (searchable) or "queued" (searchable in a moment).
-    `redacted` counts the placeholders `redact` put in its words, by kind; None when none.
-    `procedure` is "waiting" on an item sent with one, until the person answers it; `rule` is then
-    the id `rules()` lists it under, and `review`, only in a person's own memory, a link that opens
-    it in the Alexein app for them to answer. All None otherwise."""
+    `redacted` counts the placeholders `redact` put in its words, by kind; None when none."""
 
     id: str
     status: str
     redacted: dict[str, int] | None = None
-    procedure: str | None = None
-    rule: str | None = None
-    review: str | None = None
 
 
 @dataclass(frozen=True)
@@ -38,14 +32,7 @@ class AddResult:
     @classmethod
     def parse(cls, raw: Json) -> AddResult:
         items = [
-            AddedItem(
-                id=i.get("id", ""),
-                status=i.get("status", ""),
-                redacted=i.get("redacted"),
-                procedure=i.get("procedure"),
-                rule=i.get("rule"),
-                review=i.get("review"),
-            )
+            AddedItem(i.get("id", ""), i.get("status", ""), i.get("redacted"))
             for i in listed(raw, "items")
         ]
         return cls(items=items, waiting=int(raw.get("waiting") or 0), raw=raw)

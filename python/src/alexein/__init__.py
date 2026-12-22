@@ -32,16 +32,7 @@ from alexein._errors import (
     RateLimitError,
     ServiceUnavailableError,
 )
-from alexein._memories import (
-    AnyMemory,
-    Excerpt,
-    Fact,
-    Known,
-    Memories,
-    Opened,
-    OpenedProcedure,
-    SearchResult,
-)
+from alexein._memories import AnyMemory, Excerpt, Fact, Known, Memories, Opened, SearchResult
 from alexein._results import (
     AppUser,
     ExportPage,
@@ -65,8 +56,6 @@ from alexein._subjects import (
     Lessons,
     Line,
     Link,
-    NamedProcedure,
-    Procedures,
     Related,
     Rule,
     RuleAnswer,
@@ -74,7 +63,7 @@ from alexein._subjects import (
     Subject,
     Ways,
 )
-from alexein._types import Author, Item, Procedure, Verdict
+from alexein._types import Author, Item, Verdict
 from alexein._user import User
 from alexein._version import __version__
 from alexein._writes import (
@@ -127,15 +116,11 @@ __all__ = [
     "Me",
     "Memories",
     "Memory",
-    "NamedProcedure",
     "NotFoundError",
     "OpenItem",
     "OpenItems",
     "Opened",
-    "OpenedProcedure",
     "PermissionDeniedError",
-    "Procedure",
-    "Procedures",
     "Profile",
     "QuotaExceededError",
     "RateLimitError",

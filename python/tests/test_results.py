@@ -20,9 +20,7 @@ from alexein import (
     Line,
     Link,
     Memories,
-    OpenedProcedure,
     OpenItem,
-    Procedure,
     SearchResult,
     Source,
     StoredItem,
@@ -280,17 +278,6 @@ def test_how_they_work(dana):
     assert found.voice == "slack: 412 messages"
 
 
-def test_procedures(dana):
-    found = dana.procedures("cutting a release")
-    near, long = found.procedures
-    assert (near.when, near.steps, near.ref) == (
-        "When releasing",
-        ["Run the tests", "Ask me"],
-        "mem_p1",
-    )
-    assert long.steps is None and found.total == 7
-
-
 def test_lessons(dana):
     found = dana.lessons("Draft a reply to Ada")
     assert found.task == "Draft a reply to Ada"
@@ -305,50 +292,14 @@ def test_lessons(dana):
     assert isinstance(card, Card)
 
 
-LINK = "https://app.example/rules/r3"
-
-
-def test_a_suggested_procedure_waits_and_opens_once_followed():
-    answers = {
-        "add": {
-            "items": [
-                {"id": "r", "status": "stored"}
-                | {"procedure": "waiting", "rule": "r3", "review": LINK},
-                {"id": "s", "status": "stored"},
-            ],
-            "waiting": 0,
-        },
-        "rules": {"rules": [], "proposed": [api.SUGGESTED]},
-        "open": {
-            "memory": {
-                "type": "procedure", "ref": "mem_r3", "text": api.SUGGESTED["text"],
-                "when": "When releasing", "steps": api.STEPS,
-            }
-        },
-    }  # fmt: skip
-    client, _ = memory(lambda r: ok(answers[r.url.path.rsplit("/", 1)[1]]))
-    dana = client.user("dana")
-    steps: Procedure = {"when": "When releasing", "steps": api.STEPS}
-    added = dana.add({"text": "Test, then staging.", "author": {"self": True}, "procedure": steps})
-    waits, plain = added.items
-    assert (waits.procedure, waits.rule, waits.review) == ("waiting", "r3", LINK)
-    assert (plain.procedure, plain.rule, plain.review) == (None, None, None)
-    (rule,) = dana.rules().proposed
-    assert (rule.when, rule.steps, rule.by) == ("When releasing", api.STEPS, "Claude")
-    assert (rule.said, rule.refs) == ("Test, then staging.", [])
-    opened = dana.open("mem_r3").memory
-    assert isinstance(opened, OpenedProcedure) and opened.steps == api.STEPS
-
-
 def test_rules_and_their_answer(dana):
     found = dana.rules()
     assert [(r.rule, r.text, r.refs) for r in found.rules] == [
         ("r1", "Ask before a paid run", ["mem_f4"])
     ]
     (waiting,) = found.proposed
-    assert waiting.replaces == ["r1"]
     said = dana.answer_rule(waiting, True)
-    assert (said.rule, said.keep, said.replaced) == ("r2", True, ["r1"])
+    assert (said.rule, said.keep) == ("r2", True)
     with pytest.raises(ValueError):
         dana.answer_rule("", True)
 

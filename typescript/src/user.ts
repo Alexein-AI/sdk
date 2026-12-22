@@ -14,16 +14,7 @@ import {
 import type { Fact } from "./memories.js";
 import type { History, Memories, OpenItems, Opened, Profile, Sources, Summary } from "./reads.js";
 import { SearchResult } from "./search.js";
-import type {
-  Lessons,
-  Procedures,
-  Related,
-  Rule,
-  RuleAnswer,
-  Rules,
-  Subject,
-  Ways,
-} from "./subjects.js";
+import type { Lessons, Related, Rule, RuleAnswer, Rules, Subject, Ways } from "./subjects.js";
 import type { Call, Transport } from "./transport.js";
 import {
   type AddResult,
@@ -128,15 +119,6 @@ export class User {
   }
 
   /**
-   * The steps the person wants for a kind of job, by its name, such as "cutting a release": the five
-   * closest of the procedures they said yes to, nearest first. Most jobs have none, so let your model
-   * pick the one that is for this job, or none. Without `job`, the names of the newest 100.
-   */
-  procedures(job?: string): Promise<Procedures> {
-    return this.send(calls.procedures(job));
-  }
-
-  /**
    * What the person taught their assistants, for a page where they look it over: the `rules` they
    * said yes to, and those `proposed`, waiting for their answer. Not for a model to act on. Takes a
    * key that writes.
@@ -147,17 +129,10 @@ export class User {
 
   /**
    * The person's yes or no to one of `rules()`, by itself or its id: kept, every assistant is given
-   * it; not kept, none is. `procedure`, only with a yes, is the rule as the person reworded it, kept
-   * in those words under the id this answers. A yes ends an earlier one for the same job: the
-   * answer's `replaced`. Send only what the person chose: on a person's own memory a key cannot say
-   * yes to words it sent itself. Takes a key that writes.
+   * it; not kept, none is. Send only what the person chose. Takes a key that writes.
    */
-  async answerRule(
-    rule: Rule | string,
-    keep: boolean,
-    options: calls.AnswerRuleOptions = {},
-  ): Promise<RuleAnswer> {
-    return this.send(calls.answerRule(typeof rule === "string" ? rule : rule.rule, keep, options));
+  async answerRule(rule: Rule | string, keep: boolean): Promise<RuleAnswer> {
+    return this.send(calls.answerRule(typeof rule === "string" ? rule : rule.rule, keep));
   }
 
   /** Every value a subject was stated to have, by attribute, oldest first. */

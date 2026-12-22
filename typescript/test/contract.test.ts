@@ -55,14 +55,7 @@ async function everyRequest(): Promise<Sent[]> {
   await client.me();
   await client.users({ limit: 10, cursor: "c" });
   await dana.add(
-    {
-      text: "t",
-      id: "i",
-      at: "2026-10-01",
-      about: ["project:atlas"],
-      expires: null,
-      procedure: { when: "When releasing", steps: ["Run the tests"] },
-    },
+    { text: "t", id: "i", at: "2026-10-01", about: ["project:atlas"], expires: null },
     {
       wait: true,
       redact: true,
@@ -96,11 +89,8 @@ async function everyRequest(): Promise<Sent[]> {
   await dana.related("mem_1");
   await dana.howTheyWork({ who: "Ada", surface: "slack" });
   await dana.lessons("Draft a reply");
-  await dana.procedures("cutting a release");
   await dana.rules();
-  await dana.answerRule("r1", true, {
-    procedure: { when: "When releasing", steps: ["Run the tests"] },
-  });
+  await dana.answerRule("r1", true);
   await dana.history("s", { attribute: "a" });
   await dana.summary();
   await dana.profile({ maxTokens: 800 });

@@ -84,7 +84,6 @@ dana.add("Vegetarian, allergic to peanuts.", id="diet", kind="note")  # id= name
 | `title`    | a document's title                                        |
 | `about`    | work it names, as `kind:name` (`project:atlas`)           |
 | `at`       | when it was said, an ISO date or time                     |
-| `procedure` | how they want a job done, `{"when", "steps"}`, on their own words; waits in `rules()` |
 | `expires`  | when it stops being true; it is erased then               |
 | `metadata` | your own JSON                                             |
 
@@ -141,9 +140,8 @@ agent's turn. `before` and `after` (ISO dates), `filters`, `provider`, `source` 
 | `user.related(ref)`                                           | what the people and things in a memory link to    |
 | `user.how_they_work(who=None, surface=None)`                  | the person's writing style                        |
 | `user.lessons(task)`                                          | what the person taught assistants, for a task     |
-| `user.procedures(job=None)`                                   | the steps they want for a kind of job, by name    |
 | `user.rules()`                                                | what the person taught, followed or waiting       |
-| `user.answer_rule(rule, keep, procedure=None)`                | their yes or no to one, or a yes in their words   |
+| `user.answer_rule(rule, keep)`                                | their yes or no to one                            |
 | `user.history(subject, attribute=None)`                       | every value a subject was stated to have          |
 | `user.summary()`                                              | counts, dates, connected apps and the known lines |
 | `user.profile(max_tokens=400)`                                | what is true now, as text for a system prompt     |

@@ -192,14 +192,6 @@ func (u *User) Lessons(ctx context.Context, task string) (*Lessons, error) {
 	return call(ctx, u, post("lessons", body{"task": task}), parseLessons)
 }
 
-// Procedures is the steps the person wants for a kind of job, by its name, such as "cutting a
-// release": the five closest of the procedures they said yes to, nearest first. Most jobs have none,
-// so let your model pick the one that is for this job, or none. With job empty, the names of the
-// newest 100.
-func (u *User) Procedures(ctx context.Context, job string) (*Procedures, error) {
-	return call(ctx, u, post("procedures", body{"job": job}), parseProcedures)
-}
-
 // Rules is what the person taught their assistants, for a page where they look it over: those they
 // said yes to, and those waiting for their answer. Not for a model to act on. Takes a key that
 // writes.
@@ -207,27 +199,14 @@ func (u *User) Rules(ctx context.Context) (*Rules, error) {
 	return call(ctx, u, post("rules", nil), parseRules)
 }
 
-// AnswerRuleOptions say more of a yes.
-type AnswerRuleOptions struct {
-	// Procedure, only with a yes, is the rule as the person reworded it, kept in these words
-	// under the id the answer gives.
-	Procedure *Procedure
-}
-
 // AnswerRule keeps the person's yes or no to one of Rules, by its id: keep, and every assistant is
-// given it; not, and none is. A yes ends an earlier one for the same job: the answer's Replaced.
-// The options may be left out; only the first is read. Send only what the person chose: on a
-// person's own memory a key cannot say yes to words it sent itself. Takes a key that writes. An empty rule is an error matching
-// [ErrInvalidArgument], before sending.
-func (u *User) AnswerRule(ctx context.Context, rule string, keep bool, opts ...*AnswerRuleOptions) (*RuleAnswer, error) {
+// given it; not, and none is. Send only what the person chose. Takes a key that writes. An empty
+// rule is an error matching [ErrInvalidArgument], before sending.
+func (u *User) AnswerRule(ctx context.Context, rule string, keep bool) (*RuleAnswer, error) {
 	if rule == "" {
 		return nil, invalid("AnswerRule needs the id of a rule from Rules")
 	}
-	answer := body{"rule": rule, "keep": &keep}
-	if len(opts) > 0 && opts[0] != nil && opts[0].Procedure != nil {
-		answer["procedure"] = opts[0].Procedure
-	}
-	return call(ctx, u, post("rules/answer", answer), parseRuleAnswer)
+	return call(ctx, u, post("rules/answer", body{"rule": rule, "keep": &keep}), parseRuleAnswer)
 }
 
 // HistoryOptions narrow a history to one attribute.
