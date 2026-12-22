@@ -87,6 +87,8 @@ CASES: list[tuple[Any, str, Any]] = [
         {"who": "Ada", "surface": "slack"},
     ),
     (lambda u: u.lessons("Draft a reply"), "lessons", {"task": "Draft a reply"}),
+    (lambda u: u.procedures("a release"), "procedures", {"job": "a release"}),
+    (lambda u: u.procedures(), "procedures", {}),
     (lambda u: u.rules(), "rules", {}),
     (lambda u: u.answer_rule("r2", True), "rules/answer", {"rule": "r2", "keep": True}),
     (lambda u: u.answer_rule("r2", False), "rules/answer", {"rule": "r2", "keep": False}),

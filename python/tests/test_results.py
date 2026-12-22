@@ -280,6 +280,17 @@ def test_how_they_work(dana):
     assert found.voice == "slack: 412 messages"
 
 
+def test_procedures(dana):
+    found = dana.procedures("cutting a release")
+    near, long = found.procedures
+    assert (near.when, near.steps, near.ref) == (
+        "When releasing",
+        ["Run the tests", "Ask me"],
+        "mem_p1",
+    )
+    assert long.steps is None and found.total == 7
+
+
 def test_lessons(dana):
     found = dana.lessons("Draft a reply to Ada")
     assert found.task == "Draft a reply to Ada"

@@ -96,6 +96,7 @@ async function everyRequest(): Promise<Sent[]> {
   await dana.related("mem_1");
   await dana.howTheyWork({ who: "Ada", surface: "slack" });
   await dana.lessons("Draft a reply");
+  await dana.procedures("cutting a release");
   await dana.rules();
   await dana.answerRule("r1", true, {
     procedure: { when: "When releasing", steps: ["Run the tests"] },

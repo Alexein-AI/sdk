@@ -127,6 +127,7 @@ better. It takes the result or its `result.searchId`, and needs a key that write
 | `user.related(ref)`                                      | `related`             |
 | `user.howTheyWork({ who, surface })`                     | `how_they_work`       |
 | `user.lessons(task)`                                     | `lessons`             |
+| `user.procedures(job)`                                   | `procedures`          |
 | `user.rules()`                                           | `rules`               |
 | `user.answerRule(rule, keep, { procedure })`             | `rules/answer`        |
 | `user.history(subject, { attribute })`                   | `history`             |

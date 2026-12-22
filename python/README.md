@@ -141,6 +141,7 @@ agent's turn. `before` and `after` (ISO dates), `filters`, `provider`, `source` 
 | `user.related(ref)`                                           | what the people and things in a memory link to    |
 | `user.how_they_work(who=None, surface=None)`                  | the person's writing style                        |
 | `user.lessons(task)`                                          | what the person taught assistants, for a task     |
+| `user.procedures(job=None)`                                   | the steps they want for a kind of job, by name    |
 | `user.rules()`                                                | what the person taught, followed or waiting       |
 | `user.answer_rule(rule, keep, procedure=None)`                | their yes or no to one, or a yes in their words   |
 | `user.history(subject, attribute=None)`                       | every value a subject was stated to have          |

@@ -14,7 +14,16 @@ import {
 import type { Fact } from "./memories.js";
 import type { History, Memories, OpenItems, Opened, Profile, Sources, Summary } from "./reads.js";
 import { SearchResult } from "./search.js";
-import type { Lessons, Related, Rule, RuleAnswer, Rules, Subject, Ways } from "./subjects.js";
+import type {
+  Lessons,
+  Procedures,
+  Related,
+  Rule,
+  RuleAnswer,
+  Rules,
+  Subject,
+  Ways,
+} from "./subjects.js";
 import type { Call, Transport } from "./transport.js";
 import {
   type AddResult,
@@ -116,6 +125,15 @@ export class User {
    */
   lessons(task: string): Promise<Lessons> {
     return this.send(calls.lessons(task));
+  }
+
+  /**
+   * The steps the person wants for a kind of job, by its name, such as "cutting a release": the five
+   * closest of the procedures they said yes to, nearest first. Most jobs have none, so let your model
+   * pick the one that is for this job, or none. Without `job`, the names of the newest 100.
+   */
+  procedures(job?: string): Promise<Procedures> {
+    return this.send(calls.procedures(job));
   }
 
   /**

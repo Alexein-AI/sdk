@@ -214,6 +214,13 @@ func TestSubjectRelatedWaysAndLessons(t *testing.T) {
 	}
 }
 
+func TestProceduresAreTheClosestToAJob(t *testing.T) {
+	p := must[*Procedures](t)(answered(t, proceduresJSON).Procedures(bg, "cutting a release"))
+	if p.Total != 7 || p.Procedures[0].Steps[1] != "Ask me" || p.Procedures[1].Steps != nil || p.Procedures[1].Ref != "mem_p2" {
+		t.Fatalf("%+v", p)
+	}
+}
+
 func TestASuggestedProcedureWaitsAndOpens(t *testing.T) {
 	steps := &Procedure{When: "When releasing", Steps: []string{"Run the tests", "Put it on staging"}}
 	item, err := shape(Item{Text: "t", Procedure: steps}, AddOptions{})

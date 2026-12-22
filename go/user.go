@@ -192,6 +192,14 @@ func (u *User) Lessons(ctx context.Context, task string) (*Lessons, error) {
 	return call(ctx, u, post("lessons", body{"task": task}), parseLessons)
 }
 
+// Procedures is the steps the person wants for a kind of job, by its name, such as "cutting a
+// release": the five closest of the procedures they said yes to, nearest first. Most jobs have none,
+// so let your model pick the one that is for this job, or none. With job empty, the names of the
+// newest 100.
+func (u *User) Procedures(ctx context.Context, job string) (*Procedures, error) {
+	return call(ctx, u, post("procedures", body{"job": job}), parseProcedures)
+}
+
 // Rules is what the person taught their assistants, for a page where they look it over: those they
 // said yes to, and those waiting for their answer. Not for a model to act on. Takes a key that
 // writes.

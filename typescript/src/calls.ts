@@ -168,6 +168,9 @@ export const howTheyWork = (o: HowTheyWorkOptions): Call<subjects.Ways> =>
 export const lessons = (task: string): Call<subjects.Lessons> =>
   post("lessons", subjects.parseLessons, { task });
 
+export const procedures = (job: string | undefined): Call<subjects.Procedures> =>
+  post("procedures", subjects.parseProcedures, { job });
+
 export const rules = (): Call<subjects.Rules> => post("rules", subjects.parseRules);
 
 export function answerRule(

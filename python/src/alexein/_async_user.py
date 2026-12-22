@@ -21,7 +21,7 @@ from alexein._results import (
     StoredItem,
     Summary,
 )
-from alexein._subjects import Lessons, Related, Rule, RuleAnswer, Rules, Subject, Ways
+from alexein._subjects import Lessons, Procedures, Related, Rule, RuleAnswer, Rules, Subject, Ways
 from alexein._types import Author, Item, Json, Kinds, Procedure, Verdict
 from alexein._writes import (
     AddResult,
@@ -171,6 +171,13 @@ class AsyncUser:
         """What an assistant should know before `task`: how the person corrected assistants and
         the notes they left on answers, most like it first. Only what they said yes to."""
         return await self._send(_calls.lessons(task))
+
+    async def procedures(self, job: str | None = None) -> Procedures:
+        """The steps the person wants for a kind of job, by its name, such as "cutting a release":
+        the five closest of the procedures they said yes to, nearest first. Most jobs have none,
+        so let your model pick the one that is for this job, or none. Without `job`, the names of
+        the newest 100."""
+        return await self._send(_calls.procedures(job))
 
     async def rules(self) -> Rules:
         """What the person taught their assistants, for a page where they look it over: the

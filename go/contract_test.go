@@ -160,6 +160,7 @@ func everyRequest(t *testing.T) []sent {
 			return err
 		},
 		func() error { _, err := user.Lessons(bg, "Draft a reply"); return err },
+		func() error { _, err := user.Procedures(bg, "a release"); return err },
 		func() error { _, err := user.Rules(bg); return err },
 		func() error {
 			_, err := user.AnswerRule(bg, "r1", true, &AnswerRuleOptions{Procedure: &Procedure{When: "When releasing", Steps: []string{"Run the tests"}}})

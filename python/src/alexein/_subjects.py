@@ -165,6 +165,38 @@ class Lessons:
 
 
 @dataclass(frozen=True)
+class NamedProcedure:
+    """How the person wants one kind of job done: `when`, the job it is for, its `steps` in order,
+    and its `ref`. `steps` is None where only its name was given: `open(ref)` reads it whole."""
+
+    when: str
+    steps: list[str] | None
+    ref: str
+
+    @classmethod
+    def parse(cls, raw: Json) -> NamedProcedure:
+        return cls(when=raw.get("when", ""), steps=raw.get("steps"), ref=raw.get("ref", ""))
+
+
+@dataclass(frozen=True)
+class Procedures:
+    """The procedures the person said yes to: those closest to a job, nearest first, or the names
+    of the newest. `total` is how many they have. Closest is not the same job: often none is it."""
+
+    procedures: list[NamedProcedure]
+    total: int
+    raw: Json = field(default_factory=dict[str, Any], repr=False, compare=False)
+
+    @classmethod
+    def parse(cls, raw: Json) -> Procedures:
+        return cls(
+            procedures=[NamedProcedure.parse(p) for p in listed(raw, "procedures")],
+            total=raw.get("total", 0),
+            raw=raw,
+        )
+
+
+@dataclass(frozen=True)
 class Rule:
     """Something the person said that may be how they always want it: the id an answer names it by
     (`rule`), its words, and the refs of the facts it came from. One suggested with an item's

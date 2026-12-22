@@ -134,6 +134,7 @@ memory.close(); context manager / `using`-free in TS
 | `related(ref)`                                                                                  | related      | `{ref}`                                                  |
 | `how_they_work(*, who, surface)` / `howTheyWork({who, surface})`                                | how_they_work |                                                         |
 | `lessons(task)`                                                                                 | lessons      | `{task}`                                                 |
+| `procedures(job=None)` / `procedures(job?)`                                                     | procedures   | `{job?}`                                                 |
 | `rules()`                                                                                       | rules        | `{}`                                                     |
 | `answer_rule(rule, keep, *, procedure)` / `answerRule(rule, keep, {procedure})`                 | rules/answer | `{rule, keep, procedure?}`; `procedure`, with a yes, is the rule as the person reworded it (Go: an optional `*AnswerRuleOptions`); `rule` is a `Rule` or its id (Go: its id); an empty one is a `ValueError` / `RangeError` before sending |
 | `history(subject, *, attribute)`                                                                | history      |                                                          |
@@ -209,6 +210,7 @@ Results:
 - `Related(links: [Link])`, iterable.
 - `Ways(who, cards: [Card], procedures: list[str], voice)` and `Lessons(task, cards: [Card], lessons: [Card])`;
   `Card(kind, text, refs, surface, from_ / from, raw)`, the counts it rests on in `raw`.
+- `Procedures(procedures: [NamedProcedure(when, steps, ref)], total)`; `steps` is null where only the name was given.
 - `Rules(rules: [Rule], proposed: [Rule])`, `Rule(rule, text, refs, when, steps, by, said)`, and `RuleAnswer(rule, keep)`.
 - `Feedback(search_id, verdict, status)`, `Refreshed(status)`.
 - `Me` - the key: `org`, `project`, `key_id`, `writes`, `label`, `created_by`, `org_name`, `project_name`, `space`, and `raw` for the rest. Read `twin-memory/src/twin_memory/api/tools.py` for its exact fields.

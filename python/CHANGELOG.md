@@ -12,6 +12,8 @@
   `answer_rule(rule, True, procedure={"when": ..., "steps": [...]})` keeps it in the words the person put right, under the id the answer gives.
 - `how_they_work()` is how the person writes: the API no longer counts routines, so `procedures` is always empty and no card
   is a `routine`. The lessons for a task are those the person said yes to.
+- `user.procedures(job)`: the steps the person wants for a kind of job, by its name: the five closest of the procedures they said yes
+  to, nearest first. `profile`, `summary` and `search` no longer return procedures.
 
 ## 0.3.10 - 2026-12-15
 

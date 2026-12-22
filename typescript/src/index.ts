@@ -59,6 +59,8 @@ export type {
   Lessons,
   Line,
   Link,
+  NamedProcedure,
+  Procedures,
   Related,
   Rule,
   RuleAnswer,

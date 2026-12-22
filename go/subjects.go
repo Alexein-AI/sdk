@@ -141,6 +141,35 @@ func parseLessons(raw json.RawMessage) *Lessons {
 	}
 }
 
+// NamedProcedure is how the person wants one kind of job done: When, the job it is for, its Steps
+// in order, and its Ref. Steps is nil where only its name was given: Open(Ref) reads it whole.
+type NamedProcedure struct {
+	When  string
+	Steps []string
+	Ref   string
+}
+
+func parseNamedProcedure(raw json.RawMessage) NamedProcedure {
+	f, _ := fieldsOf(raw)
+	return NamedProcedure{When: f.text("when"), Steps: f.maybeStrings("steps"), Ref: f.text("ref")}
+}
+
+// Procedures is the procedures the person said yes to: those closest to a job, nearest first, or
+// the names of the newest. Total is how many they have. Closest is not the same job: often none
+// of them is it.
+type Procedures struct {
+	Procedures []NamedProcedure
+	Total      int
+	Raw        json.RawMessage
+}
+
+func parseProcedures(raw json.RawMessage) *Procedures {
+	f, _ := fieldsOf(raw)
+	return &Procedures{
+		Procedures: each(f, "procedures", parseNamedProcedure), Total: f.count("total"), Raw: rawOf(raw),
+	}
+}
+
 // Rule is something the person said that may be how they always want it: Rule, the id an answer
 // names it by, its words, and the refs of the facts it came from. One suggested with an item's
 // Procedure has no Refs: it has When and Steps, By, the app or key that sent it, and Said, the

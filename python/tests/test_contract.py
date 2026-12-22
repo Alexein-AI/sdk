@@ -67,6 +67,7 @@ def every_request() -> list[httpx.Request]:
     dana.related("mem_f1")
     dana.how_they_work(who="Ada", surface="slack")
     dana.lessons("Draft a reply")
+    dana.procedures("cutting a release")
     dana.rules()
     dana.answer_rule("r1", True, procedure={"when": "When releasing", "steps": ["Run the tests"]})
     dana.history("s", attribute="a")

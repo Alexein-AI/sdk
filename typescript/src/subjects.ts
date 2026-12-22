@@ -170,6 +170,39 @@ export function parseLessons(value: unknown): Lessons {
 }
 
 /**
+ * How the person wants one kind of job done: `when`, the job it is for, its `steps` in order, and its
+ * `ref`. `steps` is null where only its name was given: `open(ref)` reads it whole.
+ */
+export interface NamedProcedure {
+  readonly when: string;
+  readonly steps: string[] | null;
+  readonly ref: string;
+}
+
+/**
+ * The procedures the person said yes to: those closest to a job, nearest first, or the names of the
+ * newest. `total` is how many they have. Closest is not the same job: often none of them is it.
+ */
+export interface Procedures {
+  readonly procedures: NamedProcedure[];
+  readonly total: number;
+  readonly raw: Json;
+}
+
+export function parseProcedures(value: unknown): Procedures {
+  const raw = object(value);
+  return {
+    procedures: objects(raw.procedures).map((one) => ({
+      when: text(one.when),
+      steps: maybeStrings(one.steps),
+      ref: text(one.ref),
+    })),
+    total: count(raw.total),
+    raw,
+  };
+}
+
+/**
  * Something the person said that may be how they always want it: the id an answer names it by
  * (`rule`), its words, and the refs of the facts it came from. One suggested with an item's
  * `procedure` has no refs: it has `when` and `steps`, `by`, the app or key that sent it, and `said`,

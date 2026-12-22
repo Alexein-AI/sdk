@@ -23,7 +23,7 @@ from alexein._results import (
     Summary,
     UsersPage,
 )
-from alexein._subjects import Lessons, Related, RuleAnswer, Rules, Subject, Ways
+from alexein._subjects import Lessons, Procedures, Related, RuleAnswer, Rules, Subject, Ways
 from alexein._types import Item, Json, Procedure
 from alexein._writes import (
     AddResult,
@@ -163,6 +163,10 @@ def how_they_work(*, who: str | None, surface: str | None) -> Call[Ways]:
 
 def lessons(task: str) -> Call[Lessons]:
     return _post("lessons", Lessons.parse, {"task": task})
+
+
+def procedures(job: str | None) -> Call[Procedures]:
+    return _post("procedures", Procedures.parse, _set(job=job))
 
 
 def rules() -> Call[Rules]:

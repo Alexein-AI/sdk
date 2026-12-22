@@ -61,6 +61,8 @@ describe("bodies", () => {
         { who: "Ada", surface: "slack" },
       ],
       [() => dana.lessons("Draft a reply"), "lessons", { task: "Draft a reply" }],
+      [() => dana.procedures("cutting a release"), "procedures", { job: "cutting a release" }],
+      [() => dana.procedures(), "procedures", {}],
       [() => dana.rules(), "rules", {}],
       [() => dana.answerRule("r2", true), "rules/answer", { rule: "r2", keep: true }],
       [() => dana.answerRule("r2", false), "rules/answer", { rule: "r2", keep: false }],

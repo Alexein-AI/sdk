@@ -118,6 +118,10 @@ const waysJSON = `{"who": "Alice Chen", "cards": [
   {"kind": "style", "text": "Short lowercase one-liners", "surface": "slack", "refs": []}],
   "procedures": [], "voice": "slack: 412 messages"}`
 
+const proceduresJSON = `{"procedures": [
+  {"when": "When releasing", "steps": ["Run the tests", "Ask me"], "ref": "mem_p1"},
+  {"when": "Writing the report", "steps": null, "ref": "mem_p2"}], "total": 7}`
+
 const lessonsJSON = `{"task": "Draft a reply to Ada", "cards": [
   {"kind": "lesson", "text": "Keep drafts for Ada under 100 words", "from": ["correction"], "refs": ["mem_f3"]}],
   "lessons": []}`

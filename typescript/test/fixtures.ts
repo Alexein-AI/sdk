@@ -272,6 +272,14 @@ export const LESSONS = {
   lessons: [],
 };
 
+export const PROCEDURES = {
+  procedures: [
+    { when: "When releasing", steps: ["Run the tests", "Ask me"], ref: "mem_p1" },
+    { when: "Writing the report", steps: null, ref: "mem_p2" },
+  ],
+  total: 7,
+};
+
 export const RULES = {
   rules: [{ rule: "r1", text: "Ask before a paid run", refs: ["mem_f4"] }],
   proposed: [{ rule: "r2", text: "Send write-ups as HTML", refs: ["mem_f5"] }],

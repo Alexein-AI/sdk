@@ -84,6 +84,8 @@ func TestEachMethodsRouteAndBody(t *testing.T) {
 			"how_they_work", `{"who": "Ada", "surface": "slack"}`},
 		{func() error { _, err := user.HowTheyWork(bg, nil); return err }, "how_they_work", `{}`},
 		{func() error { _, err := user.Lessons(bg, "Draft a reply"); return err }, "lessons", `{"task": "Draft a reply"}`},
+		{func() error { _, err := user.Procedures(bg, "a release"); return err }, "procedures", `{"job": "a release"}`},
+		{func() error { _, err := user.Procedures(bg, ""); return err }, "procedures", `{}`},
 		{func() error { _, err := user.Rules(bg); return err }, "rules", `{}`},
 		{func() error { _, err := user.AnswerRule(bg, "r2", true); return err }, "rules/answer", `{"rule": "r2", "keep": true}`},
 		{func() error { _, err := user.AnswerRule(bg, "r2", false); return err }, "rules/answer", `{"rule": "r2", "keep": false}`},
