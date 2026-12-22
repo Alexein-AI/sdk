@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Suggest how the person wants a job done as you save their words: `{ text, author: { self: true }, procedure: { when, steps } }`.
+- Suggest how the person wants a job done as you save their words: `{ text, role: "user", author: { self: true }, procedure: { when, steps } }`.
   It waits in the person's rules, with who suggested it and what they said, until they say yes. A `Rule` has `when`,
   `steps`, `by` and `said`, and opening a procedure's ref answers an `OpenedProcedure`.
 - `user.rules()`: what the person taught their assistants, those they said yes to and those waiting for their answer.
