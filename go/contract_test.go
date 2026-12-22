@@ -136,7 +136,7 @@ func everyRequest(t *testing.T) []sent {
 		func() error { _, err := client.Me(bg); return err },
 		func() error { _, err := client.Users(bg, &PageOptions{Limit: 10, Cursor: "c"}); return err },
 		func() error {
-			_, err := user.AddItems(bg, []Item{{Text: "t", ID: "i", At: "2026-10-01", About: []string{"project:atlas"}, LiftExpiry: true}},
+			_, err := user.AddItems(bg, []Item{{Text: "t", ID: "i", At: "2026-10-01", About: []string{"project:atlas"}, LiftExpiry: true, Procedure: &Procedure{When: "When releasing", Steps: []string{"Run the tests"}}}},
 				&AddOptions{Wait: true, Redact: true, Kind: "note", Session: "s", Role: "user", Title: "T",
 					Author:   &Author{ID: "u1", Name: "Dana", Email: "d@x", Handle: "@d", Self: true},
 					Metadata: map[string]any{"k": 1}})

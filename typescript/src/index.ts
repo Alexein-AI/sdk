@@ -36,7 +36,7 @@ export type {
   SearchOptions,
   Verdict,
 } from "./calls.js";
-export type { AddOptions, Adding, Author, Item, ItemDefaults } from "./items.js";
+export type { AddOptions, Adding, Author, Item, ItemDefaults, Procedure } from "./items.js";
 export {
   APIConnectionError,
   APITimeoutError,
@@ -72,6 +72,7 @@ export type {
   OpenItem,
   OpenItems,
   Opened,
+  OpenedProcedure,
   Profile,
   Source,
   Sources,

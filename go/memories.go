@@ -267,9 +267,29 @@ func parseMemoriesResult(raw json.RawMessage) *Memories {
 	}
 }
 
-// Opened is one memory whole: an [Excerpt], or a [Fact] with the excerpts it was learned from.
+// OpenedProcedure is how the person wants a job done, which they said yes to. Profile names a long
+// one by its Ref.
+type OpenedProcedure struct {
+	Ref   string
+	Text  string
+	When  string
+	Steps []string
+	Raw   json.RawMessage
+}
+
+// MemoryType is "procedure".
+func (OpenedProcedure) MemoryType() string { return "procedure" }
+
+func parseProcedure(raw json.RawMessage) OpenedProcedure {
+	f, _ := fieldsOf(raw)
+	return OpenedProcedure{Ref: f.text("ref"), Text: f.text("text"), When: f.text("when"),
+		Steps: f.strings("steps"), Raw: rawOf(raw)}
+}
+
+// Opened is one memory whole: an [Excerpt], a [Fact] with the excerpts it was learned from, or an
+// [OpenedProcedure].
 type Opened struct {
-	// Memory is a Fact or an Excerpt.
+	// Memory is a Fact, an Excerpt or an OpenedProcedure.
 	Memory  MemoryEntry
 	Sources []Excerpt
 	Raw     json.RawMessage
@@ -280,9 +300,12 @@ func parseOpened(raw json.RawMessage) *Opened {
 	memory := f["memory"]
 	m, _ := fieldsOf(memory)
 	opened := &Opened{Sources: each(f, "sources", parseExcerpt), Raw: rawOf(raw)}
-	if m.text("type") == "fact" {
+	switch m.text("type") {
+	case "fact":
 		opened.Memory = parseFact(memory)
-	} else {
+	case "procedure":
+		opened.Memory = parseProcedure(memory)
+	default:
 		opened.Memory = parseExcerpt(memory)
 	}
 	return opened

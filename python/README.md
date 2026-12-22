@@ -84,6 +84,7 @@ dana.add("Vegetarian, allergic to peanuts.", id="diet", kind="note")  # id= name
 | `title`    | a document's title                                        |
 | `about`    | work it names, as `kind:name` (`project:atlas`)           |
 | `at`       | when it was said, an ISO date or time                     |
+| `procedure` | how they want a job done, `{"when", "steps"}`, on their own words; waits in `rules()` |
 | `expires`  | when it stops being true; it is erased then               |
 | `metadata` | your own JSON                                             |
 

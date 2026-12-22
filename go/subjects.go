@@ -142,16 +142,23 @@ func parseLessons(raw json.RawMessage) *Lessons {
 }
 
 // Rule is something the person said that may be how they always want it: Rule, the id an answer
-// names it by, its words, and the refs of the facts it came from.
+// names it by, its words, and the refs of the facts it came from. One suggested with an item's
+// Procedure has no Refs: it has When and Steps as sent, By, the app or key that sent it, and Said,
+// the item's own words. The four are empty on any other.
 type Rule struct {
-	Rule string
-	Text string
-	Refs []string
+	Rule  string
+	Text  string
+	Refs  []string
+	When  string
+	Steps []string
+	By    string
+	Said  string
 }
 
 func parseRule(raw json.RawMessage) Rule {
 	f, _ := fieldsOf(raw)
-	return Rule{Rule: f.text("rule"), Text: f.text("text"), Refs: f.strings("refs")}
+	return Rule{Rule: f.text("rule"), Text: f.text("text"), Refs: f.strings("refs"),
+		When: f.text("when"), Steps: f.maybeStrings("steps"), By: f.text("by"), Said: f.text("said")}
 }
 
 // Rules is what the person taught their assistants: Rules, which they said yes to and every

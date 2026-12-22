@@ -8,6 +8,8 @@ export interface AddedItem {
   readonly status: string;
   /** With `redact`: how many of each kind were replaced (`{PHONE: 1}`); null when none. */
   readonly redacted: Record<string, number> | null;
+  /** `waiting` on an item sent with a `procedure`, until the person answers it; else null. */
+  readonly procedure: string | null;
   readonly raw: Json;
 }
 
@@ -34,6 +36,7 @@ export function parseAddResult(value: unknown): AddResult {
     id: text(i.id),
     status: text(i.status),
     redacted: i.redacted ? (object(i.redacted) as Record<string, number>) : null,
+    procedure: maybe(i.procedure),
     raw: i,
   }));
   return addResult(items, count(raw.waiting), false, raw);

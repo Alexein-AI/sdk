@@ -20,7 +20,9 @@ from alexein import (
     Line,
     Link,
     Memories,
+    OpenedProcedure,
     OpenItem,
+    Procedure,
     SearchResult,
     Source,
     StoredItem,
@@ -290,6 +292,29 @@ def test_lessons(dana):
     )
     assert found.lessons == []
     assert isinstance(card, Card)
+
+
+def test_a_suggested_procedure_waits_and_opens_once_followed():
+    answers = {
+        "add": {"items": [{"id": "r", "status": "stored", "procedure": "waiting"}], "waiting": 0},
+        "rules": {"rules": [], "proposed": [api.SUGGESTED]},
+        "open": {
+            "memory": {
+                "type": "procedure", "ref": "mem_r3", "text": api.SUGGESTED["text"],
+                "when": "When releasing", "steps": api.STEPS,
+            }
+        },
+    }  # fmt: skip
+    client, _ = memory(lambda r: ok(answers[r.url.path.rsplit("/", 1)[1]]))
+    dana = client.user("dana")
+    steps: Procedure = {"when": "When releasing", "steps": api.STEPS}
+    added = dana.add({"text": "Test, then staging.", "author": {"self": True}, "procedure": steps})
+    assert added.items[0].procedure == "waiting"
+    (rule,) = dana.rules().proposed
+    assert (rule.when, rule.steps, rule.by) == ("When releasing", api.STEPS, "Claude")
+    assert (rule.said, rule.refs) == ("Test, then staging.", [])
+    opened = dana.open("mem_r3").memory
+    assert isinstance(opened, OpenedProcedure) and opened.steps == api.STEPS
 
 
 def test_rules_and_their_answer(dana):

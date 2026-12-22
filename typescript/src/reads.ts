@@ -48,9 +48,31 @@ export function parseMemoriesResult(value: unknown): Memories {
   };
 }
 
-/** One memory whole: an excerpt, or a fact with the excerpts it was learned from. */
+/** How the person wants a job done, which they said yes to. `profile()` names a long one by `ref`. */
+export interface OpenedProcedure {
+  readonly type: "procedure";
+  readonly ref: string;
+  readonly text: string;
+  readonly when: string;
+  readonly steps: string[];
+  readonly raw: Json;
+}
+
+const parseProcedure = (raw: Json): OpenedProcedure => ({
+  type: "procedure",
+  ref: text(raw.ref),
+  text: text(raw.text),
+  when: text(raw.when),
+  steps: strings(raw.steps),
+  raw,
+});
+
+/**
+ * One memory whole: an excerpt, a fact with the excerpts it was learned from, or a procedure the
+ * person said yes to.
+ */
 export interface Opened {
-  readonly memory: Fact | Excerpt;
+  readonly memory: Fact | Excerpt | OpenedProcedure;
   readonly sources: Excerpt[];
   readonly raw: Json;
 }
@@ -59,7 +81,12 @@ export function parseOpened(value: unknown): Opened {
   const raw = object(value);
   const memory = object(raw.memory);
   return {
-    memory: memory.type === "fact" ? parseFact(memory) : parseExcerpt(memory),
+    memory:
+      memory.type === "fact"
+        ? parseFact(memory)
+        : memory.type === "procedure"
+          ? parseProcedure(memory)
+          : parseExcerpt(memory),
     sources: objects(raw.sources).map(parseExcerpt),
     raw,
   };

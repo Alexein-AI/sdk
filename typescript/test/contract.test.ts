@@ -55,7 +55,14 @@ async function everyRequest(): Promise<Sent[]> {
   await client.me();
   await client.users({ limit: 10, cursor: "c" });
   await dana.add(
-    { text: "t", id: "i", at: "2026-10-01", about: ["project:atlas"], expires: null },
+    {
+      text: "t",
+      id: "i",
+      at: "2026-10-01",
+      about: ["project:atlas"],
+      expires: null,
+      procedure: { when: "When releasing", steps: ["Run the tests"] },
+    },
     {
       wait: true,
       redact: true,

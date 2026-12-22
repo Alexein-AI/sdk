@@ -161,7 +161,8 @@ entry across pages, following `next` until it is null.
 `add` takes a string, an item (dict / object with `text` and the optional item fields), or a list
 of either. A string is `{"text": s}`. The keyword fields fill each item that does not set its own.
 Item fields: `text` (required), `kind`, `id`, `session`, `role`, `author` (string or
-`{id, name, email, handle, self}`), `title`, `about` (list of `kind:name`), `at`, `expires`,
+`{id, name, email, handle, self}`), `title`, `about` (list of `kind:name`), `at`, `expires`, `procedure`
+(`{when, steps}`, on the app user's own words; null takes it back, in Go `DropProcedure`),
 `metadata`. The keyword `id` names one item: with more than one item it is a `ValueError` / `RangeError`
 before sending, since one id would make them edits of one another. More than 500 items go as several requests of 500; each request carries
 `Idempotency-Key: <one uuid4 for the call>-<batch index>`. The results merge into one `AddResult`.
@@ -199,7 +200,7 @@ Results:
 - `FactsPage(facts, next)`, `ItemsPage(items: [StoredItem], next)`, `UsersPage(users: [AppUser(user, items, facts, last_write, raw)], next)`, `ExportPage(user, exported_at, records, next, withheld)`.
 - `OpenItems(items: [OpenItem(ref, text, date, added_at, age_days)], follow_ups: [FollowUp(title, who, date, age_days)])`.
 - `StoredItem` - an item as it was added, plus `status` (`queued`|`stored`); `item(id)` answers it, or `None` when `found` is false.
-- `AddResult(items: [AddedItem(id, status, redacted)], waiting, failed)`; `.ids`.
+- `AddResult(items: [AddedItem(id, status, redacted, procedure)], waiting, failed)`; `.ids`.
 - `Statuses(items: [ItemStatus(id, status, reason)])`; `.by_id` -> `{id: status}`.
 - `Forgotten(erased: Erased(items, facts, versions, waiting, relearning), complete)`.
 - `Correction(retracted, text, replacement)`.
@@ -208,7 +209,7 @@ Results:
 - `Related(links: [Link])`, iterable.
 - `Ways(who, cards: [Card], procedures: list[str], voice)` and `Lessons(task, cards: [Card], lessons: [Card])`;
   `Card(kind, text, refs, surface, from_ / from, raw)`, the counts it rests on in `raw`.
-- `Rules(rules: [Rule], proposed: [Rule])`, `Rule(rule, text, refs)`, and `RuleAnswer(rule, keep)`.
+- `Rules(rules: [Rule], proposed: [Rule])`, `Rule(rule, text, refs, when, steps, by, said)`, and `RuleAnswer(rule, keep)`.
 - `Feedback(search_id, verdict, status)`, `Refreshed(status)`.
 - `Me` - the key: `org`, `project`, `key_id`, `writes`, `label`, `created_by`, `org_name`, `project_name`, `space`, and `raw` for the rest. Read `twin-memory/src/twin_memory/api/tools.py` for its exact fields.
 

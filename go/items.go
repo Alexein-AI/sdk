@@ -23,6 +23,12 @@ type Author struct {
 	Self   bool   `json:"self,omitempty"`
 }
 
+// Procedure is how the person wants a repeated job done: When it applies and its Steps, in order.
+type Procedure struct {
+	When  string   `json:"when"`
+	Steps []string `json:"steps"`
+}
+
 // Item is one thing to remember. Only Text is required; fields left empty are filled from the
 // [AddOptions], or not sent. The same ID again is an edit of the item.
 type Item struct {
@@ -42,7 +48,12 @@ type Item struct {
 	Expires string
 	// LiftExpiry sends "expires": null, lifting the expiry an earlier version of this item set.
 	LiftExpiry bool
-	Metadata   map[string]any
+	// Procedure, on the app user's own words (an Author with Self), is how they want a job done
+	// from now on. It waits in Rules for their yes.
+	Procedure *Procedure
+	// DropProcedure sends "procedure": null, taking back the one an earlier version carried.
+	DropProcedure bool
+	Metadata      map[string]any
 }
 
 // AddOptions are what Add takes besides the items: the item fields it fills in for every item
@@ -114,6 +125,12 @@ func shape(item Item, o AddOptions) (map[string]any, error) {
 	}
 	if item.LiftExpiry {
 		out["expires"] = nil
+	}
+	if item.Procedure != nil {
+		out["procedure"] = item.Procedure
+	}
+	if item.DropProcedure {
+		out["procedure"] = nil
 	}
 	return out, nil
 }

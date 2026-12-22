@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Suggest how the person wants a job done as you save their words: `{"text": ..., "author": {"self": True}, "procedure": {"when": ..., "steps": [...]}}`.
+  It waits in the person's rules, with who suggested it and what they said, until they say yes. A `Rule` has `when`,
+  `steps`, `by` and `said`, and opening a procedure's ref answers an `OpenedProcedure`.
 - `user.rules()`: what the person taught their assistants, those they said yes to and those waiting for their answer.
   `user.answer_rule(rule, keep)` keeps their yes or no. An assistant is given a rule only after a yes.
 - `how_they_work()` is how the person writes: the API no longer counts routines, so `procedures` is always empty and no card

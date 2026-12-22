@@ -966,7 +966,7 @@
   "/memory/open": {
    "post": {
     "summary": "Open Ref",
-    "description": "One memory by its ref, whole: an excerpt in full, or a fact with the excerpts it was\nlearned from, each with who said it by name (`speakers`) and what was added (`kind`). With\n`around`, also `before` and `after`: what was said just before and after it in the same\nconversation, in order. Free.",
+    "description": "One memory by its ref, whole: an excerpt in full, or a fact with the excerpts it was\nlearned from, each with who said it by name (`speakers`) and what was added (`kind`); or a\nprocedure the person said yes to, by the ref a profile names it with, as its `steps`. With\n`around`, also `before` and `after`: what was said just before and after it in the same\nconversation, in order. Free.",
     "operationId": "memory_open",
     "requestBody": {
      "content": {
@@ -2694,7 +2694,7 @@
   "/memory/rules": {
    "post": {
     "summary": "Rules",
-    "description": "What the person taught their assistants, for a page where they look it over: `rules`, which\nevery assistant is given, as the person said yes to them, and `proposed`, which none is given\nuntil the person says yes (`rules/answer`). Each has its\n`rule`, the id an answer names, and the refs of the facts it came from. Not for an assistant to\nact on. Takes a key that writes. Free.",
+    "description": "What the person taught their assistants, for a page where they look it over: `rules`, which\nevery assistant is given, as the person said yes to them, and `proposed`, which none is given\nuntil the person says yes (`rules/answer`). Each has its\n`rule`, the id an answer names, and the refs of the facts it came from. One an assistant\nsuggested (an item's `procedure`) also has `when` it applies, its `steps`, `by`, the app that\nsent it, and `said`, the person's words it was saved with; the four are null on the others. Not\nfor an assistant to act on. Takes a key that writes. Free.",
     "operationId": "memory_rules",
     "responses": {
      "200": {
@@ -4765,6 +4765,17 @@
       ],
       "title": "About"
      },
+     "procedure": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Procedure"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "On what the person said themself (`author` with `self`): how they want a job done from now on, `when` it applies and its `steps` in order. It waits under `/memory/rules` for their yes, and no assistant is given it before. Send the item again with other steps to change it, or with `procedure: null` to take it back."
+     },
      "expires": {
       "anyOf": [
        {
@@ -5558,6 +5569,34 @@
      "keep"
     ],
     "title": "Answer"
+   },
+   "Procedure": {
+    "properties": {
+     "when": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "When"
+     },
+     "steps": {
+      "items": {
+       "type": "string",
+       "maxLength": 240,
+       "minLength": 1
+      },
+      "type": "array",
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Steps"
+     }
+    },
+    "type": "object",
+    "required": [
+     "when",
+     "steps"
+    ],
+    "title": "Procedure",
+    "description": "How the person wants a job done, as an assistant understood it: shown to them to say yes\nor no to, and given to no assistant before a yes."
    }
   },
   "securitySchemes": {

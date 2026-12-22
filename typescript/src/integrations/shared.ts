@@ -104,7 +104,7 @@ export function searchAnswer(found: SearchResult | undefined, maxChars: number):
   return `${said}\n\nTo read one whole, memory_open:\n${refs.map((r) => `- ${r}`).join("\n")}`;
 }
 
-function described(memory: Fact | Excerpt): string {
+function described(memory: Opened["memory"]): string {
   return memory.type === "excerpt" && memory.date
     ? `${memory.date.slice(0, 10)}: ${memory.text}`
     : memory.text;

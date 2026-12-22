@@ -23,7 +23,13 @@ def every_request() -> list[httpx.Request]:
     client.me()
     client.users(limit=10, cursor="ann")
     dana.add(
-        {"text": "t", "id": "i", "at": "2026-10-01", "about": ["project:atlas"]},
+        {
+            "text": "t",
+            "id": "i",
+            "at": "2026-10-01",
+            "about": ["project:atlas"],
+            "procedure": {"when": "When releasing", "steps": ["Run the tests"]},
+        },
         wait=True,
         redact=True,
         kind="note",

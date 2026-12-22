@@ -214,6 +214,32 @@ func TestSubjectRelatedWaysAndLessons(t *testing.T) {
 	}
 }
 
+func TestASuggestedProcedureWaitsAndOpens(t *testing.T) {
+	steps := &Procedure{When: "When releasing", Steps: []string{"Run the tests", "Put it on staging"}}
+	item, err := shape(Item{Text: "t", Procedure: steps}, AddOptions{})
+	if err != nil || item["procedure"] != steps {
+		t.Fatalf("%v %v", item, err)
+	}
+	item, _ = shape(Item{Text: "t", DropProcedure: true}, AddOptions{})
+	if held, sent := item["procedure"]; !sent || held != nil {
+		t.Fatalf("taking it back is a null, sent: %v", item)
+	}
+	added := parseAddResult([]byte(`{"items": [{"id": "r", "status": "stored", "procedure": "waiting"}]}`))
+	if added.Items[0].Procedure != "waiting" {
+		t.Fatalf("%+v", added)
+	}
+	r := must[*Rules](t)(answered(t, `{"rules": [], "proposed": [{"rule": "r3", "text": "x", "refs": [],
+		"when": "When releasing", "steps": ["Run the tests"], "by": "Claude", "said": "s"}]}`).Rules(bg))
+	if p := r.Proposed[0]; p.When != "When releasing" || len(p.Steps) != 1 || p.By != "Claude" || p.Said != "s" {
+		t.Fatalf("%+v", p)
+	}
+	o := must[*Opened](t)(answered(t, `{"memory": {"type": "procedure", "ref": "mem_r3", "text": "x",
+		"when": "When releasing", "steps": ["Run the tests"]}}`).Open(bg, "mem_r3"))
+	if p, ok := o.Memory.(OpenedProcedure); !ok || p.Steps[0] != "Run the tests" {
+		t.Fatalf("%+v", o)
+	}
+}
+
 func TestRulesAndTheirAnswer(t *testing.T) {
 	r := must[*Rules](t)(answered(t, rulesJSON).Rules(bg))
 	if r.Rules[0].Text != "Ask before a paid run" || r.Proposed[0].Rule != "r2" || r.Proposed[0].Refs[0] != "mem_f5" {

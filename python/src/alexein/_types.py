@@ -24,9 +24,18 @@ class Author(TypedDict, total=False):
     self: bool
 
 
+class Procedure(TypedDict):
+    """How the person wants a repeated job done: `when` it applies ("When releasing") and its
+    `steps`, in order."""
+
+    when: str
+    steps: list[str]
+
+
 class Item(TypedDict, total=False):
     """One thing to remember. Only `text` is required. Send it again with the same `id` to edit
-    it; set `expires` (an ISO date) for what stops being true."""
+    it; set `expires` (an ISO date) for what stops being true. `procedure`, on the app user's own
+    words (an `author` with `self`), waits in `rules()` for their yes; None takes it back."""
 
     text: str
     kind: Literal["message", "document", "note"]
@@ -37,6 +46,7 @@ class Item(TypedDict, total=False):
     session: str
     title: str
     about: list[str]
+    procedure: Procedure | None
     expires: str
     metadata: Json
 

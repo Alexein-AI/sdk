@@ -290,6 +290,11 @@ RULES = {
     "rules": [{"rule": "r1", "text": "Ask before a paid run", "refs": ["mem_f4"]}],
     "proposed": [{"rule": "r2", "text": "Send write-ups as HTML", "refs": ["mem_f5"]}],
 }
+STEPS = ["Run the tests", "Put it on staging"]
+SUGGESTED = {
+    "rule": "r3", "text": "When releasing: 1. Run the tests; 2. Put it on staging", "refs": [],
+    "when": "When releasing", "steps": STEPS, "by": "Claude", "said": "Test, then staging.",
+}  # fmt: skip
 FEEDBACK = {"search_id": "srch_7Hq2mN4xKd9", "verdict": "wrong", "status": "queued"}
 REFRESHED = {"status": "queued"}
 

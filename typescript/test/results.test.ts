@@ -282,9 +282,34 @@ describe("people and things", () => {
     expect(found.lessons).toEqual([]);
   });
 
+  it("a suggested procedure waits, and opens by its ref once followed", async () => {
+    const procedure = { when: "When releasing", steps: ["Run the tests", "Put it on staging"] };
+    const added = await answering({
+      items: [{ id: "r", status: "stored", procedure: "waiting" }],
+    }).add({
+      text: "Test, then staging.",
+      author: { self: true },
+      procedure,
+    });
+    expect(added.items[0]!.procedure).toBe("waiting");
+    const card = {
+      rule: "r3",
+      text: "When releasing: ...",
+      refs: [],
+      ...procedure,
+      by: "Claude",
+      said: "Test, then staging.",
+    };
+    expect((await answering({ rules: [], proposed: [card] }).rules()).proposed).toEqual([card]);
+    const memory = { type: "procedure", ref: "mem_r3", text: card.text, ...procedure };
+    expect((await answering({ memory }).open("mem_r3")).memory).toMatchObject(memory);
+  });
+
   it("rules: those followed and those waiting, and an answer to one", async () => {
     const found = await answering(F.RULES).rules();
-    expect(found.rules).toEqual([{ rule: "r1", text: "Ask before a paid run", refs: ["mem_f4"] }]);
+    expect(found.rules).toMatchObject([
+      { rule: "r1", text: "Ask before a paid run", refs: ["mem_f4"], steps: null },
+    ]);
     const user = answering({ rule: "r2", keep: true });
     expect(await user.answerRule(found.proposed[0]!, true)).toEqual({ rule: "r2", keep: true });
     await expect(user.answerRule("", true)).rejects.toThrow(RangeError);
