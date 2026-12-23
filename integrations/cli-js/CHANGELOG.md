@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 - 2026-12-23
 
 - The memory skill `connect` installs tells the assistant to suggest how you want a repeated job done, with
   `memory_suggest_procedure`. It waits for your yes, on a card in apps that show one or at the link the assistant

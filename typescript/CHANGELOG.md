@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.10 - 2026-12-23
 
 - Removed: `user.lessons()` is gone, and the types it answered with. The API no longer offers lessons for an app user: it answers an
   earlier version of this client with an empty list.
