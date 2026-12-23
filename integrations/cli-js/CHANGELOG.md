@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1 - 2026-12-23
+
+- The memory skill `connect` installs calls the writing style tool by its new name, `memory_writing_style`.
+
 ## 0.11.0 - 2026-12-23
 
 - The memory skill `connect` installs tells the assistant to suggest how you want a repeated job done, with
