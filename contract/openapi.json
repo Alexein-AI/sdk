@@ -2427,7 +2427,7 @@
   "/memory/how_they_work": {
    "post": {
     "summary": "How They Work",
-    "description": "How the person works: `cards`, plain lines on the routines they follow before an action\nand on how they write on each surface, each with the counts it rests on and the refs of the\nfacts it cites; then `procedures`, those routines' counts in full, and `voice`, how they\nwrite on `surface`, or where they write most. `who` names someone else in this memory. Free.",
+    "description": "How the person writes: `cards`, a plain line for each surface, with the counts it rests on\nand the refs of the facts it cites; then `voice`, how they write on `surface`, or where they\nwrite most. `who` names someone else in this memory. `procedures` is always empty. Free.",
     "operationId": "memory_how_they_work",
     "requestBody": {
      "content": {
@@ -2447,140 +2447,6 @@
          "additionalProperties": true,
          "type": "object",
          "title": "Response How They Work Memory How They Work Post"
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "X-Alexein-User is missing, or is not a usable app user id.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "No bearer, or one this service did not issue.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "The organisation has no access to memory.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "No memory for this app user yet, or nothing by this ref.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "The body is over a megabyte.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "The body is not what the route takes: `detail` says what was expected and links the route's page; `errors` names each field and what it takes.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "429": {
-      "description": "Too many requests at once or in a minute: retry after the Retry-After header's seconds. X-RateLimit-Scope says whose limit: `org`, the organisation's plan's, or `user`, the app user's.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "503": {
-      "description": "Briefly unavailable: retry after the Retry-After header's seconds.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    },
-    "parameters": [
-     {
-      "name": "X-Alexein-User",
-      "in": "header",
-      "required": true,
-      "description": "The app user whose memory this is: your own id for them. Letters, digits, '.', '_' and '-', beginning with a letter or digit, and at most 35 characters.",
-      "schema": {
-       "type": "string",
-       "minLength": 1,
-       "maxLength": 64
-      }
-     },
-     {
-      "name": "X-Request-Id",
-      "in": "header",
-      "required": false,
-      "description": "Your id for this request, returned on the response and kept in the log.",
-      "schema": {
-       "type": "string",
-       "maxLength": 128
-      }
-     }
-    ]
-   }
-  },
-  "/memory/lessons": {
-   "post": {
-    "summary": "Lessons",
-    "description": "What an assistant should know for a task like this one: `cards`, lessons from the person\n- how they corrected an assistant, and the notes they left on answers - the most like `task`\nfirst, each with the refs of the facts it cites; then `lessons`, what earlier attempts at\nsimilar tasks taught. Free.",
-    "operationId": "memory_lessons",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/Task"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "type": "object",
-         "title": "Response Lessons Memory Lessons Post"
         }
        }
       }
@@ -5144,21 +5010,6 @@
     },
     "type": "object",
     "title": "Summary"
-   },
-   "Task": {
-    "properties": {
-     "task": {
-      "type": "string",
-      "maxLength": 2000,
-      "minLength": 1,
-      "title": "Task"
-     }
-    },
-    "type": "object",
-    "required": [
-     "task"
-    ],
-    "title": "Task"
    },
    "Users": {
     "properties": {

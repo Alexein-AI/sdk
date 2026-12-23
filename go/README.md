@@ -162,7 +162,6 @@ _, err = dana.Feedback(ctx, result.SearchID, alexein.VerdictWrong, &alexein.Feed
 | `user.Subject(ctx, name, &SubjectOptions{Limit})` | `subject` |
 | `user.Related(ctx, ref)` | `related` |
 | `user.HowTheyWork(ctx, &HowTheyWorkOptions{Who, Surface})` | `how_they_work` |
-| `user.Lessons(ctx, task)` | `lessons` |
 | `user.History(ctx, subject, &HistoryOptions{Attribute})` | `history` |
 | `user.Summary(ctx)` | `summary` |
 | `user.Profile(ctx, &ProfileOptions{MaxTokens})` | `profile` |

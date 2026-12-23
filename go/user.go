@@ -180,17 +180,10 @@ type HowTheyWorkOptions struct {
 	Surface string
 }
 
-// HowTheyWork is how the person works - their routines before an action and how they write on
-// each surface - for an agent about to act or write for them.
+// HowTheyWork is how the person writes on each surface, for an agent about to write for them.
 func (u *User) HowTheyWork(ctx context.Context, opts *HowTheyWorkOptions) (*Ways, error) {
 	o := orZero(opts)
 	return call(ctx, u, post("how_they_work", body{"who": o.Who, "surface": o.Surface}), parseWays)
-}
-
-// Lessons is what an assistant should know before task: how the person corrected assistants
-// and the notes they left on answers, most like it first.
-func (u *User) Lessons(ctx context.Context, task string) (*Lessons, error) {
-	return call(ctx, u, post("lessons", body{"task": task}), parseLessons)
 }
 
 // HistoryOptions narrow a history to one attribute.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.11 - 2026-12-23
+
+- Removed: `user.lessons()` is gone, and the types it answered with. The API no longer offers lessons for an app user: it answers an
+  earlier version of this client with an empty list.
+- `how_they_work()` is how the person writes: the API no longer counts routines, so `procedures` is always empty and no card
+  is a `routine`.
+
 ## 0.3.10 - 2026-12-15
 
 - The package's description on PyPI, in Alexein's new words. No code changes.

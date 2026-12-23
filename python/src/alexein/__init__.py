@@ -51,7 +51,14 @@ from alexein._results import (
     UsersPage,
     Value,
 )
-from alexein._subjects import Card, Lessons, Line, Link, Related, Subject, Ways
+from alexein._subjects import (
+    Card,
+    Line,
+    Link,
+    Related,
+    Subject,
+    Ways,
+)
 from alexein._types import Author, Item, Verdict
 from alexein._user import User
 from alexein._version import __version__
@@ -99,7 +106,6 @@ __all__ = [
     "ItemStatus",
     "ItemsPage",
     "Known",
-    "Lessons",
     "Line",
     "Link",
     "Me",

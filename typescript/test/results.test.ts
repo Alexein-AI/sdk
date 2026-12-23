@@ -264,24 +264,11 @@ describe("people and things", () => {
     const found = await answering(F.WAYS).howTheyWork();
     expect(found.who).toBe("Alice Chen");
     expect(found.cards.map((c) => [c.kind, c.surface, c.refs])).toEqual([
-      ["routine", null, ["mem_f8"]],
+      ["style", "mail", ["mem_f8"]],
       ["style", "slack", []],
     ]);
-    expect(found.cards[0]!.raw.procedures).toEqual([{ anchor: "merged", occurrences: 41 }]);
-    expect([found.procedures, found.voice]).toEqual([["merged: ran 38/41"], "slack: 412 messages"]);
-  });
-
-  it("lessons: the person's cards, then what earlier attempts taught", async () => {
-    const found = await answering(F.LESSONS).lessons("Draft a reply to Ada");
-    expect(found.task).toBe("Draft a reply to Ada");
-    expect(found.cards[0]).toMatchObject({
-      kind: "lesson",
-      from: ["correction"],
-      refs: ["mem_f3"],
-    });
-    expect(found.lessons.map((l) => [l.kind, l.text])).toEqual([
-      ["strategy", "Lead with the decision."],
-    ]);
+    expect(found.cards[0]!.raw.voice).toEqual({ messages: 41 });
+    expect([found.procedures, found.voice]).toEqual([[], "slack: 412 messages"]);
   });
 });
 

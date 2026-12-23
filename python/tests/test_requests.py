@@ -86,7 +86,6 @@ CASES: list[tuple[Any, str, Any]] = [
         "how_they_work",
         {"who": "Ada", "surface": "slack"},
     ),
-    (lambda u: u.lessons("Draft a reply"), "lessons", {"task": "Draft a reply"}),
     (lambda u: u.history("Dana"), "history", {"subject": "Dana"}),
     (
         lambda u: u.history("Dana", attribute="city"),
