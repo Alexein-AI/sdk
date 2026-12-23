@@ -1,6 +1,6 @@
 {
   "name": "@alexein/sdk",
-  "version": "0.3.9",
+  "version": "0.3.10",
   "description": "Memory layer for your AI agents, your apps, and you. JavaScript and TypeScript client for Alexein, with LangGraph.js, LangChain, OpenAI Agents SDK, Vercel AI SDK and Mastra integrations.",
   "license": "MIT",
   "author": "Alexein AI",
