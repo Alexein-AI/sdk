@@ -129,8 +129,8 @@ def test_dry_run_and_key_setup_work_as_for_langgraph(project: Project) -> None:
 def test_the_command_line_takes_crewai(project: Project, monkeypatch: pytest.MonkeyPatch) -> None:
     crewai_project(project)
     monkeypatch.chdir(project.root)
-    assert main(["init", "crewai", "--no-install", "--yes", "--fast"], quiet()) == 0
-    assert "FAST = True" in project.text("src/my_crew/memory.py")
+    assert main(["init", "crewai", "--no-install", "--yes", "--check"], quiet()) == 0
+    assert "FAST = False" in project.text("src/my_crew/memory.py")
 
 
 def test_an_unknown_framework_names_both(project: Project) -> None:

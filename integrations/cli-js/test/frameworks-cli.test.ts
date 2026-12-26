@@ -166,7 +166,7 @@ describe.each(FRAMEWORKS)("init $name", (f) => {
     const cwd = process.cwd();
     process.chdir(p.root);
     try {
-      expect(await main(["init", f.name, "--no-install", "--fast", "--yes"], quiet())).toBe(0);
+      expect(await main(["init", f.name, "--no-install", "--check", "--yes"], quiet())).toBe(0);
       const console = quiet();
       expect(await main(["create", f.name, "my-agent", "--yes"], console)).toBe(2);
       expect(said(console)).toContain(`no project template for "${f.name}"`);
@@ -174,7 +174,7 @@ describe.each(FRAMEWORKS)("init $name", (f) => {
     } finally {
       process.chdir(cwd);
     }
-    expect(text(p, "memory.ts")).toContain("export const FAST = true;");
+    expect(text(p, "memory.ts")).toContain("export const FAST = false;");
     expect(existsSync(join(p.root, "my-agent"))).toBe(false);
   });
 

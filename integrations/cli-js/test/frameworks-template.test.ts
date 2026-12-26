@@ -72,7 +72,7 @@ describe.each(Object.keys(TEMPLATES) as Framework[])("the file for %s", (framewo
       (i) => i[1]!,
     );
     expect(imports.every((i) => i.startsWith("@alexein/sdk"))).toBe(true);
-    expect(text).toContain("export const FAST = false;");
+    expect(text).toContain("export const FAST = true;");
     for (const setting of ["STRICT = false", "MAX_CHARS = 4000", "TIMEOUT = 10_000"])
       expect(text).toContain(setting);
   });
@@ -100,7 +100,7 @@ async function agentTurn(m: Module) {
 
 describe("langchain: the middleware in createAgent", () => {
   it("recalls before the model and saves the turn after, for the run's user", async () => {
-    const { module: m, sent } = await load("langchain", answer, { fast: true });
+    const { module: m, sent } = await load("langchain", answer, { fast: false });
 
     const { out, system } = await agentTurn(m);
 
@@ -108,7 +108,7 @@ describe("langchain: the middleware in createAgent", () => {
     expect(routes(sent)).toEqual(["search", "add"]);
     expect(users(sent)).toEqual(new Set(["dana"]));
     expect(sent[0]!.headers["User-Agent"]).toMatch(/^alexein-js\/\S+ langchain$/);
-    expect(bodies(sent, "search")[0]).toEqual({ query: "Where do I live?", fast: true });
+    expect(bodies(sent, "search")[0]).toEqual({ query: "Where do I live?", fast: false });
     expect(system).toMatch(/^Be brief\.\n\n/);
     expect(system).toContain("- Dana lives in Lisbon.");
     expect(bodies(sent, "add")[0]!.items).toEqual([
@@ -209,7 +209,7 @@ describe.skipIf(!NODE_22)("mastra: the processor and tools in an Agent", () => {
     expect(routes(sent)).toEqual(["search", "add"]);
     expect(users(sent)).toEqual(new Set(["dana"]));
     expect(sent[0]!.headers["User-Agent"]).toMatch(/ mastra$/);
-    expect(bodies(sent, "search")[0]).toEqual({ query: "Where do I live?", fast: false });
+    expect(bodies(sent, "search")[0]).toEqual({ query: "Where do I live?", fast: true });
     expect(systemOf(model)).toContain("- Dana lives in Lisbon.");
     const items = bodies(sent, "add")[0]!.items;
     expect(items.map((i: any) => [i.role, i.text, i.author, i.session])).toEqual([
@@ -270,7 +270,7 @@ describe.skipIf(!NODE_22)("ai-sdk: the middleware and tools in generateText", ()
 
   it("gives the tools its settings, and memory_add only with --tools-only", async () => {
     const { module: m, sent } = await load("ai-sdk", answer, {
-      fast: true,
+      fast: false,
       edits: [["MAX_CHARS = 4000", "MAX_CHARS = 30"]],
     });
     const tools = m.memoryTools("dana");
@@ -278,7 +278,7 @@ describe.skipIf(!NODE_22)("ai-sdk: the middleware and tools in generateText", ()
     const found = await tools.memory_search.execute({ query: "home" }, { toolCallId: "c1" });
     expect(found).toMatch(/^- Dana lives in Lisbon\./);
     expect(found).not.toContain("I moved"); // 30 characters hold the first memory alone
-    expect(bodies(sent, "search")[0]).toEqual({ query: "home", fast: true });
+    expect(bodies(sent, "search")[0]).toEqual({ query: "home", fast: false });
     const { module: only } = await load("ai-sdk", answer, { parts: ["tools"] });
     expect(only.memoryMiddleware).toBeUndefined();
     const every = Object.keys(only.memoryTools("dana"));

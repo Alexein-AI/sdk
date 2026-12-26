@@ -87,7 +87,7 @@ export function alexeinTools(
 ): AlexeinTools {
   const settings = (isClient(memory) || options ? options : memory) as AlexeinToolsOptions;
   const userId = checkedUserId(settings.userId);
-  const { session, fast = false, maxChars = 4000, strict = false, write = false } = settings;
+  const { session, fast = true, maxChars = 4000, strict = false, write = false } = settings;
   const lazy = clientFor(isClient(memory) ? memory : undefined, strict, settings.timeout);
   const user = (): User => lazy.client.user(userId);
 

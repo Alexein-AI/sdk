@@ -93,7 +93,7 @@ def test_a_turn_is_recalled_before_the_model_and_saved_after():
     assert out["messages"][-1].text == "You live in Lisbon."
     search, add = recorded.requests
     assert search.url.path == "/v2/memory/search" and search.headers["x-alexein-user"] == "dana"
-    assert json.loads(search.content) == {"query": "Where do I live?"}
+    assert json.loads(search.content) == {"query": "Where do I live?", "fast": True}
     (call,) = model.seen
     prompt = system(call)
     assert prompt.startswith(f"Be brief.\n\n{QUOTED}\n<memory>\n")
@@ -183,10 +183,10 @@ def test_what_memory_holds_cannot_close_the_quote():
 
 
 def test_fast_and_max_chars():
-    mw, recorded = wired(fast=True, max_chars=30)
+    mw, recorded = wired(fast=False, max_chars=30)
     model = scripted("Hi.")
     agent(mw, model).invoke(asked("hi"), **RUN)
-    assert recorded.body(0) == {"query": "hi", "fast": True}
+    assert recorded.body(0) == {"query": "hi", "fast": False}
     assert system(model.seen[0]) == "Be brief."  # nothing fits in 30 characters
 
 
@@ -279,9 +279,9 @@ def test_requests_say_they_came_from_langchain():
 
 def test_the_client_it_makes_says_langchain(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("ALEXEIN_API_KEY", "tm_env")
-    mw = lc.AlexeinMiddleware(fast=True)
+    mw = lc.AlexeinMiddleware(fast=False)
     user = mw.memory.user({"user_id": "dana"})
-    assert mw.memory.fast and user.id == "dana"
+    assert not mw.memory.fast and user.id == "dana"
     client = mw.memory._sync  # pyright: ignore[reportPrivateUsage]
     assert client is not None and client.integration == "langchain" and client.fail_open
 

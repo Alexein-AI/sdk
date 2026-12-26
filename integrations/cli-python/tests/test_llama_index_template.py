@@ -65,7 +65,7 @@ async def test_a_run_is_recalled_before_the_model_and_saved_when_it_ends(
     assert recorded.users() == {"dana"}
     assert recorded.timeouts == [module.TIMEOUT]
     assert recorded.last.headers["user-agent"].endswith(" llama-index")
-    assert recorded.bodies("search") == [{"query": "Where do I live?"}]
+    assert recorded.bodies("search") == [{"query": "Where do I live?", "fast": True}]
     assert "- Dana lives in Lisbon." in system(seen[0])
     items = [i for b in recorded.bodies("add") for i in b["items"]]
     assert [(i["role"], i["text"], i["session"]) for i in items] == [
@@ -75,10 +75,10 @@ async def test_a_run_is_recalled_before_the_model_and_saved_when_it_ends(
 
 
 async def test_each_block_is_one_users(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    module, recorded = load(tmp_path, monkeypatch, fast=True)
+    module, recorded = load(tmp_path, monkeypatch, fast=False)
     await turn(module, "sam")
     assert recorded.users() == {"sam"}
-    assert recorded.bodies("search") == [{"query": "Where do I live?", "fast": True}]
+    assert recorded.bodies("search") == [{"query": "Where do I live?", "fast": False}]
     block = module.memory_block("sam")
     assert [t.metadata.name for t in block.tools()] == ["memory_search", "memory_open"]
     names = [t.metadata.name for t in block.tools(write=True)]

@@ -95,7 +95,7 @@ def test_a_run_is_recalled_before_the_model_and_saved_after(
     assert recorded.users() == {"dana"}
     assert recorded.timeouts == [module.TIMEOUT]
     assert recorded.last.headers["user-agent"].endswith(" agno")
-    assert recorded.bodies("search") == [{"query": "Where do I live?"}]
+    assert recorded.bodies("search") == [{"query": "Where do I live?", "fast": True}]
     assert told(model.calls[0]).startswith("Be brief.\n\nWhat you remember")
     items = recorded.bodies("add")[0]["items"]
     assert [(i["role"], i["text"], i.get("author"), i["session"]) for i in items] == [
@@ -105,9 +105,9 @@ def test_a_run_is_recalled_before_the_model_and_saved_after(
 
 
 def test_fast_and_the_toolkit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    module, recorded = load(tmp_path, monkeypatch, fast=True)
+    module, recorded = load(tmp_path, monkeypatch, fast=False)
     turn(module)
-    assert recorded.bodies("search") == [{"query": "Where do I live?", "fast": True}]
+    assert recorded.bodies("search") == [{"query": "Where do I live?", "fast": False}]
     assert list(module.memory.tools().functions) == ["memory_search", "memory_open"]
     every = list(module.memory.tools(write=True).functions)
     assert every == ["memory_search", "memory_open", "memory_add"]

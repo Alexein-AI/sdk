@@ -60,9 +60,9 @@ func TestEachMethodsRouteAndBody(t *testing.T) {
 		body  string
 	}{
 		{func() error {
-			_, err := user.Search(bg, "q", &SearchOptions{Before: "2026-12-01", After: "2026-01-01", Filters: filters, Fast: true, Origin: origin})
+			_, err := user.Search(bg, "q", &SearchOptions{Before: "2026-12-01", After: "2026-01-01", Filters: filters, Fast: Bool(false), Origin: origin})
 			return err
-		}, "search", `{"query": "q", "before": "2026-12-01", "after": "2026-01-01", "fast": true,
+		}, "search", `{"query": "q", "before": "2026-12-01", "after": "2026-01-01", "fast": false,
 			"filters": {"metadata": {"priority": {"gte": 3}}}, "provider": "github", "source": "items", "kind": ["issue"]}`},
 		{func() error { _, err := user.Search(bg, "q", nil); return err }, "search", `{"query": "q"}`},
 		{func() error { _, err := user.Grep(bg, "p", &GrepOptions{Limit: 5, Origin: origin}); return err },

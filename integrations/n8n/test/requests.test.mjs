@@ -54,7 +54,7 @@ const CASES = [
 		'search',
 		{
 			query: 'Where?',
-			fast: true,
+			fast: false,
 			searchOptions: {
 				after: '2026-01-01',
 				provider: 'github',
@@ -66,7 +66,7 @@ const CASES = [
 		'search',
 		{
 			query: 'Where?',
-			fast: true,
+			fast: false,
 			after: '2026-01-01',
 			provider: 'github',
 			source: 'acme/atlas',
@@ -78,7 +78,7 @@ const CASES = [
 		'search',
 		{ query: 'Where?', searchOptions: { filters: '{}' } },
 		'search',
-		{ query: 'Where?', fast: false },
+		{ query: 'Where?', fast: true },
 	],
 	['history', { subject: 'Dana', attribute: '' }, 'history', { subject: 'Dana' }],
 	[

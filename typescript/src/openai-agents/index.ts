@@ -74,7 +74,7 @@ export class AlexeinMemory {
   constructor(client?: Memory | IntegrationOptions, options: IntegrationOptions = {}) {
     const given = isClient(client) ? client : undefined;
     const settings = isClient(client) ? options : { ...client, ...options };
-    this.fast = settings.fast ?? false;
+    this.fast = settings.fast ?? true;
     this.maxChars = settings.maxChars ?? 4000;
     this.strict = settings.strict ?? false;
     this.#client = new LazyClient(given, "openai-agents", this.strict, settings.timeout);

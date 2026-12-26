@@ -93,7 +93,7 @@ async def test_an_agents_run_is_recalled_before_the_model_and_saved_when_it_ends
     assert str(response) == "You live in Lisbon."
     assert recorded.routes() == ["search", "add", "add"]  # recall, the question, the answer
     assert {r.headers["x-alexein-user"] for r in recorded.requests} == {"dana"}
-    assert recorded.bodies("search")[0] == {"query": "Where do I live?"}
+    assert recorded.bodies("search")[0] == {"query": "Where do I live?", "fast": True}
     (seen,) = model.calls
     assert "What you remember about this user" in system(seen)
     assert "- Dana lives in Lisbon." in system(seen)

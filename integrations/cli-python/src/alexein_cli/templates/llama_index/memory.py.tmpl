@@ -22,7 +22,7 @@ from alexein.llama_index import AlexeinMemoryBlock
 
 __all__ = ["memory_block"]
 
-# True skips search's relevance check: free and quicker, a little less precise.
+# True skips search's relevance check: free and quicker. False runs it, one paid call.
 FAST = {fast}
 
 # False keeps the conversation going while memory is down: a turn goes on without its

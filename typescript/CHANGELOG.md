@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A search is free by default, as the API's is now: the LangGraph, LangChain, Mastra, OpenAI Agents SDK and AI SDK
+  integrations default to `fast: true`. `fast: false` asks for the check, each memory checked against the question
+  and `answerable` said, at one paid model call.
+
 ## 0.3.10 - 2026-12-23
 
 - Removed: `user.lessons()` is gone, and the types it answered with. The API no longer offers lessons for an app user: it answers an

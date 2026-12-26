@@ -48,9 +48,8 @@ test('a search goes to its v2 route as the app user and comes back with a contex
 		notes: [],
 		memories: [{ type: 'excerpt', ref: 'mem_1', text: 'I moved to Lisbon.', date: null }],
 	};
-	const { context, sent } = fake(
-		[{ operation: 'search', user: 'dana', query: 'Where?', fast: true }],
-		() => ok(answer),
+	const { context, sent } = fake([{ operation: 'search', user: 'dana', query: 'Where?' }], () =>
+		ok(answer),
 	);
 	const [[out]] = await run(context);
 	assert.equal(sent[0].credential, 'alexeinApi');

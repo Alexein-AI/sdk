@@ -119,16 +119,16 @@ class AlexeinMemoryService(BaseMemoryService):
     for a model to call.
 
     `client` is an `AsyncMemory`; without one, one is made on first use, failing open, with a
-    10 s timeout. `fast` answers sooner and free, a little less precisely. `max_chars` bounds
-    what a search gives back. `strict` raises when memory is down, where by default a turn goes
-    on without it. A wrong key raises either way. `timeout` is the seconds each attempt of the
-    client made on first use may take."""
+    10 s timeout. `fast=False` asks for search's relevance check, at one paid model call.
+    `max_chars` bounds what a search gives back. `strict` raises when memory is down, where by
+    default a turn goes on without it. A wrong key raises either way. `timeout` is the seconds
+    each attempt of the client made on first use may take."""
 
     def __init__(
         self,
         client: AsyncMemory | None = None,
         *,
-        fast: bool = False,
+        fast: bool = True,
         max_chars: int = 4000,
         strict: bool = False,
         timeout: float = shared.TIMEOUT,

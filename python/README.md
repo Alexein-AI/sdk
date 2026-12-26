@@ -102,7 +102,7 @@ never saves an item twice.
 result = dana.search("What should I avoid cooking for Dana?")
 result.notes  # guidance for the model reading the answer
 result.memories  # in order: known lines, then facts, then excerpts
-result.answerable  # False when memory does not seem to hold the answer; None when not checked
+result.answerable  # False when memory does not seem to hold the answer; True only with fast=False; else None
 result.refs  # the ref of every fact and excerpt
 result.context(max_chars=4000)
 ```
@@ -123,7 +123,8 @@ dana.feedback(result, "wrong", note="Dana moved to Porto in October.")  # or "mi
 
 It takes the result or its `result.search_id`, and needs a key that writes.
 
-`fast=True` answers sooner, a little less precisely, and free: use it where a reply cannot wait, like a voice
+A search is free by default. `fast=False` checks each memory against the question and says whether memory holds
+the answer, at one paid model call; it takes longer, so leave it off where a reply cannot wait, like a voice
 agent's turn. `before` and `after` (ISO dates), `filters`, `provider`, `source` and `kind` narrow a search.
 
 ## Everything else
@@ -269,7 +270,7 @@ pip install "alexein[langgraph]"
 ```python
 from alexein.langgraph import AlexeinMemory, MemoryContext, MemoryState
 
-memory = AlexeinMemory()  # or AlexeinMemory(client, fast=False, max_chars=4000, strict=False)
+memory = AlexeinMemory()  # or AlexeinMemory(client, fast=True, max_chars=4000, strict=False)
 
 builder = StateGraph(MemoryState, context_schema=MemoryContext)
 builder.add_node("recall", memory.recall)  # what memory holds for the latest message
