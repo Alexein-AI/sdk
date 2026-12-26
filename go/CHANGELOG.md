@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.3 - 2026-12-26
 
 - `SearchOptions.Fast` is renamed `Check`, and turned the right way round: `Check: alexein.Bool(true)` asks for the
   check, each memory checked against the question and `Answerable` said, at one paid model call; nil, a search is

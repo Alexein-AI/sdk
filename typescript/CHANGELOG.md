@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.12 - 2026-12-26
 
 - `fast` is renamed `check`, and turned the right way round: `check: true` asks for the check, each memory checked
   against the question and `answerable` said, at one paid model call; left out, a search is free and not checked.
