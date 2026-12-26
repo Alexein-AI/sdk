@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 - 2026-12-26
 
 - `fast` is renamed `check`, and turned the right way round: `init` and `create` write `CHECK = false` and pass
   `check: CHECK`, and `--check` writes `CHECK = true`, each memory a search finds checked against the question, at

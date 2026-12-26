@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.2 - 2026-12-26
 
 - `recall_fast` and `tool_fast` are renamed `recall_check` and `tool_check`, and turned the right way round:
   `True` checks each memory against the question, at one paid model call; by default neither is sent and
