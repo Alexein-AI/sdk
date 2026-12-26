@@ -132,7 +132,7 @@ async def test_a_run_is_recalled_before_the_model_and_saved_after():
     assert result.text == "You live in Lisbon."
     assert recorded.routes() == ["search", "add"]
     assert {r.headers["x-alexein-user"] for r in recorded.requests} == {"dana"}
-    assert recorded.bodies("search")[0] == {"query": "Where do I live?", "fast": True}
+    assert recorded.bodies("search")[0] == {"query": "Where do I live?"}
     assert model.told().startswith("Be brief.\nWhat you remember")
     assert "- Dana lives in Lisbon." in model.told()
     items = recorded.bodies("add")[0]["items"]
@@ -381,3 +381,17 @@ async def test_making_one_needs_no_key(monkeypatch: pytest.MonkeyPatch):
     assert memory.user(None).id == "dana"
     made = memory._client  # pyright: ignore[reportPrivateUsage]
     assert made is not None and made.fail_open and made.integration == "agent-framework"
+
+
+# `fast`, the old name for `check` the other way round, is still taken: `fast=False` asks for it.
+@pytest.mark.parametrize(
+    ("given", "check"),
+    [
+        ({}, False),
+        ({"fast": False}, True),
+        ({"fast": True}, False),
+        ({"check": True, "fast": True}, True),
+    ],
+)
+def test_check_and_fast_its_old_name(given: dict[str, Any], check: bool):
+    assert AlexeinContextProvider(**given).check is check

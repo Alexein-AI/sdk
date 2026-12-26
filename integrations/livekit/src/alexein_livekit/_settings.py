@@ -32,11 +32,12 @@ class Settings:
     """"auto": recall before every reply and save every turn. "tools": the model decides."""
 
     # -- recall, before each reply (auto mode)
-    recall_fast: bool = True
-    """Searches skip the relevance check: free and quicker. False runs it on each recall: more
-    precise and slower, though a reply still waits no longer than `recall_timeout`; raise
-    `recall_timeout` with it, or a slower recall is left out of the reply."""
-    # 1.5 s: on api.alexein.ai a fast search for a caller with history took about 0.7 s at the
+    recall_check: bool = False
+    """True checks each memory a recall finds against the question first, at one paid model call
+    a recall: more precise and slower, though a reply still waits no longer than
+    `recall_timeout`; raise `recall_timeout` with it, or a slower recall is left out of the
+    reply."""
+    # 1.5 s: on api.alexein.ai a free search for a caller with history took about 0.7 s at the
     # service and about 1 s end to end (2026-11-04), so 0.5 s left every reply without memory.
     recall_timeout: float = 1.5
     """The longest a reply waits for memory, in seconds, however many model calls it makes."""
@@ -63,8 +64,8 @@ class Settings:
     so by default they are left out, and only earlier calls are searched."""
 
     # -- the model's tools
-    tool_fast: bool = True
-    """memory_search skips the relevance check, as with `recall_fast`."""
+    tool_check: bool = False
+    """memory_search checks each memory against the question, as with `recall_check`."""
     tool_timeout: float = 4.0
     """The longest memory_search and memory_open wait, in seconds."""
     save_timeout: float = 2.0

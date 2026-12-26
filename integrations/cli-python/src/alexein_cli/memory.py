@@ -70,8 +70,9 @@ def _search(user: User, args: argparse.Namespace, console: Console, _stdin: Stdi
         before=args.before,
         provider=args.provider,
         source=args.source,
-        # --check asks for the check; --fast skips it; neither leaves it to the API's default.
-        fast=False if args.check else (True if args.fast else None),
+        # --check asks for the check and --fast, the old flag, says not to; with neither,
+        # `check` is not sent.
+        check=True if args.check else (False if args.fast else None),
     )
     if args.json:
         return _print(console, found.raw)
@@ -245,7 +246,7 @@ def register(add: AddParser) -> None:
         action="store_true",
         help="check each memory against the question: one paid model call",
     )
-    checked.add_argument("--fast", action="store_true", help=argparse.SUPPRESS)  # the default now
+    checked.add_argument("--fast", action="store_true", help=argparse.SUPPRESS)  # the old flag
 
     latest = command("latest", "The most recent memories, newest first.")
     latest.add_argument("--limit", type=_count, metavar="N", help="how many (10 unless set)")

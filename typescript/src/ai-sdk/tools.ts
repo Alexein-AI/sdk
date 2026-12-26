@@ -15,6 +15,7 @@ import {
   LazyClient,
   SAVED,
   UNAVAILABLE,
+  checkOf,
   isClient,
   notFoundAnswer,
   openAnswer,
@@ -87,7 +88,8 @@ export function alexeinTools(
 ): AlexeinTools {
   const settings = (isClient(memory) || options ? options : memory) as AlexeinToolsOptions;
   const userId = checkedUserId(settings.userId);
-  const { session, fast = true, maxChars = 4000, strict = false, write = false } = settings;
+  const { session, maxChars = 4000, strict = false, write = false } = settings;
+  const check = checkOf(settings);
   const lazy = clientFor(isClient(memory) ? memory : undefined, strict, settings.timeout);
   const user = (): User => lazy.client.user(userId);
 
@@ -107,7 +109,7 @@ export function alexeinTools(
       "with memory_open.",
     inputSchema: z.object({ query: z.string().describe("What to look for") }),
     execute: ({ query }) =>
-      answer(async () => searchAnswer(await searchFor(user(), query, fast), maxChars)),
+      answer(async () => searchAnswer(await searchFor(user(), query, check), maxChars)),
   });
 
   const memory_open = tool({

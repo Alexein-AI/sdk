@@ -50,9 +50,10 @@ def _setup_flags(parser: argparse.ArgumentParser) -> None:
     checked.add_argument(
         "--check",
         action="store_true",
-        help="FAST = False: searches run the relevance check, one paid model call each",
+        help="CHECK = True: each memory checked against the question, one paid model call a search",
     )
-    # What searches do by default now, so the help leaves it out; taken, so a script with it runs.
+    # The old flag, CHECK = False, what init writes anyway: left out of the help, taken so a
+    # script with it runs.
     checked.add_argument("--fast", action="store_true", help=argparse.SUPPRESS)
     key = parser.add_argument_group("the key (all of it can be skipped, and done later)")
     key.add_argument(
@@ -203,7 +204,7 @@ def _options(args: argparse.Namespace) -> Options:
         graph=getattr(args, "graph", None),
         force=getattr(args, "force", False),
         install=not args.no_install,
-        fast=not args.check,
+        check=args.check,
         key=args.key,
         base_url=args.base_url,
         skip_key=args.skip_key or args.yes,

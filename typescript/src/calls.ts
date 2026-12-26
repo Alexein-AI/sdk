@@ -32,9 +32,11 @@ export interface SearchOptions extends Origin {
   after?: string;
   filters?: Filters;
   /**
-   * `false`: each memory checked against the question, and `answerable` said; one paid model
-   * call. Free and unchecked by default.
+   * `true`: each memory checked against the question, and `answerable` said; one paid model
+   * call. Free and unchecked when left out.
    */
+  check?: boolean;
+  /** @deprecated The old name for `check`, the other way round: `fast: false` is `check: true`. */
   fast?: boolean;
 }
 
@@ -124,7 +126,8 @@ export const search = (query: string, o: SearchOptions): Call<SearchResult> =>
     provider: o.provider,
     source: o.source,
     kind: kinds(o.kind),
-    fast: o.fast,
+    // Only `check` is sent: the old `fast` is turned into it.
+    check: o.check ?? (o.fast === undefined ? undefined : !o.fast),
   });
 
 export const grep = (pattern: string, o: GrepOptions): Call<Memories> =>

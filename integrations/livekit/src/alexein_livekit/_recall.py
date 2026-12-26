@@ -222,7 +222,7 @@ class Recall:
     async def _search(self, user: AsyncUser, query: str) -> str | None:
         """What memory holds, or None when it could not be asked."""
         s = self.settings
-        found = await self._ask(user, query, fast=s.recall_fast, **self.where())
+        found = await self._ask(user, query, check=s.recall_check, **self.where())
         if found is None:
             return None
         await self.ready(s.recall_timeout / 2)
@@ -238,7 +238,7 @@ class Recall:
 
     async def _about(self, user: AsyncUser) -> None:
         known = self.settings.recall_known
-        about = self._ask(user, _ABOUT, fast=self.settings.recall_fast) if known else _nothing()
+        about = self._ask(user, _ABOUT, check=self.settings.recall_check) if known else _nothing()
         found, recent = await asyncio.gather(about, self._latest(user))
         if found is not None:
             self._known = [line.text for line in found.known]
@@ -256,11 +256,11 @@ class Recall:
             return []
 
     async def _ask(
-        self, user: AsyncUser, query: str, *, fast: bool, **where: Any
+        self, user: AsyncUser, query: str, *, check: bool, **where: Any
     ) -> SearchResult | None:
         """Never raises: a call goes on however memory fails, a proxy's HTML page included."""
         try:
-            found = await user.search(query, fast=fast, **where)
+            found = await user.search(query, check=check or None, **where)
         except NotFoundError:  # nothing has been saved for this user yet (an older service)
             return SearchResult.parse({"query": query})
         except Exception as error:

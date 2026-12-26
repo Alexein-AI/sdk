@@ -24,29 +24,28 @@ import { nextSteps } from "./wiring.js";
 export const SDK = "@alexein/sdk";
 
 /**
- * What each framework's file needs, at least: `@alexein/sdk` 0.3, the first with
- * `@alexein/sdk/langgraph` and `@alexein/sdk/openai-agents`, and 0.3.8, the first with
- * `@alexein/sdk/langchain`, `@alexein/sdk/mastra` and `alexeinTools` in `@alexein/sdk/ai-sdk`; and
- * the peer dependencies those import - LangGraph.js 1 and LangChain core 1; the OpenAI Agents SDK
- * 0.21 and zod 4, which it asks for; LangChain 1.2.28; Mastra 1.11; the AI SDK 7.
+ * What each framework's file needs, at least: `@alexein/sdk` 0.3.12, the first whose integrations
+ * take `check`, which every file passes; and the peer dependencies those import - LangGraph.js 1
+ * and LangChain core 1; the OpenAI Agents SDK 0.21 and zod 4, which it asks for; LangChain 1.2.28;
+ * Mastra 1.11; the AI SDK 7.
  */
 export const MINIMUMS: Record<string, Record<string, string>> = {
   langgraph: {
-    [SDK]: "0.3",
+    [SDK]: "0.3.12",
     "@langchain/langgraph": "1.0",
     "@langchain/core": "1.0",
     zod: "3.25",
   },
-  "openai-agents": { [SDK]: "0.3", "@openai/agents": "0.21", zod: "4.0" },
+  "openai-agents": { [SDK]: "0.3.12", "@openai/agents": "0.21", zod: "4.0" },
   langchain: {
-    [SDK]: "0.3.8",
+    [SDK]: "0.3.12",
     langchain: "1.2.28",
     "@langchain/core": "1.0",
     "@langchain/langgraph": "1.0",
     zod: "3.25",
   },
-  mastra: { [SDK]: "0.3.8", "@mastra/core": "1.11", zod: "3.25" },
-  "ai-sdk": { [SDK]: "0.3.8", ai: "7.0", zod: "3.25" },
+  mastra: { [SDK]: "0.3.12", "@mastra/core": "1.11", zod: "3.25" },
+  "ai-sdk": { [SDK]: "0.3.12", ai: "7.0", zod: "3.25" },
 };
 /** How each is named to the developer. */
 export const NAMES: Record<string, string> = {
@@ -92,7 +91,8 @@ export interface Options {
   force: boolean;
   install: boolean;
   parts: readonly Part[];
-  fast: boolean;
+  /** `CHECK` in the written file: each memory a search finds checked against the question. */
+  checked: boolean;
   key?: string;
   baseUrl?: string;
   skipKey: boolean;
@@ -109,7 +109,7 @@ export function options(given: Partial<Options> = {}): Options {
     force: false,
     install: true,
     parts: PARTS,
-    fast: true,
+    checked: false,
     skipKey: false,
     dryRun: false,
     run: runCommand,
@@ -286,7 +286,7 @@ export function write(target: string, o: Options): string {
     written,
     render(`${o.framework.replace("-", "_")}/memory.ts.tmpl`, preset(o), {
       version: VERSION,
-      fast: String(o.fast),
+      check: String(o.checked),
     }),
   );
   return written;

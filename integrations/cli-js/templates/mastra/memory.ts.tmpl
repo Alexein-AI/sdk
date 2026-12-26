@@ -30,8 +30,8 @@
 
 import { AlexeinMemory } from "@alexein/sdk/mastra";
 
-/** True skips search's relevance check: free and quicker, less precise. */
-export const FAST = {fast};
+/** True checks each memory a search finds against the question: one paid model call, slower. */
+export const CHECK = {check};
 /** False goes on without memory while it is down, logging it; true throws. */
 export const STRICT = false;
 /** How much of what memory holds goes into the prompt, in characters. */
@@ -41,7 +41,7 @@ export const TIMEOUT = 10_000;
 
 // The client is made on first use, so importing this file needs no key.
 export const memory = new AlexeinMemory({
-  fast: FAST,
+  check: CHECK,
   maxChars: MAX_CHARS,
   strict: STRICT,
   timeout: TIMEOUT,

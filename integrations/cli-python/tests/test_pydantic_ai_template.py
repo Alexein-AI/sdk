@@ -66,7 +66,7 @@ async def test_a_run_is_recalled_before_the_model_and_saved_after(
     assert recorded.users() == {"dana"}
     assert recorded.timeouts == [module.TIMEOUT]
     assert recorded.last.headers["user-agent"].endswith(" pydantic-ai")
-    assert recorded.bodies("search") == [{"query": "Where do I live?", "fast": True}]
+    assert recorded.bodies("search") == [{"query": "Where do I live?"}]
     assert "- Dana lives in Lisbon." in said(seen[0])
     assert info is not None
     assert [t.name for t in info.function_tools] == ["memory_search", "memory_open"]
@@ -77,10 +77,10 @@ async def test_a_run_is_recalled_before_the_model_and_saved_after(
     ]
 
 
-async def test_fast_as_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    module, recorded = load(tmp_path, monkeypatch, fast=False)
+async def test_check_as_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    module, recorded = load(tmp_path, monkeypatch, check=True)
     await turn(module)
-    assert recorded.bodies("search") == [{"query": "Where do I live?", "fast": False}]
+    assert recorded.bodies("search") == [{"query": "Where do I live?", "check": True}]
 
 
 async def test_importing_needs_no_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

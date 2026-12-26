@@ -87,14 +87,14 @@ class AlexeinMemory(CrewMemory):
     to the app user `whose` named for the run.
 
     `client` is a `Memory`; without one, one is made on first use, failing open, with a 10 s
-    timeout. `fast=False` asks for search's relevance check, at one paid model call. `max_chars`
-    bounds what goes into a prompt. `strict` stops a run at kickoff when memory is down (CrewAI
-    itself logs and carries on past what memory raises during a task). A wrong key stops it
-    either way. `timeout` is the seconds each attempt of the client made on first use may
-    take."""
+    timeout. `check=True` checks each memory against the question, at one paid model call.
+    `max_chars` bounds what goes into a prompt. `strict` stops a run at kickoff when memory is
+    down (CrewAI itself logs and carries on past what memory raises during a task). A wrong key
+    stops it either way. `timeout` is the seconds each attempt of the client made on first use
+    may take."""
 
     client: Memory | None = Field(default=None, exclude=True)
-    fast: bool = True
+    check: bool = False
     max_chars: int = 4000
     strict: bool = False
     timeout: float = shared.TIMEOUT
@@ -102,6 +102,9 @@ class AlexeinMemory(CrewMemory):
 
     def __init__(self, client: Memory | None = None, **fields: Any) -> None:
         fields.setdefault("storage", _Nowhere())
+        # `fast`, the old name for `check` the other way round, is still taken.
+        if "fast" in fields:
+            fields["check"] = shared.checking(fields.get("check", False), fields.pop("fast"))
         super().__init__(client=client, **fields)
 
     def _client(self) -> Memory:
@@ -151,7 +154,7 @@ class AlexeinMemory(CrewMemory):
     def recall(self, query: str, *args: Any, limit: int = 10, **_: Any) -> list[MemoryMatch]:
         """What memory holds for a task, best first, at most `limit` lines in `max_chars`."""
         try:
-            found = self._current().search(query[-shared.MAX_QUERY :], fast=self.fast)
+            found = self._current().search(query[-shared.MAX_QUERY :], check=self.check or None)
         except NotFoundError:
             return []
         except AlexeinError as error:
@@ -279,7 +282,7 @@ class _Search(_Tool):
 
     def _run(self, query: str) -> str:
         try:
-            found = self._user().search(query[-shared.MAX_QUERY :], fast=self.owner.fast)
+            found = self._user().search(query[-shared.MAX_QUERY :], check=self.owner.check or None)
         except NotFoundError:
             return shared.NOTHING_FOUND
         except AlexeinError as error:

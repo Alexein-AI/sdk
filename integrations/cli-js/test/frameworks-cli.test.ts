@@ -39,7 +39,7 @@ const FRAMEWORKS: Framework[] = [
     declared: { langchain: "^1.6.0" },
     agent: 'import { createAgent } from "langchain";\n\nconst agent = createAgent({ model });\n',
     added: [
-      "@alexein/sdk@>=0.3.8",
+      "@alexein/sdk@>=0.3.12",
       "@langchain/core@>=1.0",
       "@langchain/langgraph@>=1.0",
       "zod@>=3.25",
@@ -52,7 +52,7 @@ const FRAMEWORKS: Framework[] = [
     declared: { "@mastra/core": "^1.11.0" },
     agent:
       'import { Agent } from "@mastra/core/agent";\n\nexport const a = new Agent({ id: "a" });\n',
-    added: ["@alexein/sdk@>=0.3.8", "zod@>=3.25"],
+    added: ["@alexein/sdk@>=0.3.12", "zod@>=3.25"],
     old: ["@mastra/core", "1.5.0", "1.11"],
   },
   {
@@ -60,7 +60,7 @@ const FRAMEWORKS: Framework[] = [
     template: "ai_sdk/memory.ts.tmpl",
     declared: { ai: "^7.0.0" },
     agent: 'import { generateText } from "ai";\n\nawait generateText({ model, prompt: "hi" });\n',
-    added: ["@alexein/sdk@>=0.3.8", "zod@>=3.25"],
+    added: ["@alexein/sdk@>=0.3.12", "zod@>=3.25"],
     old: ["ai", "6.0.12", "7.0"],
   },
 ];
@@ -92,7 +92,7 @@ describe.each(FRAMEWORKS)("init $name", (f) => {
     const written = text(p, "src/support/memory.ts");
     expect(written).toContain(`\`npx @alexein/cli init ${f.name}\` (@alexein/cli ${VERSION})`);
     expect(written).toContain(`from "@alexein/sdk/${f.name}";`);
-    expect(written).not.toMatch(/>>>|<<<|\{(version|fast)\}/);
+    expect(written).not.toMatch(/>>>|<<<|\{(version|check)\}/);
     expect(p.ran).toEqual([["npm", "install", ...f.added]]);
     const next = said(console);
     expect(next).toContain('from "./memory.js";');
@@ -174,12 +174,12 @@ describe.each(FRAMEWORKS)("init $name", (f) => {
     } finally {
       process.chdir(cwd);
     }
-    expect(text(p, "memory.ts")).toContain("export const FAST = false;");
+    expect(text(p, "memory.ts")).toContain("export const CHECK = true;");
     expect(existsSync(join(p.root, "my-agent"))).toBe(false);
   });
 
   it("is checked by doctor: the packages, their versions, and a key that saves", async () => {
-    // Each at its minimum, as npm would name it: 0.3.8, 1.11.0, 1.2.28.
+    // Each at its minimum, as npm would name it: 0.3.12, 1.11.0, 1.2.28.
     const version = (m: string) => [...m.split("."), "0", "0"].slice(0, 3).join(".");
     const installed = Object.fromEntries(
       Object.entries(MINIMUMS[f.name]!).map(([n, m]) => [n, version(m)]),
@@ -200,7 +200,7 @@ describe.each(FRAMEWORKS)("init $name", (f) => {
     const checked = said(console);
     expect(checked).toContain("✓ memory file memory.ts (written by 0.3.0)");
     expect(checked).toContain(`✓ dependencies: ${Object.keys(MINIMUMS[f.name]!).join(", ")}`);
-    expect(checked).toContain("✓ @alexein/sdk 0.3.8");
+    expect(checked).toContain("✓ @alexein/sdk 0.3.12");
     expect(checked).toContain(`✓ ${f.old[0]} ${version(f.old[2])}`);
   });
 });

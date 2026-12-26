@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `fast` is renamed `check`, and turned the right way round: `init` and `create` write `CHECK = false` and pass
+  `check: CHECK`, and `--check` writes `CHECK = true`, each memory a search finds checked against the question, at
+  one paid model call a search. `search --check` sends `check: true`. `--fast`, the old flag, is still taken and
+  hidden (`CHECK = false`; `search --fast` sends `check: false`). The written file needs `@alexein/sdk` 0.3.12.
+- The hooks' search before each prompt no longer sends `fast`: the API's search is free and not checked by default.
+
 ## 0.12.0 - 2026-12-26
 
 - Searches are free by default, as the API's are now: `init` and `create` write `FAST = true`, and `search` leaves

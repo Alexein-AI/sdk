@@ -46,8 +46,8 @@ import { alexeinMiddleware } from "@alexein/sdk/ai-sdk";
 import { alexeinTools } from "@alexein/sdk/ai-sdk";
 // <<< tools_only
 
-/** True skips search's relevance check in the tools: free and quicker. */
-export const FAST = {fast};
+/** True checks each memory the tools find against the question: one paid model call, slower. */
+export const CHECK = {check};
 /** False: a tool says memory is down, and logs it; true throws. The middleware goes on. */
 export const STRICT = false;
 /** How much of what memory holds a tool answers with, in characters. */
@@ -78,7 +78,7 @@ export const memoryTools = (userId: string, session?: string) =>
   alexeinTools(memory(), {
     userId,
     session,
-    fast: FAST,
+    check: CHECK,
     maxChars: MAX_CHARS,
     strict: STRICT,
 // >>> tools_only

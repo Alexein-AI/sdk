@@ -4,7 +4,7 @@
  * ```ts
  * import { AlexeinMemory, MemoryAnnotation } from "@alexein/sdk/langgraph";
  *
- * const memory = new AlexeinMemory(); // or new AlexeinMemory(client, { fast, maxChars, strict })
+ * const memory = new AlexeinMemory(); // or new AlexeinMemory(client, { check, maxChars, strict })
  * const graph = new StateGraph(MemoryAnnotation)
  *   .addNode("recall", memory.recall) // what memory holds for the latest human message
  *   .addNode("agent", agent) // yours: put memory.prompt(state) in its system prompt
@@ -31,6 +31,7 @@ import {
   LazyClient,
   SAVED,
   UNAVAILABLE,
+  checkOf,
   isClient,
   notFoundAnswer,
   openAnswer,
@@ -107,7 +108,7 @@ export class AlexeinMemory {
   /** The User-Agent token of the client made on first use; `@alexein/sdk/langchain` says its own. */
   protected static readonly integration: string = "langgraph";
 
-  readonly fast: boolean;
+  readonly check: boolean;
   readonly maxChars: number;
   readonly strict: boolean;
   readonly #client: LazyClient;
@@ -116,7 +117,7 @@ export class AlexeinMemory {
   constructor(client?: Memory | IntegrationOptions, options: IntegrationOptions = {}) {
     const given = isClient(client) ? client : undefined;
     const settings = isClient(client) ? options : { ...client, ...options };
-    this.fast = settings.fast ?? true;
+    this.check = checkOf(settings);
     this.maxChars = settings.maxChars ?? 4000;
     this.strict = settings.strict ?? false;
     this.#client = new LazyClient(given, new.target.integration, this.strict, settings.timeout);
@@ -138,7 +139,7 @@ export class AlexeinMemory {
     const asked = lastHuman(state.messages)?.text.trim();
     const user = this.user(config); // first: a run with no user says so, whatever else is missing
     if (!asked) return { memory: "" };
-    const found = await searchFor(user, asked, this.fast);
+    const found = await searchFor(user, asked, this.check);
     return { memory: found?.context(this.maxChars) ?? "" };
   };
 
@@ -177,7 +178,7 @@ export class AlexeinMemory {
   private searchTool() {
     return tool(
       async ({ query }, config) => {
-        const found = await searchFor(this.user(config), query, this.fast);
+        const found = await searchFor(this.user(config), query, this.check);
         return searchAnswer(found, this.maxChars);
       },
       {

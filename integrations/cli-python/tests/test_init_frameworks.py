@@ -101,7 +101,7 @@ def agent_file(project: Project, path: str, text: str) -> None:
 
 def added(framework: Framework) -> str:
     """What `init` adds: the client with the framework's extra, at the release that has it."""
-    return f"alexein[{framework.name}]>=0.3.9"
+    return f"alexein[{framework.name}]>=0.3.13"
 
 
 # ----------------------------------------------------------------------------- where it goes --
@@ -213,7 +213,7 @@ def test_an_old_version_installed_stops_with_the_upgrade(
 def test_the_client_already_there_with_the_extra_is_kept(
     project: Project, framework: Framework
 ) -> None:
-    project.uv(f'{framework.declared}, "alexein[{framework.name}]>=0.3.9"')
+    project.uv(f'{framework.declared}, "alexein[{framework.name}]>=0.3.13"')
     _, console = project.init(framework=framework.name)
     assert project.ran == []
     assert f"kept     {added(framework)}: already a dependency" in said(console)
@@ -234,7 +234,7 @@ def test_the_command_line_takes_it(
     project.uv(framework.declared)
     monkeypatch.chdir(project.root)
     assert main(["init", framework.name, "--no-install", "--check", "--yes"], quiet()) == 0
-    assert "FAST = False" in project.text("memory.py")
+    assert "CHECK = True" in project.text("memory.py")
 
 
 @each
@@ -270,8 +270,8 @@ def checks(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return ran
 
 
-def set_up(root: Path, framework: Framework, client: str = "0.3.9") -> None:
-    deps = f'{framework.declared}, "alexein[{framework.name}]>=0.3.9"'
+def set_up(root: Path, framework: Framework, client: str = "0.3.13") -> None:
+    deps = f'{framework.declared}, "alexein[{framework.name}]>=0.3.13"'
     (root / "pyproject.toml").write_text(f'[project]\nname = "a"\ndependencies = [{deps}]\n')
     site = root / ".venv" / "lib" / "python3.12" / "site-packages"
     for package, minimum in MINIMUMS[framework.name].items():
@@ -280,7 +280,7 @@ def set_up(root: Path, framework: Framework, client: str = "0.3.9") -> None:
     (root / ".venv" / "bin").mkdir()
     (root / ".venv" / "bin" / "python").write_text("")
     template = f"{framework.name.replace('-', '_')}/memory.py.tmpl"
-    (root / "memory.py").write_text(render(template, (), {"version": "0.7.0", "fast": "False"}))
+    (root / "memory.py").write_text(render(template, (), {"version": "0.7.0", "check": "False"}))
     (root / ".env").write_text(f"{env.KEY}=tm_x\n")
     (root / ".gitignore").write_text(".env\n")
 
@@ -298,7 +298,7 @@ def test_doctor_passes_a_project_that_is_set_up(
     named = NAMES[framework.name]
     assert f"✓ memory file memory.py (written by 0.7.0, for {named})" in text
     assert f"✓ dependencies: {added(framework)}" in text
-    assert "✓ alexein 0.3.9" in text and f"✓ {framework.old[0]} {framework.old[2]}.0" in text
+    assert "✓ alexein 0.3.13" in text and f"✓ {framework.old[0]} {framework.old[2]}.0" in text
     assert f"✓ {framework.module} imports" in text and checks == [f"import {framework.module}"]
 
 
@@ -306,10 +306,10 @@ def test_doctor_passes_a_project_that_is_set_up(
 def test_doctor_stops_on_a_client_without_the_integration(
     tmp_path: Path, checks: list[str], framework: Framework
 ) -> None:
-    set_up(tmp_path, framework, client="0.3.8")
+    set_up(tmp_path, framework, client="0.3.12")
     console = quiet()
     assert doctor(tmp_path, console) == 1
-    assert "✗ alexein 0.3.8 is older than 0.3.9" in said(console)
+    assert "✗ alexein 0.3.12 is older than 0.3.13" in said(console)
 
 
 @each

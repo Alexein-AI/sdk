@@ -36,16 +36,31 @@ def _shown(fake: FakeLLM) -> str:
     return next((t for r, t in fake.calls[-1] if r == "assistant" and "<memory>" in t), "")
 
 
-async def test_recall_fast_and_tool_fast_are_apart() -> None:
+async def test_recall_check_and_tool_check_are_apart() -> None:
     service = MemoryService(hits=[LOCKER])
-    memory = _memory(service, recall_fast=False, tool_fast=True)
+    memory = _memory(service, recall_check=True)
     await _turn(memory, "What is my locker code at the gym?", memory_tools=False)
     recall = next(s for s in service.searches if s["query"].startswith("What is my locker"))
-    assert recall["fast"] is False  # memory's model filter judges this one
+    assert recall["check"] is True  # each memory checked against the question
     search, _open = memory.tools()
     await search("locker code")
-    assert service.searches[-1]["fast"] is True
+    assert "check" not in service.searches[-1] and "fast" not in service.searches[-1]
     await memory.aclose()
+
+
+@pytest.mark.parametrize(
+    ("given", "recall", "tool"),
+    [
+        ({"recall_fast": False, "tool_fast": False}, True, True),
+        ({"recall_fast": True, "tool_fast": True}, False, False),
+        ({"recall_check": True, "recall_fast": True}, True, False),
+    ],
+)
+def test_recall_fast_and_tool_fast_the_old_names_are_still_taken(
+    given: dict[str, Any], recall: bool, tool: bool
+) -> None:
+    memory = _memory(MemoryService(), **given)
+    assert (memory.settings.recall_check, memory.settings.tool_check) == (recall, tool)
 
 
 async def test_search_current_call_lifts_the_earlier_calls_only_rule() -> None:

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `fast` is renamed `check`, and turned the right way round: `check=True` asks for the check, each memory checked
+  against the question and `answerable` said, at one paid model call; unset, a search is free and not checked.
+  The same in every integration (`check=False` by default, sent only when true) and in `wrap_anthropic` and
+  `wrap_openai`. `fast` is the old name, still accepted: `fast=False` is `check=True`. Only `check` is sent.
+
 ## 0.3.12 - 2026-12-26
 
 - A search is free by default, as the API's is now. `search()` sends `fast` only when you set it, so unset it

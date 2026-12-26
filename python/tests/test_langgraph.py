@@ -89,7 +89,7 @@ def test_a_turn_is_recalled_before_the_model_and_saved_after():
 
     search, add = recorded.requests
     assert search.url.path == "/v2/memory/search" and search.headers["x-alexein-user"] == "dana"
-    assert json.loads(search.content) == {"query": "Where do I live?", "fast": True}
+    assert json.loads(search.content) == {"query": "Where do I live?"}
     assert out["memory"].endswith("- 2026-10-01: Dana: I moved to Lisbon for the job at Acme.")
     assert prompts[0].startswith("What you remember about this user")
     assert "- Dana lives in Lisbon." in prompts[0]
@@ -110,11 +110,25 @@ def test_a_turn_run_again_saves_under_the_same_ids():
     assert first == second and len(first["items"][0]["id"]) == 24
 
 
-def test_fast_and_max_chars():
-    mem, recorded = wired(fast=False, max_chars=30)
+def test_check_and_max_chars():
+    mem, recorded = wired(check=True, max_chars=30)
     found = mem.recall({"messages": [HumanMessage("hi")]}, runtime=run({"user_id": "d"}))  # type: ignore[arg-type]
-    assert recorded.body() == {"query": "hi", "fast": False}
+    assert recorded.body() == {"query": "hi", "check": True}
     assert found == {"memory": ""}  # notes and the first memory are longer than 30
+
+
+@pytest.mark.parametrize(
+    ("given", "sent"),
+    [
+        ({"fast": False}, {"check": True}),
+        ({"fast": True}, {}),
+        ({"check": True, "fast": True}, {"check": True}),
+    ],
+)
+def test_fast_the_old_name_is_still_taken(given: dict[str, bool], sent: dict[str, Any]):
+    mem, recorded = wired(**given)
+    mem.recall({"messages": [HumanMessage("hi")]}, runtime=run({"user_id": "d"}))  # type: ignore[arg-type]
+    assert recorded.body() == {"query": "hi", **sent}
 
 
 def test_a_user_with_no_memory_yet_recalls_nothing():

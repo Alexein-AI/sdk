@@ -213,7 +213,7 @@ async def found_in_memory(
     t0 = time.monotonic()
     while time.monotonic() - t0 < timeout:
         try:
-            r = await memory.user(user).search(query, fast=True)
+            r = await memory.user(user).search(query)
             if any(token in m.text for m in r.memories):
                 return time.monotonic() - t0
         except NotFoundError:

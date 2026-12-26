@@ -1,6 +1,7 @@
 /** The request each method sends: method, path, headers and body, with unset fields left out. */
 
 import { describe, expect, it } from "vitest";
+import type { SearchOptions } from "../src/calls.js";
 import { VERSION } from "../src/index.js";
 import { memory } from "./helpers.js";
 
@@ -110,7 +111,7 @@ describe("bodies", () => {
             provider: "github",
             source: "items",
             kind: "issue",
-            fast: false,
+            check: true,
           }),
         {
           query: "q",
@@ -120,7 +121,7 @@ describe("bodies", () => {
           provider: "github",
           source: "items",
           kind: ["issue"],
-          fast: false,
+          check: true,
         },
       ],
       [
@@ -172,6 +173,27 @@ describe("bodies", () => {
     for (const [call, body] of calls) {
       await call();
       expect(sent.last.body, sent.last.url.pathname).toEqual(body);
+    }
+  });
+
+  it("send the old fast as check, the other way round, and check where both are given", async () => {
+    const { client, sent } = memory();
+    const dana = client.user("dana");
+    const asked: [SearchOptions, unknown][] = [
+      [{ fast: false }, { query: "q", check: true }],
+      [{ fast: true }, { query: "q", check: false }],
+      [
+        { check: false, fast: false },
+        { query: "q", check: false },
+      ],
+      [
+        { check: true, fast: true },
+        { query: "q", check: true },
+      ],
+    ];
+    for (const [options, body] of asked) {
+      await dana.search("q", options);
+      expect(sent.last.body, JSON.stringify(options)).toEqual(body);
     }
   });
 

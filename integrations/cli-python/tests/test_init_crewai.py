@@ -106,7 +106,7 @@ def test_the_tested_crewai_says_nothing(project: Project) -> None:
 def test_crewai_installs_the_client_with_its_extra(project: Project) -> None:
     crewai_project(project)
     project.init(framework="crewai")
-    assert project.ran == [["uv", "add", "alexein[crewai]>=0.3"]]
+    assert project.ran == [["uv", "add", "alexein[crewai]>=0.3.13"]]
 
 
 def test_graph_is_refused_for_crewai(project: Project) -> None:
@@ -130,7 +130,7 @@ def test_the_command_line_takes_crewai(project: Project, monkeypatch: pytest.Mon
     crewai_project(project)
     monkeypatch.chdir(project.root)
     assert main(["init", "crewai", "--no-install", "--yes", "--check"], quiet()) == 0
-    assert "FAST = False" in project.text("src/my_crew/memory.py")
+    assert "CHECK = True" in project.text("src/my_crew/memory.py")
 
 
 def test_an_unknown_framework_names_both(project: Project) -> None:

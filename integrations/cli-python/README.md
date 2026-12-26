@@ -42,8 +42,8 @@ file goes: beside the graph `langgraph.json` names (asking when there are severa
 Any of these can stop it, and then nothing has changed. An existing `memory.py` is replaced only
 with `--force`.
 
-Then it writes `memory.py`, adds `alexein[langgraph]>=0.3` (or `[openai-agents]`, `[crewai]`;
-`alexein[<framework>]>=0.3.9` for the others)
+Then it writes `memory.py`, adds `alexein[langgraph]>=0.3.13` (or `[openai-agents]`, `[crewai]`,
+the extra named for each framework)
 where the project does not depend on it with that extra yet - with the project's own tool: uv,
 poetry, pdm, or a line in `requirements.txt` - and sets up the key: `--key ax_...`, or asked for
 at a terminal. Enter skips it, and an empty `ALEXEIN_API_KEY=` waits in `.env`. `--key -` reads it
@@ -53,7 +53,7 @@ key it is given is checked, and a key that only reads is called out.
 
 | Flag                         | What it does                                                 |
 | ---------------------------- | ------------------------------------------------------------ |
-| `--check`                    | `FAST = False`: searches run the relevance check, paid       |
+| `--check`                    | `CHECK = True`: each memory checked against the question, paid |
 | `--key`, `--base-url`        | the key and memory's address, written into `.env`            |
 | `--key -`                    | the key from stdin, kept out of your shell's history         |
 | `--skip-key`                 | do not ask for a key                                         |
@@ -67,7 +67,7 @@ Every file holds the same four settings, at the top:
 
 | Setting     | Default | What it does                                                        |
 | ----------- | ------- | ------------------------------------------------------------------- |
-| `FAST`      | `True`  | `False` runs search's relevance check, at one paid model call       |
+| `CHECK`     | `False` | `True` checks each memory a search finds against the question, at one paid model call |
 | `STRICT`    | `False` | `True` raises when memory is down, where by default a turn goes on without it |
 | `MAX_CHARS` | `4000`  | how much of what memory holds goes into a prompt                    |
 | `TIMEOUT`   | `10.0`  | seconds each attempt at a call may take                             |

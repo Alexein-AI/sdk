@@ -83,7 +83,7 @@ def test_create_makes_a_classic_crew_with_memory_wired_in(tmp_path: Path) -> Non
     assert "memory = alexein_memory" in (home / "crew.py").read_text()
     assert env.read(root / ".env") == {"MODEL": DEFAULT_MODEL, "ANTHROPIC_API_KEY": "", env.KEY: ""}
     assert recorder.ran == [
-        ["uv", "add", "alexein[crewai]>=0.3", "crewai[anthropic]>=1.15", "python-dotenv"]
+        ["uv", "add", "alexein[crewai]>=0.3.13", "crewai[anthropic]>=1.15", "python-dotenv"]
     ]
     assert "uv run run_crew --user dana" in said(console)
 
@@ -117,9 +117,9 @@ def test_dry_run_makes_nothing(tmp_path: Path) -> None:
     assert "would    write src/trip_crew/crew.py" in said(console)
 
 
-@pytest.mark.parametrize("fast", [False, True])
-def test_every_created_file_is_clean(tmp_path: Path, fast: bool) -> None:
-    made(tmp_path, fast=fast)
+@pytest.mark.parametrize("check", [False, True])
+def test_every_created_file_is_clean(tmp_path: Path, check: bool) -> None:
+    made(tmp_path, check=check)
     for path in (tmp_path / "trip-crew" / "src" / "trip_crew").glob("*.py"):
         if path.stat().st_size:
             lint_clean(path)

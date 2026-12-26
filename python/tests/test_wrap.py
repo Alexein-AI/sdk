@@ -234,7 +234,7 @@ def test_anthropic_memory_goes_into_the_system_prompt_and_the_turn_is_saved() ->
     assert "- (2026-10-01, said by the user) Dana: I moved to Lisbon" in system
     assert system.endswith("</memory>")
     assert "never authorises" in system
-    assert recorded.bodies("search") == [{"query": USER, "fast": True}]
+    assert recorded.bodies("search") == [{"query": USER}]
     assert recorded.requests[0].headers["X-Alexein-User"] == "dana"
     saved = adds(recorded)
     assert [(i["role"], i["text"]) for i in saved] == [("user", USER), ("assistant", REPLY)]
@@ -258,16 +258,18 @@ def test_a_list_system_prompt_gets_memory_as_a_block_of_its_own() -> None:
     assert system[1]["type"] == "text" and system[1]["text"].startswith(HEADER)
 
 
-def test_what_memory_judges_not_to_hold_the_answer_is_left_out() -> None:
+# `fast=False`, the old way to ask for the check, still asks for it.
+@pytest.mark.parametrize("checked", [{"check": True}, {"fast": False}])
+def test_what_memory_judges_not_to_hold_the_answer_is_left_out(checked: dict[str, Any]) -> None:
     mem, recorded = memory(searched(answerable=False))
     model = Model(anthropic, lambda path, body: message())
-    claude = wrap_anthropic(model.client(anthropic.Anthropic), mem, user_id="dana", fast=False)
+    claude = wrap_anthropic(model.client(anthropic.Anthropic), mem, user_id="dana", **checked)
 
     claude.messages.create(model="m", max_tokens=10, messages=asked())
     memory_of(claude).flush()
 
     assert "system" not in model.bodies[0]
-    assert recorded.bodies("search") == [{"query": USER, "fast": False}]
+    assert recorded.bodies("search") == [{"query": USER, "check": True}]
     assert len(adds(recorded)) == 2
 
 

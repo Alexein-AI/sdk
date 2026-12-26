@@ -4,7 +4,7 @@
 //
 // Builds the package, starts n8n, creates the owner, the credential (and runs its Test), imports a
 // workflow - Webhook -> Add -> Search -> Respond -> Forget - and calls it. Then asks the Alexein API
-// itself that the item was forgotten. The search is fast and the MCP check greps, so the only
+// itself that the item was forgotten. The search is free and the MCP check greps, so the only
 // budget a run spends is on the facts taken from the two items it adds.
 //
 // ALEXEIN_API_URL is the API as this machine reaches it (default http://localhost:8210);
@@ -171,7 +171,7 @@ const workflow = {
 				operation: 'search',
 				user: `={{ ${body}.user }}`,
 				query: `={{ ${body}.question }}`,
-				fast: true,
+				check: false,
 			},
 		},
 		{
@@ -225,7 +225,7 @@ check(
 	'search found what Add saved, with a context',
 	answer,
 );
-check(answer.answerable === null, 'a fast search was not checked for relevance', answer);
+check(answer.answerable === null, 'a free search was not checked against the question', answer);
 
 step('memory itself says the item was forgotten');
 let state = '';

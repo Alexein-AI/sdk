@@ -129,8 +129,20 @@ def _item(given: str | Item, defaults: Json) -> Json:
     return defaults | item
 
 
-def search(query: str, **narrowed: Any) -> Call[SearchResult]:
-    return _post("search", SearchResult.parse, _set(query=query, **narrowed))
+def search(
+    query: str, *, check: bool | None = None, fast: bool | None = None, **narrowed: Any
+) -> Call[SearchResult]:
+    return _post(
+        "search", SearchResult.parse, _set(query=query, check=checked(check, fast), **narrowed)
+    )
+
+
+def checked(check: bool | None, fast: bool | None) -> bool | None:
+    """`check`, or what `fast`, its old name, asked for: `fast=False` was `check=True`. `check`
+    wins where both are given, and only `check` is ever sent."""
+    if check is not None or fast is None:
+        return check
+    return not fast
 
 
 def grep(pattern: str, **narrowed: Any) -> Call[Memories]:

@@ -22,8 +22,8 @@ from alexein.llama_index import AlexeinMemoryBlock
 
 __all__ = ["memory_block"]
 
-# True skips search's relevance check: free and quicker. False runs it, one paid call.
-FAST = {fast}
+# True checks what a search finds against the question first, at one paid model call.
+CHECK = {check}
 
 # False keeps the conversation going while memory is down: a turn goes on without its
 # memory, a save is skipped, a tool tells the model memory is unavailable, and a
@@ -42,7 +42,7 @@ def memory_block(user_id: str) -> AlexeinMemoryBlock:
     """The memory of the app user `user_id`, as a block for a LlamaIndex `Memory`."""
     return AlexeinMemoryBlock(
         user_id=user_id,
-        fast=FAST,
+        check=CHECK,
         max_chars=MAX_CHARS,
         strict=STRICT,
         timeout=TIMEOUT,

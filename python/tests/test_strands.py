@@ -109,7 +109,7 @@ def test_an_invocation_is_recalled_before_the_model_and_saved_after():
     assert str(result).strip() == "You live in Lisbon."
     assert recorded.routes() == ["search", "add"]
     assert {r.headers["x-alexein-user"] for r in recorded.requests} == {"dana"}
-    assert recorded.bodies("search")[0] == {"query": "Where do I live?", "fast": True}
+    assert recorded.bodies("search")[0] == {"query": "Where do I live?"}
     (call,) = model.calls
     assert told(call).startswith("Be brief.\nWhat you remember")  # a block of its own
     assert "- Dana lives in Lisbon." in told(call)
@@ -330,3 +330,17 @@ def test_importing_needs_no_key():
         "memory_add",
     ]
     assert st.memory_hooks.user_id is None
+
+
+# `fast`, the old name for `check` the other way round, is still taken: `fast=False` asks for it.
+@pytest.mark.parametrize(
+    ("given", "check"),
+    [
+        ({}, False),
+        ({"fast": False}, True),
+        ({"fast": True}, False),
+        ({"check": True, "fast": True}, True),
+    ],
+)
+def test_check_and_fast_its_old_name(given: dict[str, Any], check: bool):
+    assert st.AlexeinHooks(**given).check is check

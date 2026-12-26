@@ -54,7 +54,7 @@ const CASES = [
 		'search',
 		{
 			query: 'Where?',
-			fast: false,
+			check: true,
 			searchOptions: {
 				after: '2026-01-01',
 				provider: 'github',
@@ -66,7 +66,7 @@ const CASES = [
 		'search',
 		{
 			query: 'Where?',
-			fast: false,
+			check: true,
 			after: '2026-01-01',
 			provider: 'github',
 			source: 'acme/atlas',
@@ -74,12 +74,11 @@ const CASES = [
 			filters: { metadata: { priority: { gte: 3 } } },
 		},
 	],
-	[
-		'search',
-		{ query: 'Where?', searchOptions: { filters: '{}' } },
-		'search',
-		{ query: 'Where?', fast: true },
-	],
+	['search', { query: 'Where?', searchOptions: { filters: '{}' } }, 'search', { query: 'Where?' }],
+	// A workflow saved before Fast was renamed Check Each Memory: Fast off still asks for the check.
+	['search', { query: 'Where?', fast: false }, 'search', { query: 'Where?', check: true }],
+	['search', { query: 'Where?', fast: true }, 'search', { query: 'Where?' }],
+	['search', { query: 'Where?', check: false }, 'search', { query: 'Where?' }],
 	['history', { subject: 'Dana', attribute: '' }, 'history', { subject: 'Dana' }],
 	[
 		'latest',

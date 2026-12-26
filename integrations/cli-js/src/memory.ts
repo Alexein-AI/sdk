@@ -106,6 +106,7 @@ export const COMMANDS: Record<string, Command> = {
         type: "boolean",
         help: "check each memory against the question: one paid model call",
       },
+      // The old flag: sends check false, which a search is by default.
       fast: { type: "boolean", help: "free and not checked: the default", hidden: true },
     },
     async run({ user, v, args, console, json }) {
@@ -115,8 +116,8 @@ export const COMMANDS: Record<string, Command> = {
         before: text(v.before),
         provider: text(v.provider),
         source: text(v.source),
-        // --check asks for the check; --fast skips it; neither leaves it to the API's default.
-        fast: v.check ? false : v.fast ? true : undefined,
+        // --check asks for the check; --fast, the old flag, says no; neither leaves it to the API.
+        check: v.check ? true : v.fast ? false : undefined,
       });
       if (json) return print(console, found.raw);
       if (found.answerable === false)

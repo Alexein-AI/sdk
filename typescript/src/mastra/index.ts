@@ -5,7 +5,7 @@
  * import { Agent } from "@mastra/core/agent";
  * import { AlexeinMemory } from "@alexein/sdk/mastra";
  *
- * const memory = new AlexeinMemory(); // or new AlexeinMemory(client, { fast, maxChars, strict })
+ * const memory = new AlexeinMemory(); // or new AlexeinMemory(client, { check, maxChars, strict })
  * const agent = new Agent({
  *   id: "assistant",
  *   name: "Assistant",
@@ -44,6 +44,7 @@ import {
   LazyClient,
   SAVED,
   UNAVAILABLE,
+  checkOf,
   isClient,
   notFoundAnswer,
   openAnswer,
@@ -125,7 +126,7 @@ function asked(list: MessageList, messages: MastraDBMessage[]): MastraDBMessage 
 export class AlexeinMemory implements Processor<"alexein"> {
   readonly id = "alexein";
   readonly name = "Alexein memory";
-  readonly fast: boolean;
+  readonly check: boolean;
   readonly maxChars: number;
   readonly strict: boolean;
   readonly #client: LazyClient;
@@ -134,7 +135,7 @@ export class AlexeinMemory implements Processor<"alexein"> {
   constructor(client?: Memory | IntegrationOptions, options: IntegrationOptions = {}) {
     const given = isClient(client) ? client : undefined;
     const settings = isClient(client) ? options : { ...client, ...options };
-    this.fast = settings.fast ?? true;
+    this.check = checkOf(settings);
     this.maxChars = settings.maxChars ?? 4000;
     this.strict = settings.strict ?? false;
     this.#client = new LazyClient(given, "mastra", this.strict, settings.timeout);
@@ -157,7 +158,7 @@ export class AlexeinMemory implements Processor<"alexein"> {
     const user = this.userOf(runOwner(requestContext, messageList)); // first: no user says so
     const question = textOf(asked(messageList, messages));
     if (!question) return messageList;
-    const found = await searchFor(user, question, this.fast);
+    const found = await searchFor(user, question, this.check);
     const block = promptBlock(found?.context(this.maxChars) ?? "");
     if (block) messageList.addSystem(block, "alexein");
     return messageList;
@@ -214,7 +215,7 @@ export class AlexeinMemory implements Processor<"alexein"> {
       execute: async ({ query }, context) => {
         const user = this.userOf(owner(context));
         return answer(async () =>
-          searchAnswer(await searchFor(user, query, this.fast), this.maxChars),
+          searchAnswer(await searchFor(user, query, this.check), this.maxChars),
         );
       },
     });

@@ -4,7 +4,7 @@
  * ```ts
  * import { AlexeinMemory } from "@alexein/sdk/openai-agents";
  *
- * const memory = new AlexeinMemory(); // or new AlexeinMemory(client, { fast, maxChars, strict })
+ * const memory = new AlexeinMemory(); // or new AlexeinMemory(client, { check, maxChars, strict })
  * const agent = new Agent({ name: "Assistant", tools: memory.tools() });
  * const result = await run(agent, message, {
  *   context: { userId: "dana", sessionId: "conv-7" },
@@ -30,6 +30,7 @@ import type { Memory } from "../client.js";
 import {
   type IntegrationOptions,
   LazyClient,
+  checkOf,
   isClient,
   promptBlock,
   searchFor,
@@ -59,7 +60,7 @@ function asked(items: AgentInputItem[]): string | undefined {
 
 /** Memory for OpenAI Agents SDK runs: `recall`, `remember` and tools, over one client. */
 export class AlexeinMemory {
-  readonly fast: boolean;
+  readonly check: boolean;
   readonly maxChars: number;
   readonly strict: boolean;
   readonly #client: LazyClient;
@@ -74,7 +75,7 @@ export class AlexeinMemory {
   constructor(client?: Memory | IntegrationOptions, options: IntegrationOptions = {}) {
     const given = isClient(client) ? client : undefined;
     const settings = isClient(client) ? options : { ...client, ...options };
-    this.fast = settings.fast ?? true;
+    this.check = checkOf(settings);
     this.maxChars = settings.maxChars ?? 4000;
     this.strict = settings.strict ?? false;
     this.#client = new LazyClient(given, "openai-agents", this.strict, settings.timeout);
@@ -107,7 +108,7 @@ export class AlexeinMemory {
       question = said && textOf(said).trim();
     }
     if (question !== undefined) {
-      const found = question ? await searchFor(user, question, this.fast) : undefined;
+      const found = question ? await searchFor(user, question, this.check) : undefined;
       this.#recalled.set(run, promptBlock(found?.context(this.maxChars) ?? ""));
     }
     const block = this.#recalled.get(run);

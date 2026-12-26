@@ -75,8 +75,8 @@ describe("a stand-in client", () => {
 
   it("makes its own client only when first used, fail-open with a 10 s timeout", () => {
     vi.stubEnv("ALEXEIN_API_KEY", "");
-    const m = new AlexeinMemory({ fast: false });
-    expect(m.fast).toBe(false);
+    const m = new AlexeinMemory({ check: true });
+    expect(m.check).toBe(true);
     expect(() => m.client).toThrow(/ALEXEIN_API_KEY/);
     vi.stubEnv("ALEXEIN_API_KEY", "ak_env");
     expect([m.client.failOpen, m.client.timeout, m.client.integration]).toEqual([

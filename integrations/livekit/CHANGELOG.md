@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `recall_fast` and `tool_fast` are renamed `recall_check` and `tool_check`, and turned the right way round:
+  `True` checks each memory against the question, at one paid model call; by default neither is sent and
+  searches are free. The old names are still taken (`recall_fast=False` is `recall_check=True`). Needs
+  `alexein` 0.3.13 or later.
+
 ## 0.3.1 - 2026-12-07
 
 - Python 3.11 or newer, as `alexein` 0.3.8 needs. Python 3.10 reached its end of life in October

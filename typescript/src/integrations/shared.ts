@@ -43,9 +43,11 @@ export const TIMEOUT = 10_000;
 /** What an integration's entry point takes besides its client. */
 export interface IntegrationOptions {
   /**
-   * Skip search's relevance check: free and quicker. Default true; `false` runs it, at one paid
-   * model call.
+   * Check each memory a search finds against the question first, at one paid model call a search.
+   * Default false: free and quicker.
    */
+  check?: boolean;
+  /** @deprecated The old name for `check`, the other way round: `fast: false` is `check: true`. */
   fast?: boolean;
   /** How much of what memory holds goes into a prompt or a tool's answer, in characters. */
   maxChars?: number;
@@ -83,14 +85,20 @@ export function isClient(given: unknown): given is Memory {
   return typeof (given as { user?: unknown } | undefined)?.user === "function";
 }
 
-/** What memory holds for `query`; undefined for an app user with nothing saved yet. */
+/** `check` as given, or as the old `fast: false` asked for it; `check` wins where both are. */
+export function checkOf(settings: { check?: boolean; fast?: boolean }): boolean {
+  return settings.check ?? settings.fast === false;
+}
+
+/** What memory holds for `query`; undefined for an app user with nothing saved yet. `check` is
+ * sent only when true: the API's search is free and not checked by default. */
 export async function searchFor(
   user: User,
   query: string,
-  fast: boolean,
+  check: boolean,
 ): Promise<SearchResult | undefined> {
   try {
-    return await user.search(query.slice(-MAX_QUERY), { fast });
+    return await user.search(query.slice(-MAX_QUERY), check ? { check } : {});
   } catch (error) {
     if (error instanceof NotFoundError) return undefined;
     throw error;

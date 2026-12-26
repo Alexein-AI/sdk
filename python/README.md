@@ -102,7 +102,7 @@ never saves an item twice.
 result = dana.search("What should I avoid cooking for Dana?")
 result.notes  # guidance for the model reading the answer
 result.memories  # in order: known lines, then facts, then excerpts
-result.answerable  # False when memory does not seem to hold the answer; True only with fast=False; else None
+result.answerable  # False when memory does not seem to hold the answer; True only with check=True; else None
 result.refs  # the ref of every fact and excerpt
 result.context(max_chars=4000)
 ```
@@ -123,9 +123,9 @@ dana.feedback(result, "wrong", note="Dana moved to Porto in October.")  # or "mi
 
 It takes the result or its `result.search_id`, and needs a key that writes.
 
-A search is free by default. `fast=False` checks each memory against the question and says whether memory holds
-the answer, at one paid model call; it takes longer, so leave it off where a reply cannot wait, like a voice
-agent's turn. `before` and `after` (ISO dates), `filters`, `provider`, `source` and `kind` narrow a search.
+A search is free by default. `check=True` checks each memory against the question and says whether memory
+holds the answer, at one paid model call; it takes longer, so leave it off where a reply cannot wait, like a
+voice agent's turn. `before` and `after` (ISO dates), `filters`, `provider`, `source` and `kind` narrow a search.
 
 ## Everything else
 
@@ -169,7 +169,7 @@ from alexein import AsyncMemory
 async with AsyncMemory() as memory:
     dana = memory.user("dana")
     await dana.add("Prefers green tea.")
-    result = await dana.search("What does Dana drink?", fast=True)
+    result = await dana.search("What does Dana drink?")
     async for fact in dana.iter_facts():
         print(fact.text)
 ```
@@ -250,7 +250,7 @@ the async clients too (`AsyncAnthropic`, `AsyncOpenAI`, with a `Memory` or an `A
 | `save`        | `True`  | save the user's message and the reply after each call                                          |
 | `budget`      | `1.5`   | the longest a call waits for memory, in seconds                                                |
 | `max_tokens`  | `600`   | about how many tokens of memory a call is given at most                                        |
-| `fast`        | `True`  | skip search's relevance check; with `False`, what memory judges off-topic is left out (raise `budget` with it) |
+| `check`       | `False` | check each memory against the message first, at one paid model call: what does not bear on it is left out (raise `budget` with it) |
 | `redact`      | `False` | replace phone numbers, cards, keys and the like in the search and before memory keeps any copy |
 | `before_save` | `None`  | a function (or coroutine) that sees the items about to be saved and answers those to save (none: nothing); it runs in the background |
 
@@ -270,7 +270,7 @@ pip install "alexein[langgraph]"
 ```python
 from alexein.langgraph import AlexeinMemory, MemoryContext, MemoryState
 
-memory = AlexeinMemory()  # or AlexeinMemory(client, fast=True, max_chars=4000, strict=False)
+memory = AlexeinMemory()  # or AlexeinMemory(client, check=False, max_chars=4000, strict=False)
 
 builder = StateGraph(MemoryState, context_schema=MemoryContext)
 builder.add_node("recall", memory.recall)  # what memory holds for the latest message

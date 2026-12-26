@@ -145,13 +145,13 @@ def load_memory_file(
     framework: str,
     answer: Answer = answer,
     *,
-    fast: bool = True,
+    check: bool = False,
     edits: dict[str, str] | None = None,
     key: str | None = "tm_test",
 ) -> tuple[ModuleType, Recorded]:
     """The file as `init` writes it - with `edits` made to it, as its developer would - imported
     with `key` set (or none), the client it makes on first use sending to `answer`."""
-    text = render(f"{framework.replace('-', '_')}/memory.py.tmpl", (), written(fast))
+    text = render(f"{framework.replace('-', '_')}/memory.py.tmpl", (), written(check))
     for old, new in (edits or {}).items():
         assert old in text, old
         text = text.replace(old, new)
@@ -172,9 +172,9 @@ def load_memory_file(
     return module, recorded
 
 
-def written(fast: bool = True) -> dict[str, str]:
+def written(check: bool = False) -> dict[str, str]:
     """The values `init` fills a memory template with."""
-    return {"version": "test", "fast": str(fast)}
+    return {"version": "test", "check": str(check)}
 
 
 STRICT = {"STRICT = False": "STRICT = True"}

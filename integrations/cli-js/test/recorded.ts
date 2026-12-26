@@ -88,7 +88,7 @@ let counter = 0;
 export interface Written {
   /** What the preset keeps: `nodes`, `tools` or both. */
   parts?: string[];
-  fast?: boolean;
+  check?: boolean;
   /** Changes to the file as written, as its developer would make them: `[from, to]`. */
   edits?: [string, string][];
 }
@@ -97,11 +97,11 @@ export interface Written {
 export function writeMemoryFile(
   dir: string,
   template: string,
-  { parts = ["nodes", "tools"], fast = true, edits = [] }: Written = {},
+  { parts = ["nodes", "tools"], check = false, edits = [] }: Written = {},
 ): string {
   const own = join(dir, `memory-${process.pid}-${counter++}`);
   mkdirSync(own, { recursive: true });
-  let text = render(template, preset({ parts }), { version: "0.3.0", fast: String(fast) });
+  let text = render(template, preset({ parts }), { version: "0.3.0", check: String(check) });
   for (const [from, to] of edits) {
     if (!text.includes(from)) throw new Error(`the written file has no ${JSON.stringify(from)}`);
     text = text.replace(from, to);
