@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.4 - 2026-12-26
 
 - **Fast** is on by default, as the API's search is free by default now. A saved workflow that never changed it
   searches free from this version; turn it off for the relevance check, at one paid model call a search.

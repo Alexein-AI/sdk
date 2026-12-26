@@ -1,6 +1,6 @@
 [project]
 name = "alexein"
-version = "0.3.11"
+version = "0.3.12"
 description = "Memory layer for your AI agents, your apps, and you. Python client for Alexein, with LangGraph, LangChain, OpenAI Agents SDK, CrewAI, Google ADK, Pydantic AI, LlamaIndex, Agno, Strands and Microsoft Agent Framework integrations."
 readme = "README.md"
 license = "MIT"

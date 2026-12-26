@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.11 - 2026-12-26
 
 - A search is free by default, as the API's is now: the LangGraph, LangChain, Mastra, OpenAI Agents SDK and AI SDK
   integrations default to `fast: true`. `fast: false` asks for the check, each memory checked against the question
