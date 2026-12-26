@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 - 2026-12-26
 
 - `init` and `create` write `CHECK = False` where they wrote `FAST = True`, and the file passes `check=CHECK`:
   `True` checks each memory a search finds against the question, at one paid model call. `--check` writes
