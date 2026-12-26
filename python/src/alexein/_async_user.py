@@ -96,12 +96,13 @@ class AsyncUser:
         provider: str | None = None,
         source: str | None = None,
         kind: Kinds | None = None,
-        fast: bool = True,
+        fast: bool | None = None,
     ) -> SearchResult:
         """What memory holds for a question. `fast=False` checks each memory against the question
-        and says whether memory holds the answer (`answerable`), at one paid model call; by default
-        it is not checked, and free. `before` and `after` are ISO dates; `filters`, `provider`,
-        `source` and `kind` narrow it to the facts and excerpts that match."""
+        and says whether memory holds the answer (`answerable`), at one paid model call;
+        `fast=True` skips the check, free. Unset, it is not sent and the API's default applies:
+        free and not checked. `before` and `after` are ISO dates; `filters`, `provider`, `source`
+        and `kind` narrow it to the facts and excerpts that match."""
         call = _calls.search(
             query, before=before, after=after, filters=filters, provider=provider,
             source=source, kind=kind, fast=fast,

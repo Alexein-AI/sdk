@@ -123,7 +123,7 @@ def test_search_prints_what_the_users_memory_holds(
     assert code == 0
     assert recorded.routes() == ["search"]
     assert body(recorded.last)["query"] == "where does dana live"
-    assert body(recorded.last)["fast"] is True
+    assert "fast" not in body(recorded.last)  # the API's default
     assert sent_user(recorded.last) == "dana"
     assert "known\n  Dana lives in Lisbon." in said
     assert "excerpt   2026-10-01  mem_e1  (session onboarding)\n  Dana: I moved to Lisbon." in said

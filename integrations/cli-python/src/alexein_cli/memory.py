@@ -70,7 +70,8 @@ def _search(user: User, args: argparse.Namespace, console: Console, _stdin: Stdi
         before=args.before,
         provider=args.provider,
         source=args.source,
-        fast=not args.check,
+        # --check asks for the check; --fast skips it; neither leaves it to the API's default.
+        fast=False if args.check else (True if args.fast else None),
     )
     if args.json:
         return _print(console, found.raw)

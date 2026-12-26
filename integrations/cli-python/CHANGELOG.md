@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Searches are free by default, as the API's are now: `init` and `create` write `FAST = True`, and `search` sends
-  `fast: true`. `--check` asks for the relevance check instead (`FAST = False`; one paid model call a search).
-  `--fast` is still taken, and does what searches do anyway.
+- Searches are free by default, as the API's are now: `init` and `create` write `FAST = True`, and `search` leaves
+  `fast` to the API's default. `--check` asks for the relevance check instead (`FAST = False`, or `fast: false`; one
+  paid model call a search). `--fast` is still taken, and sends `fast: true`.
 
 ## 0.11.1 - 2026-12-23
 

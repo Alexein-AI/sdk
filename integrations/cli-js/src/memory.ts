@@ -115,7 +115,8 @@ export const COMMANDS: Record<string, Command> = {
         before: text(v.before),
         provider: text(v.provider),
         source: text(v.source),
-        fast: !v.check,
+        // --check asks for the check; --fast skips it; neither leaves it to the API's default.
+        fast: v.check ? false : v.fast ? true : undefined,
       });
       if (json) return print(console, found.raw);
       if (found.answerable === false)

@@ -110,7 +110,8 @@ describe("the memory commands", () => {
     );
     expect(code).toBe(0);
     expect(sent.map((s) => s.route)).toEqual(["search"]);
-    expect(sent[0]!.body).toMatchObject({ query: "where does dana live", fast: true });
+    expect(sent[0]!.body).toMatchObject({ query: "where does dana live" });
+    expect(sent[0]!.body).not.toHaveProperty("fast"); // the API's default
     expect(header(sent, "X-Alexein-User")).toEqual(["dana"]);
     expect(said).toContain("known\n  Dana lives in Lisbon.");
     expect(said).toContain(
