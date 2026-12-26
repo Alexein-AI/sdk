@@ -1,6 +1,6 @@
 [project]
 name = "alexein-cli"
-version = "0.12.0"
+version = "0.13.0"
 description = "Add memory from Alexein to a LangGraph, LangChain, CrewAI, OpenAI Agents SDK, Google ADK, Pydantic AI, LlamaIndex, Agno, Strands or Microsoft Agent Framework project, as a short file you own: uvx alexein-cli init <framework>. And to Claude Code, Grok Build, VS Code and other AI tools: uvx alexein-cli connect."
 readme = "README.md"
 license = "MIT"
@@ -26,7 +26,7 @@ classifiers = [
 # client is built on, to read Mem0 and Supermemory for `import`: 0.28 or newer, which sends JSON as
 # compact UTF-8, as `import` measures a request. The CLI never imports a framework: the files it
 # writes do, through the client's extras.
-dependencies = ["alexein>=0.3.3", "httpx>=0.28"]
+dependencies = ["alexein>=0.3.13", "httpx>=0.28"]
 
 [project.scripts]
 alexein-cli = "alexein_cli:main"
