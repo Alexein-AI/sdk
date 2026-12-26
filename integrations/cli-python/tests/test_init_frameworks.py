@@ -233,8 +233,8 @@ def test_the_command_line_takes_it(
 ) -> None:
     project.uv(framework.declared)
     monkeypatch.chdir(project.root)
-    assert main(["init", framework.name, "--no-install", "--fast", "--yes"], quiet()) == 0
-    assert "FAST = True" in project.text("memory.py")
+    assert main(["init", framework.name, "--no-install", "--check", "--yes"], quiet()) == 0
+    assert "FAST = False" in project.text("memory.py")
 
 
 @each

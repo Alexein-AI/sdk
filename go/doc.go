@@ -29,4 +29,4 @@
 package alexein
 
 // Version is this package's version. Its major and minor are the API's it speaks.
-const Version = "0.3.1"
+const Version = "0.3.2"

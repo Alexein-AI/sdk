@@ -156,7 +156,7 @@ default - its app users are the project's - so name one.
 
 | Command               | What it does                                                                                            |
 | --------------------- | ------------------------------------------------------------------------------------------------------- |
-| `search <question>`   | what memory holds for a question; `--after`, `--before`, `--provider`, `--source`, `--fast`             |
+| `search <question>`   | what memory holds for a question; `--after`, `--before`, `--provider`, `--source`, `--check`            |
 | `latest`              | the most recent memories, newest first; `--limit`                                                       |
 | `open <ref>`          | one memory whole: an excerpt in full, or a fact and what it came from                                   |
 | `subject <name>`      | one person or thing: its values, facts and relations                                                    |
@@ -239,7 +239,7 @@ given is checked, and a key that only reads is called out when the wiring saves.
 | Flag                           | What it does                                                 |
 | ------------------------------ | ------------------------------------------------------------ |
 | `--nodes-only`, `--tools-only` | the wiring uses only recall and remember, or only the tools  |
-| `--fast`                       | `FAST = true`: searches skip the relevance check             |
+| `--check`                      | `FAST = false`: searches run the relevance check, paid       |
 | `--key`, `--base-url`          | `ALEXEIN_API_KEY` and `ALEXEIN_API_URL`, written into `.env` |
 | `--key -`                      | the key from stdin, kept out of your shell's history         |
 | `--skip-key`                   | do not ask for a key                                         |

@@ -71,7 +71,7 @@ describe("recall and remember", () => {
     expect(routes(sent)).toEqual(["search", "add"]);
     expect(search!.headers["X-Alexein-User"]).toBe("dana");
     expect(search!.headers["User-Agent"]).toMatch(/^alexein-js\/\S+ langchain$/);
-    expect(search!.body).toEqual({ query: "Where do I live?", fast: false });
+    expect(search!.body).toEqual({ query: "Where do I live?", fast: true });
     const prompt = systemOf(model);
     expect(prompt.startsWith(`Be brief.\n\n${QUOTED}\n<memory>\n`)).toBe(true);
     expect(prompt).toContain("- Dana lives in Lisbon.\n");
@@ -311,7 +311,7 @@ describe("the client it makes", () => {
       String(input).endsWith("/search") ? Response.json(SEARCHED) : Response.json({}),
     );
     vi.stubGlobal("fetch", fetch);
-    const mw = alexeinMiddleware({ fast: true });
+    const mw = alexeinMiddleware({ fast: false });
     expect(fetch).not.toHaveBeenCalled();
     const model = fakeModel().respond(new AIMessage("Hi."));
     await createAgent({ model, middleware: [mw] }).invoke(asked(), RUN);
@@ -320,7 +320,7 @@ describe("the client it makes", () => {
     expect(url).toMatch(/\/v2\/memory\/search$/);
     expect(headers.Authorization).toBe("Bearer ak_env");
     expect(headers["User-Agent"]).toMatch(/ langchain$/);
-    expect(JSON.parse(String(init.body))).toEqual({ query: "Where do I live?", fast: true });
+    expect(JSON.parse(String(init.body))).toEqual({ query: "Where do I live?", fast: false });
     vi.unstubAllGlobals();
   });
 });

@@ -109,7 +109,7 @@ def test_a_task_recalls_the_users_memory_into_its_prompt():
     llm = stand()
     crew_of(mem, llm).kickoff(inputs={"user_id": "dana", "city": "Porto"})
     searches = [(u, b) for r, u, b in recorder.sent if r == "search"]
-    assert searches and searches[0] == ("dana", {"query": "Plan a weekend in Porto."})
+    assert searches and searches[0] == ("dana", {"query": "Plan a weekend in Porto.", "fast": True})
     assert "Dana lives in Lisbon." in llm.prompts[0]
 
 

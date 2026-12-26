@@ -374,12 +374,12 @@ describe("presets and dry run", () => {
     expect(tools).toContain("memory.tools({ write: true })");
     expect(tools).not.toContain("memory.recall");
     expect(tools).not.toContain("MemoryState");
-    expect(tools).toContain("export const FAST = false;");
-    await p.init({ parts: ["nodes"], force: true, fast: true });
+    expect(tools).toContain("export const FAST = true;");
+    await p.init({ parts: ["nodes"], force: true, fast: false });
     const nodes = text(p, "memory.ts");
     expect(nodes).toContain("memory.recall");
     expect(nodes).not.toContain("memory.tools");
-    expect(nodes).toContain("export const FAST = true;");
+    expect(nodes).toContain("export const FAST = false;");
   });
 
   it("checks everything and changes nothing on a dry run", async () => {

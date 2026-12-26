@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 - 2026-12-26
+
+- A search is free by default, as the API's is now. `SearchOptions.Fast` is a `*bool`: `alexein.Bool(false)` asks
+  for the check, each memory checked against the question and `Answerable` said, at one paid model call. Before,
+  `fast: false` could not be sent. Nil leaves it to the API; `Fast: true` is now `Fast: alexein.Bool(true)`.
+
 ## 0.3.1 - 2026-12-23
 
 - Removed: `Lessons` is gone, and the types it answered with. The API no longer offers lessons for an app user: it answers an

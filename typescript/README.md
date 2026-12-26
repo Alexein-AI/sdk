@@ -97,7 +97,7 @@ again, so a retry never saves an item twice.
 const result = await dana.search("What should I avoid cooking for Dana?");
 result.memories; // in order: known lines, then facts, then excerpts; facts and excerpts with a ref
 result.known; // result.facts, result.excerpts: the memories of one type
-result.answerable; // false when memory does not seem to hold the answer; null when not checked
+result.answerable; // false when memory does not seem to hold the answer; true only with fast: false; else null
 result.notes; // guidance for the model reading the answer
 result.context(4000); // notes, then one memory per line, never longer than 4000 characters
 for (const ref of result.refs) await dana.open(ref); // each memory whole
@@ -109,8 +109,9 @@ When an answer from memory turns out wrong or incomplete, say so with `dana.feed
 { note: "Dana moved to Porto in October." })` (or `"missing"`, `"ok"`): memory answers questions like it
 better. It takes the result or its `result.searchId`, and needs a key that writes.
 
-`fast: true` answers sooner, a little less precisely, and is free. `before` and `after` (ISO dates),
-`filters`, and `provider`, `source` and `kind` narrow a search.
+A search is free by default. `fast: false` checks each memory against the question and says whether memory
+holds the answer, at one paid model call. `before` and `after` (ISO dates), `filters`, and `provider`, `source`
+and `kind` narrow a search.
 
 ## Everything else
 

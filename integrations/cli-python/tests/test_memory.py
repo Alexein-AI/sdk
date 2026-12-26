@@ -118,15 +118,24 @@ def test_search_prints_what_the_users_memory_holds(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     recorded = wire(monkeypatch, answer)
-    argv = ["search", "where", "does", "dana", "live", "--user", "dana", "--fast"]
+    argv = ["search", "where", "does", "dana", "live", "--user", "dana"]
     code, said = run(argv, keyed(tmp_path))
     assert code == 0
     assert recorded.routes() == ["search"]
     assert body(recorded.last)["query"] == "where does dana live"
-    assert body(recorded.last)["fast"] is True
+    assert "fast" not in body(recorded.last)  # the API's default
     assert sent_user(recorded.last) == "dana"
     assert "known\n  Dana lives in Lisbon." in said
     assert "excerpt   2026-10-01  mem_e1  (session onboarding)\n  Dana: I moved to Lisbon." in said
+
+
+def test_search_check_asks_for_the_check_and_fast_the_default_is_still_taken(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recorded = wire(monkeypatch, answer)
+    assert run(["search", "q", "--user", "dana", "--check"], keyed(tmp_path))[0] == 0
+    assert run(["search", "q", "--user", "dana", "--fast"], keyed(tmp_path))[0] == 0
+    assert [body(r)["fast"] for r in recorded.requests] == [False, True]
 
 
 def test_json_prints_the_apis_json_as_it_came(
@@ -244,7 +253,13 @@ def test_open_subject_summary_history_and_status_show_an_outline(
 
 @pytest.mark.parametrize(
     "argv",
-    [["open", "a", "b"], ["latest", "now"], ["search"], ["search", "q", "--session", "s"]],
+    [
+        ["open", "a", "b"],
+        ["latest", "now"],
+        ["search"],
+        ["search", "q", "--session", "s"],
+        ["search", "q", "--fast", "--check"],
+    ],
 )
 def test_refuses_words_and_flags_a_command_does_not_take(argv: list[str], tmp_path: Path) -> None:
     with pytest.raises(SystemExit):

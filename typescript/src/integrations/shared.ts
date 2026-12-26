@@ -42,7 +42,10 @@ export const TIMEOUT = 10_000;
 
 /** What an integration's entry point takes besides its client. */
 export interface IntegrationOptions {
-  /** Skip search's relevance check: free and quicker, a little less precise. */
+  /**
+   * Skip search's relevance check: free and quicker. Default true; `false` runs it, at one paid
+   * model call.
+   */
   fast?: boolean;
   /** How much of what memory holds goes into a prompt or a tool's answer, in characters. */
   maxChars?: number;

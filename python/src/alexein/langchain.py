@@ -96,10 +96,11 @@ class AlexeinMiddleware(AgentMiddleware[MemoryAgentState, Any]):
 
     `client` is a `Memory`, or an `AsyncMemory` for an agent run with `ainvoke`; without one, a
     `Memory` is made on first use, failing open, with a 10 s timeout. `tools=False` leaves the
-    model without memory tools; `write=True` adds `memory_add` to them. `fast` answers sooner and
-    free, a little less precisely. `max_chars` bounds what goes into the system prompt. `strict`
-    raises when memory is down, where by default a turn goes on without it. A wrong key raises
-    either way. `timeout` is the seconds each attempt of the client made on first use may take."""
+    model without memory tools; `write=True` adds `memory_add` to them. `fast=False` asks for
+    search's relevance check, at one paid model call. `max_chars` bounds what goes into the
+    system prompt. `strict` raises when memory is down, where by default a turn goes on without
+    it. A wrong key raises either way. `timeout` is the seconds each attempt of the client made
+    on first use may take."""
 
     state_schema = MemoryAgentState
 
@@ -109,7 +110,7 @@ class AlexeinMiddleware(AgentMiddleware[MemoryAgentState, Any]):
         *,
         tools: bool = True,
         write: bool = False,
-        fast: bool = False,
+        fast: bool = True,
         max_chars: int = 4000,
         strict: bool = False,
         timeout: float = shared.TIMEOUT,

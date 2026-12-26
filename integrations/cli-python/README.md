@@ -53,7 +53,7 @@ key it is given is checked, and a key that only reads is called out.
 
 | Flag                         | What it does                                                 |
 | ---------------------------- | ------------------------------------------------------------ |
-| `--fast`                     | `FAST = True`: searches skip the relevance check, free and quicker |
+| `--check`                    | `FAST = False`: searches run the relevance check, paid       |
 | `--key`, `--base-url`        | the key and memory's address, written into `.env`            |
 | `--key -`                    | the key from stdin, kept out of your shell's history         |
 | `--skip-key`                 | do not ask for a key                                         |
@@ -67,7 +67,7 @@ Every file holds the same four settings, at the top:
 
 | Setting     | Default | What it does                                                        |
 | ----------- | ------- | ------------------------------------------------------------------- |
-| `FAST`      | `False` | `True` answers sooner and free, a little less precisely             |
+| `FAST`      | `True`  | `False` runs search's relevance check, at one paid model call       |
 | `STRICT`    | `False` | `True` raises when memory is down, where by default a turn goes on without it |
 | `MAX_CHARS` | `4000`  | how much of what memory holds goes into a prompt                    |
 | `TIMEOUT`   | `10.0`  | seconds each attempt at a call may take                             |
@@ -218,7 +218,7 @@ have):
   "..."`. `--model` takes CrewAI's `provider/model` name (default `anthropic/claude-sonnet-5-5`)
   and adds the CrewAI extra that provider needs.
 
-It takes `init`'s `--fast` and key flags.
+It takes `init`'s `--check` and key flags.
 
 ## `doctor`
 
@@ -346,7 +346,7 @@ default - its app users are the project's - so name one.
 
 | Command                | What it does                                                                                          |
 | ---------------------- | ----------------------------------------------------------------------------------------------------- |
-| `search <question>`    | what memory holds for a question; `--after`, `--before`, `--provider`, `--source`, `--fast`           |
+| `search <question>`    | what memory holds for a question; `--after`, `--before`, `--provider`, `--source`, `--check`          |
 | `latest`               | the most recent memories, newest first; `--limit`                                                     |
 | `open <ref>`           | one memory whole: an excerpt in full, or a fact and what it came from                                 |
 | `subject <name>`       | one person or thing: its values, facts and relations                                                  |

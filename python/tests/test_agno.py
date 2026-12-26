@@ -131,7 +131,7 @@ def test_a_run_is_recalled_before_the_model_and_saved_after():
     assert result.status == RunStatus.completed and result.content == "You live in Lisbon."
     assert recorded.routes() == ["search", "add"]
     assert {r.headers["x-alexein-user"] for r in recorded.requests} == {"dana"}
-    assert recorded.bodies("search")[0] == {"query": "Where do I live?"}
+    assert recorded.bodies("search")[0] == {"query": "Where do I live?", "fast": True}
     (call,) = model.calls
     assert told(call).startswith("Be brief.\n\nWhat you remember")
     assert "- Dana lives in Lisbon." in told(call)

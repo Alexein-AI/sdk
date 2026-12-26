@@ -47,7 +47,7 @@ func TestLiveQuickstart(t *testing.T) {
 		}
 		time.Sleep(time.Second)
 	}
-	found, err := user.Search(bg, "Where did Dana move for the job at Acme?", &SearchOptions{Fast: true})
+	found, err := user.Search(bg, "Where did Dana move for the job at Acme?", &SearchOptions{Fast: Bool(true)})
 	if err != nil {
 		t.Fatal(err)
 	}
