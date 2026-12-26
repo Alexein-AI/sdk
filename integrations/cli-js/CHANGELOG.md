@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 - 2026-12-26
 
 - Searches are free by default, as the API's are now: `init` and `create` write `FAST = true`, and `search` leaves
   `fast` to the API's default. `--check` asks for the relevance check instead (`FAST = false`, or `fast: false`; one
