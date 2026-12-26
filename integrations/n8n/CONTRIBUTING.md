@@ -19,8 +19,8 @@ ALEXEIN_API_KEY=tm_... ALEXEIN_API_URL=http://localhost:8210 node e2e/run.mjs
 ```
 
 `e2e/run.mjs` starts n8n 2.44.6 in Docker with this package and runs a real workflow against an Alexein API.
-It checks the credential Test, Add, a fast Search, and Forget; it also checks n8n's MCP Client against
-`/v1/mcp` and that the template imports. Its search is fast and its MCP check greps, so the only budget it
+It checks the credential Test, Add, a free Search, and Forget; it also checks n8n's MCP Client against
+`/v1/mcp` and that the template imports. Its search is free and its MCP check greps, so the only budget it
 spends is on the facts learned from the two items it adds.
 
 The node calls the API's `/v2` routes itself (n8n won't verify a node with runtime dependencies), in the same

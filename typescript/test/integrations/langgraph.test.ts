@@ -8,9 +8,24 @@ import { END, START, StateGraph } from "@langchain/langgraph";
 import { describe, expect, it, vi } from "vitest";
 
 import { AuthenticationError, ServiceUnavailableError } from "../../src/index.js";
-import { MemoryContext, MemoryState, UNAVAILABLE } from "../../src/langgraph/index.js";
+import {
+  AlexeinMemory,
+  MemoryContext,
+  MemoryState,
+  UNAVAILABLE,
+} from "../../src/langgraph/index.js";
 import { RUN, load, toolResults, toolsGraph, turnGraph } from "./langgraph.js";
-import { FACT_REF, REF, bodies, down, routes, users, wrongKey } from "./recorded.js";
+import {
+  FACT_REF,
+  REF,
+  answer,
+  bodies,
+  down,
+  recorded,
+  routes,
+  users,
+  wrongKey,
+} from "./recorded.js";
 
 describe("in a graph", () => {
   it("recalls before the model and saves the turn after", async () => {
@@ -25,7 +40,7 @@ describe("in a graph", () => {
     expect(routes(sent)).toEqual(["search", "add"]);
     expect(search!.headers["X-Alexein-User"]).toBe("dana");
     expect(search!.headers["User-Agent"]).toMatch(/^alexein-js\/\S+ langgraph$/);
-    expect(search!.body).toEqual({ query: "Where do I live?", fast: true });
+    expect(search!.body).toEqual({ query: "Where do I live?" });
     expect(out.memory).toContain("- Dana lives in Lisbon.");
     expect(prompts[0]).toMatch(/^What you remember about this user/);
     expect(prompts[0]).toContain("- 2026-10-01: Dana: I moved to Lisbon.");
@@ -33,6 +48,20 @@ describe("in a graph", () => {
       { session: "t-1", id: "h-1", role: "user", text: "Where do I live?" },
       { session: "t-1", id: "ai-1", role: "assistant", text: "You live in Lisbon." },
     ]);
+  });
+
+  it("sends check only when asked, and takes the old fast: false for it", async () => {
+    for (const [options, body] of [
+      [{ check: true }, { query: "Where?", check: true }],
+      [{ fast: false }, { query: "Where?", check: true }],
+      [{ fast: true }, { query: "Where?" }],
+      [{ check: false, fast: false }, { query: "Where?" }],
+    ] as const) {
+      const { memory, sent } = recorded(answer, "langgraph", true);
+      const m = new AlexeinMemory(memory, options);
+      await m.recall({ messages: [new HumanMessage("Where?")] }, RUN);
+      expect(bodies(sent, "search"), JSON.stringify(options)).toEqual([body]);
+    }
   });
 
   it("works with MemoryState as well", async () => {

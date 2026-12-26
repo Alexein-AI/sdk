@@ -76,7 +76,7 @@ export type AlexeinMiddleware = LanguageModelV4Middleware & { readonly alexein: 
 /**
  * A middleware for `wrapLanguageModel` that gives the model what memory holds about the user's
  * latest message and saves each exchange. Options are `wrapAnthropic`'s (`@alexein/sdk/wrap`):
- * `userId` (required), `session`, `author`, `recall`, `save`, `budget`, `maxTokens`, `fast`,
+ * `userId` (required), `session`, `author`, `recall`, `save`, `budget`, `maxTokens`, `check`,
  * `redact`, `beforeSave`. `memory` is your `Memory`; without one, a client for the process is made
  * from ALEXEIN_API_KEY.
  */

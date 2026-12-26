@@ -32,7 +32,7 @@ import asyncio
 import hashlib
 import weakref
 from collections.abc import Sequence
-from dataclasses import KW_ONLY, dataclass
+from dataclasses import KW_ONLY, InitVar, dataclass
 from typing import Any
 
 import pydantic_core
@@ -130,7 +130,7 @@ class AlexeinMemory(AbstractCapability[Any]):
     """Memory for an agent, as one capability: `Agent(..., capabilities=[AlexeinMemory()])`.
 
     `client` is an `AsyncMemory`; without one, one is made on first use, failing open, with a
-    10 s timeout. `fast=False` asks for search's relevance check, at one paid model call.
+    10 s timeout. `check=True` checks each memory against the question, at one paid model call.
     `max_chars` bounds what goes to the model. `strict` raises when memory is down, where by
     default a run goes on without it. A wrong key raises either way. `timeout` is the seconds
     each attempt of the client made on first use may take. `recall` and `save` turn recalling
@@ -141,7 +141,7 @@ class AlexeinMemory(AbstractCapability[Any]):
 
     client: AsyncMemory | None = None
     _: KW_ONLY
-    fast: bool = True
+    check: bool = False
     max_chars: int = 4000
     strict: bool = False
     timeout: float = shared.TIMEOUT
@@ -150,6 +150,10 @@ class AlexeinMemory(AbstractCapability[Any]):
     tools: bool = True
     write: bool = False
     id: str | None = "alexein_memory"
+    fast: InitVar[bool | None] = None  # the old name for `check`, the other way round: still taken
+
+    def __post_init__(self, fast: bool | None) -> None:
+        self.check = shared.checking(self.check, fast)
 
     @classmethod
     def get_serialization_name(cls) -> str | None:
@@ -181,7 +185,7 @@ class AlexeinMemory(AbstractCapability[Any]):
 
     async def _search(self, user: AsyncUser, query: str) -> SearchResult | None:
         try:
-            found = await user.search(query[-shared.MAX_QUERY :], fast=self.fast)
+            found = await user.search(query[-shared.MAX_QUERY :], check=self.check or None)
         except NotFoundError:  # nothing saved for this user yet
             return None
         except AlexeinError as error:
@@ -248,7 +252,7 @@ class AlexeinMemory(AbstractCapability[Any]):
             """
             user = self.user(ctx.deps)
             try:
-                found = await user.search(query[-shared.MAX_QUERY :], fast=self.fast)
+                found = await user.search(query[-shared.MAX_QUERY :], check=self.check or None)
             except NotFoundError:
                 return shared.NOTHING_FOUND
             except AlexeinError as error:

@@ -54,11 +54,11 @@ def healthy(root: Path, crewai: str = "1.15.28") -> Path:
         '\n[tool.crewai]\ntype = "crew"\n'
     )
     site = root / ".venv" / "lib" / "python3.12" / "site-packages"
-    for dist in (f"crewai-{crewai}", "alexein-0.3.0"):
+    for dist in (f"crewai-{crewai}", "alexein-0.3.13"):
         (site / f"{dist}.dist-info").mkdir(parents=True)
     (root / ".venv" / "bin").mkdir()
     (root / ".venv" / "bin" / "python").write_text("")
-    values = {"version": "0.3.0", "fast": "False"}
+    values = {"version": "0.3.0", "check": "False"}
     (home / "memory.py").write_text(render("crewai/memory.py.tmpl", (), values))
     (root / ".env").write_text(f"{env.KEY}=tm_x\n")
     (root / ".gitignore").write_text(".env\n")
@@ -71,8 +71,8 @@ def test_doctor_passes_a_crew_that_is_set_up(tmp_path: Path, imports: list[str])
     assert doctor(tmp_path, console) == 0
     text = said(console)
     assert "✓ memory file src/my_crew/memory.py (written by 0.3.0, for CrewAI)" in text
-    assert "✓ dependencies: alexein[crewai]>=0.3" in text
-    assert "✓ alexein 0.3.0" in text and "✓ crewai 1.15.28" in text and "langgraph" not in text
+    assert "✓ dependencies: alexein[crewai]>=0.3.13" in text
+    assert "✓ alexein 0.3.13" in text and "✓ crewai 1.15.28" in text and "langgraph" not in text
     assert "✓ alexein.crewai imports" in text and imports == ["import alexein.crewai"]
     assert "All good." in text
 

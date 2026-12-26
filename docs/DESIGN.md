@@ -125,7 +125,7 @@ memory.close(); context manager / `using`-free in TS
 | Method                                                                                          | Route        | Body                                                     |
 | ----------------------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------- |
 | `add(items, *, wait, redact, kind, session, role, author, title, about, expires, at, metadata, id)` | add       | `{items, wait?, redact?}`                                |
-| `search(query, *, before, after, filters, provider, source, kind, fast)`                        | search       | as given                                                 |
+| `search(query, *, before, after, filters, provider, source, kind, check)`                       | search       | as given                                                 |
 | `grep(pattern, *, limit, provider, source, kind)`                                               | grep         |                                                          |
 | `latest(*, k, place, after, before, filters, provider, source, kind)`                           | latest       |                                                          |
 | `around(ref, *, width)`                                                                         | around       | `{ref, width?}`                                          |
@@ -230,7 +230,7 @@ the integration is `strict`. A `NotFoundError` on a read of an app user with not
 ```python
 from alexein.langgraph import AlexeinMemory, MemoryState, MemoryContext
 
-memory = AlexeinMemory()                       # or AlexeinMemory(client, fast=True, max_chars=4000, strict=False)
+memory = AlexeinMemory()                       # or AlexeinMemory(client, check=False, max_chars=4000, strict=False)
 builder = StateGraph(MemoryState, context_schema=MemoryContext)
 builder.add_node("recall", memory.recall)      # search for the latest human message -> state["memory"]
 builder.add_node("agent", agent)               # put memory.prompt(state) into the system prompt
@@ -286,7 +286,7 @@ The official clients, returned as themselves with memory on `messages` (Anthropi
 the client's, and `with_options` / `withOptions` keeps the memory. They import neither library: the payloads
 are read field by field, as dicts or objects. Options, the same in both (Python seconds, TypeScript ms):
 `session`, `author`, `recall` (true), `save` (true), `budget` (1.5 s), `max_tokens` / `maxTokens` (600),
-`fast` (true), `redact` (false), `before_save` / `beforeSave`.
+`check` (false), `redact` (false), `before_save` / `beforeSave`.
 
 - Before a call: the latest `user` message that holds text (a tool result does not). Nothing is looked up
   when recall is off, or the message is a slash command, or holds no `?` and is only a go-ahead, thank-you
@@ -295,7 +295,7 @@ are read field by field, as dicts or objects. Options, the same in both (Python 
   assistant message before it when shorter than 60, cut to its last 2000 characters, with keys, tokens and
   passwords replaced by
   `[secret]`, and with `redact` card numbers (13-19 digits passing Luhn) and phone numbers (9-15 digits, or
-  a leading `+`) too. One search (`fast` as set), within `budget`: Python sync sends one attempt with every
+  a leading `+`) too. One search (`check` as set), within `budget`: Python sync sends one attempt with every
   step bounded by `budget`, on a daemon thread, at most 16 at once across the process (past that, no
   lookup); async is cancelled at `budget`. Every outcome, found, empty, late or failed, serves the same query
   for 120 s, so a tool loop looks up once.
@@ -332,7 +332,7 @@ are read field by field, as dicts or objects. Options, the same in both (Python 
 ### `alexein-cli` / `@alexein/cli`
 
 `init <framework>`, `create <framework> <dir>`, `doctor`, as today, under the new names. `init`
-writes a short `memory.py` / `memory.ts` the developer owns: the settings (`FAST`, `STRICT`,
+writes a short `memory.py` / `memory.ts` the developer owns: the settings (`CHECK`, `STRICT`,
 `MAX_CHARS`, `TIMEOUT`) and the wiring, importing everything else from the integration module, and
 adds `alexein[<framework>]` / `@alexein/sdk` to the project's dependencies. `doctor` checks the key
 with `memory.me()` and `ALEXEIN_API_KEY` / `ALEXEIN_API_URL`.

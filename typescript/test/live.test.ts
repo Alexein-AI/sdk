@@ -2,7 +2,7 @@
  * The quickstart against a running service, end to end. Skipped unless ALEXEIN_API_KEY is set;
  * ALEXEIN_API_URL defaults to a local stack, http://localhost:8210.
  *
- * Free: searches are `fast`, so no model is asked, and the app user made here is erased at the
+ * Free: searches are not checked, so no model is asked, and the app user made here is erased at the
  * end. The questions share words with what they look for, so a service with no embedding model
  * finds it too.
  */
@@ -34,7 +34,7 @@ describe.skipIf(!key)("a running service", () => {
   it("runs the README's example: the answer on its first run, and once on the next", async () => {
     // It printed an empty line (2026-11-23): its add not yet searchable, its words not naming
     // Dana; run again, the sentence twice, its add having no id. Run twice as written for a
-    // fresh app user, with a `fast` search so it stays free.
+    // fresh app user, with an unchecked search so it stays free.
     process.env.ALEXEIN_API_URL ||= "http://localhost:8210";
     const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
     const example = /```ts\n([\s\S]*?)```/.exec(readme)?.[1] ?? "";
@@ -44,10 +44,10 @@ describe.skipIf(!key)("a running service", () => {
       .replace('user("dana")', `user("${id}")`)
       .replace(
         'search("Where does Dana live?")',
-        'search("Where does Dana live?", { fast: true })',
+        'search("Where does Dana live?", { check: false })',
       );
     expect(code, "the README's example changed: update this test").toContain(id);
-    expect(code).toContain("fast: true");
+    expect(code).toContain("check: false");
     const run = Object.getPrototypeOf(async () => {}).constructor;
     try {
       for (let time = 0; time < 2; time++) {
@@ -70,7 +70,7 @@ describe.skipIf(!key)("a running service", () => {
     expect(me.writes, "the live test needs a key that writes").toBe(true);
     const user = memory.user(`sdk-js-${crypto.randomUUID().slice(0, 8)}`);
     try {
-      const empty = await user.search("anything", { fast: true });
+      const empty = await user.search("anything", { check: false });
       expect(empty.memories).toEqual([]);
 
       const added = await user.add(
@@ -83,7 +83,9 @@ describe.skipIf(!key)("a running service", () => {
       expect(added.items).toHaveLength(2);
       await stored(user, added.ids);
 
-      const found = await user.search("Which city did I take the job at Acme in?", { fast: true });
+      const found = await user.search("Which city did I take the job at Acme in?", {
+        check: false,
+      });
       expect(found.context(), JSON.stringify(found.raw)).toContain("Lisbon");
       const ref = found.excerpts[0]?.ref;
       if (ref) expect((await user.open(ref)).memory.text).toContain("Lisbon");

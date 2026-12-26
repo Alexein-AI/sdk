@@ -24,8 +24,8 @@ from typing import Any
 
 from alexein.crewai import AlexeinMemory
 
-# True skips search's relevance check: free and quicker. False runs it, one paid call.
-FAST = {fast}
+# True checks what a search finds against the question first, at one paid model call.
+CHECK = {check}
 
 # False keeps your crew running while memory is down: a task goes on without its
 # memory, a save is skipped, and a warning is logged on the `alexein` logger. True
@@ -41,7 +41,7 @@ MAX_CHARS = 4000
 TIMEOUT = 10.0
 
 alexein_memory = AlexeinMemory(
-    fast=FAST,
+    check=CHECK,
     max_chars=MAX_CHARS,
     strict=STRICT,
     timeout=TIMEOUT,

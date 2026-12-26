@@ -87,9 +87,12 @@ type SearchOptions struct {
 	// excerpts that match.
 	After   string
 	Filters Filters
-	// Fast is the API's default when nil: free, and not checked. alexein.Bool(false) checks each
-	// memory against the question and says whether memory holds the answer (Answerable), at one
-	// paid model call.
+	// Check, alexein.Bool(true), checks each memory against the question first and says whether
+	// memory holds the answer (Answerable), at one paid model call. Nil leaves it to the API: free,
+	// and not checked.
+	Check *bool
+	// Deprecated: Fast is the old name for Check, the other way round: Fast false is Check true.
+	// It is still taken, and sent as Check; where both are set, Check wins.
 	Fast *bool
 	Origin
 }
@@ -99,7 +102,7 @@ func (u *User) Search(ctx context.Context, query string, opts *SearchOptions) (*
 	o := orZero(opts)
 	result, err := call(ctx, u, post("search", body{
 		"query": query, "before": o.Before, "after": o.After, "filters": o.Filters,
-		"provider": o.Provider, "source": o.Source, "kind": o.Kind, "fast": o.Fast,
+		"provider": o.Provider, "source": o.Source, "kind": o.Kind, "check": checked(o.Check, o.Fast),
 	}), parseSearchResult)
 	if err != nil {
 		if err := u.rideOut(err, "search"); err != nil {
@@ -108,6 +111,14 @@ func (u *User) Search(ctx context.Context, query string, opts *SearchOptions) (*
 		return unavailableSearch(query), nil
 	}
 	return result, nil
+}
+
+// checked is Check, or what Fast, its old name, asked for: Fast false was Check true.
+func checked(check, fast *bool) *bool {
+	if check != nil || fast == nil {
+		return check
+	}
+	return Bool(!*fast)
 }
 
 // GrepOptions narrow a grep.

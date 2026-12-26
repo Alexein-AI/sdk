@@ -143,7 +143,7 @@ func everyRequest(t *testing.T) []sent {
 			return err
 		},
 		func() error {
-			_, err := user.Search(bg, "q", &SearchOptions{Before: "2026-12-01", After: "2026-01-01", Filters: filters, Fast: Bool(false), Origin: origin})
+			_, err := user.Search(bg, "q", &SearchOptions{Before: "2026-12-01", After: "2026-01-01", Filters: filters, Check: Bool(true), Origin: origin})
 			return err
 		},
 		func() error { _, err := user.Grep(bg, "p", &GrepOptions{Limit: 5, Origin: origin}); return err },

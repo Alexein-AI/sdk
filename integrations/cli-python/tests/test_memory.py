@@ -123,19 +123,20 @@ def test_search_prints_what_the_users_memory_holds(
     assert code == 0
     assert recorded.routes() == ["search"]
     assert body(recorded.last)["query"] == "where does dana live"
-    assert "fast" not in body(recorded.last)  # the API's default
+    assert "check" not in body(recorded.last) and "fast" not in body(recorded.last)
     assert sent_user(recorded.last) == "dana"
     assert "known\n  Dana lives in Lisbon." in said
     assert "excerpt   2026-10-01  mem_e1  (session onboarding)\n  Dana: I moved to Lisbon." in said
 
 
-def test_search_check_asks_for_the_check_and_fast_the_default_is_still_taken(
+def test_search_check_asks_for_the_check_and_fast_the_old_flag_is_still_taken(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     recorded = wire(monkeypatch, answer)
     assert run(["search", "q", "--user", "dana", "--check"], keyed(tmp_path))[0] == 0
     assert run(["search", "q", "--user", "dana", "--fast"], keyed(tmp_path))[0] == 0
-    assert [body(r)["fast"] for r in recorded.requests] == [False, True]
+    assert [body(r)["check"] for r in recorded.requests] == [True, False]
+    assert not any("fast" in body(r) for r in recorded.requests)
 
 
 def test_json_prints_the_apis_json_as_it_came(
@@ -264,6 +265,15 @@ def test_open_subject_summary_history_and_status_show_an_outline(
 def test_refuses_words_and_flags_a_command_does_not_take(argv: list[str], tmp_path: Path) -> None:
     with pytest.raises(SystemExit):
         run(argv, keyed(tmp_path))
+
+
+def test_search_help_names_check_and_not_the_old_flag(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit):
+        run(["search", "--help"], keyed(tmp_path))
+    shown = capsys.readouterr().out
+    assert "--check" in shown and "--fast" not in shown
 
 
 def test_says_when_there_is_no_key_and_when_the_service_does_not_know_it(

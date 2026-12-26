@@ -60,7 +60,7 @@ class AlexeinMemory:
         api_key: str | None = None,
         base_url: str | None = None,
         session_id: str | None = None,
-        recall_fast: bool = Settings.recall_fast,
+        recall_check: bool = Settings.recall_check,
         recall_timeout: float = Settings.recall_timeout,
         recall_max_chars: int = Settings.recall_max_chars,
         recall_agent_turns: bool = Settings.recall_agent_turns,
@@ -70,7 +70,7 @@ class AlexeinMemory:
         recall_reuse_seconds: float = Settings.recall_reuse_seconds,
         recall_header: str = Settings.recall_header,
         search_current_call: bool = Settings.search_current_call,
-        tool_fast: bool = Settings.tool_fast,
+        tool_check: bool = Settings.tool_check,
         tool_timeout: float = Settings.tool_timeout,
         save_timeout: float = Settings.save_timeout,
         note_max_chars: int = Settings.note_max_chars,
@@ -81,8 +81,12 @@ class AlexeinMemory:
         mask_cards: bool = Settings.mask_cards,
         redact: Redact | None = Settings.redact,
         flush_timeout: float = Settings.flush_timeout,
+        recall_fast: bool | None = None,  # the old names, the other way round: still taken
+        tool_fast: bool | None = None,
     ) -> None:
         given = locals()
+        given["recall_check"] = recall_check or recall_fast is False
+        given["tool_check"] = tool_check or tool_fast is False
         self.settings = Settings(**{f.name: given[f.name] for f in fields(Settings)})
         self._own_client = client is None
         # No retries of the client's own: its back-off would turn a dead host into seconds of

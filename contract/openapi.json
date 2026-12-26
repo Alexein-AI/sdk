@@ -8,7 +8,7 @@
   "/memory/search": {
    "post": {
     "summary": "Search",
-    "description": "What memory holds for a question: `memories` - known lines, facts, then excerpts of what was\nsaid or delivered, each fact and excerpt dated, with a ref (a fact learned from an excerpt\nshown may be one of its `points`), best matches first; when not checked, the known lines that\nbear on the question lead and the other known lines come last - and `notes` on how to read\nthem. `answerable` is false when memory does not seem to hold the answer, true only when\nchecked with `fast` false and it does, and otherwise null or left out. For a question that\nasks for a summary or an order, `conversations`: what each conversation most like it was\nabout, oldest first, with refs. With\n`after`, `filters`, `provider`, `source` or `kind`, the facts and excerpts that match. `mode`\nsays how fully it was searched: `full`, checked with `fast` false; `unchecked` when what came\nback was not checked against the question - the default, past the day's allowance, or the\ncheck failed - and `keyword` when it was found by its words alone, its meaning not searched\nthis time. One paid model call with `fast` false. One retrieval, found or not.",
+    "description": "What memory holds for a question: `memories` - known lines, facts, then excerpts of what was\nsaid or delivered, each fact and excerpt dated, with a ref (a fact learned from an excerpt\nshown may be one of its `points`), best matches first; when not checked, the known lines that\nbear on the question lead and the other known lines come last - and `notes` on how to read\nthem. `answerable` is false when memory does not seem to hold the answer, true only when\nchecked with `check` true and it does, and otherwise null or left out. For a question that\nasks for a summary or an order, `conversations`: what each conversation most like it was\nabout, oldest first, with refs. With\n`after`, `filters`, `provider`, `source` or `kind`, the facts and excerpts that match. `mode`\nsays how fully it was searched: `full`, checked with `check` true; `unchecked` when what came\nback was not checked against the question - the default, past the day's allowance, or the\ncheck failed - and `keyword` when it was found by its words alone, its meaning not searched\nthis time. One paid model call with `check` true. One retrieval, found or not.",
     "operationId": "memory_search",
     "requestBody": {
      "required": true,
@@ -4936,11 +4936,11 @@
       "title": "Kind",
       "description": "e.g. issue, pull_request, message, note"
      },
-     "fast": {
+     "check": {
       "type": "boolean",
-      "title": "Fast",
-      "description": "false: each memory checked against the question, and `answerable`; one paid model call.",
-      "default": true
+      "title": "Check",
+      "description": "true: each memory checked against the question, and `answerable`; one paid model call.",
+      "default": false
      }
     },
     "type": "object",

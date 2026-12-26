@@ -69,9 +69,9 @@ memory keeps any copy.
 **Search** returns `context`, ready to paste into a prompt (the notes, then the memories in order: known lines,
 facts and excerpts, up to 4,000 characters, which you can change), beside the full answer: `query`,
 `answerable`, `notes` and `memories`. Each fact and excerpt has a `ref` for **Open**, **Get Surrounding
-Excerpts**, **Correct** and **Forget**. **Fast**, on by default, skips the relevance check: free and quicker;
-off, each memory is checked against the query, at one paid model call. **After**, **Before**, **Filters**, **Provider**, **Source** and **Kind** narrow a search; **Get
-Latest** takes the same, and **Find Phrase** takes Provider, Source and Kind.
+Excerpts**, **Correct** and **Forget**. A search is free by default; **Check Each Memory** checks each memory
+against the query first, at one paid model call. **After**, **Before**, **Filters**, **Provider**, **Source** and
+**Kind** narrow a search; **Get Latest** takes the same, and **Find Phrase** takes Provider, Source and Kind.
 
 **List Facts**, **List Items**, **Export** and **List App Users** return one page, with `next` for the
 **Cursor** of the page after; turn on **Return All** to get every page as one output item.

@@ -1,7 +1,7 @@
 """The quickstart, end to end, against a running service. Skipped unless ALEXEIN_API_KEY is set;
 ALEXEIN_API_URL defaults to a local stack (http://localhost:8210). Needs a key that writes.
 
-Free: searches are `fast`, so no model is asked, and the app user made here is deleted at the
+Free: searches are not checked, so no model is asked, and the app user made here is deleted at the
 end. The questions share words with what they look for, so a service with no embedding model
 finds it too."""
 
@@ -61,7 +61,7 @@ def test_the_quickstart():
             assert len(added.items) == 2
             _stored(dana, added.ids)
 
-            found = dana.search("Which city did I take the job at Acme in?", fast=True)
+            found = dana.search("Which city did I take the job at Acme in?")
             assert "Lisbon" in found.context(), found.raw
             ref = found.excerpts[0].ref
             assert "Lisbon" in dana.open(ref).memory.text or found.facts
@@ -86,15 +86,13 @@ def test_the_readme_example_prints_the_answer_on_its_first_run_and_once_on_the_n
     """The repository README's Python example, as written, for an app user with nothing yet: it
     printed an empty line (2026-11-23), its add not yet searchable and its words not naming Dana;
     run again, it printed the sentence twice, its add having no id. Run twice with a fresh app
-    user and a `fast` search, so it stays free; then that app user is deleted."""
+    user, its search free as every search is unless it asks for the check; then that app user is
+    deleted."""
     example = re.search(r"```python\n(.*?)```", README.read_text(), re.DOTALL)
     assert example, "no Python example in the README"
     user = f"sdk-readme-{uuid.uuid4().hex[:8]}"
     code = example.group(1).replace('memory.user("dana")', f'memory.user("{user}")')
-    code = code.replace(
-        '.search("Where does Dana live?")', '.search("Where does Dana live?", fast=True)'
-    )
-    assert user in code and "fast=True" in code, "the README's example changed: update this test"
+    assert user in code and "check=" not in code, "the README's example changed: update this test"
     try:
         for _ in range(2):
             printed = io.StringIO()
@@ -116,7 +114,7 @@ async def test_the_async_client_against_the_same_service():
             while (await sam.status(["tea"])).by_id["tea"] == "queued":
                 assert time.monotonic() < deadline, "still queued after a minute"
                 await anyio.sleep(1)
-            found = await sam.search("Which tea does she prefer?", fast=True)
+            found = await sam.search("Which tea does she prefer?")
             assert "green tea" in found.context()
         finally:
             await sam.delete()

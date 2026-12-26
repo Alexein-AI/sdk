@@ -35,7 +35,7 @@ describe("where it writes", () => {
     expect(written).not.toContain("{version}");
     expect(written).not.toContain(">>>");
     expect(p.ran).toEqual([
-      ["npm", "install", "@alexein/sdk@>=0.3", "@langchain/core@>=1.0", "zod@>=3.25"],
+      ["npm", "install", "@alexein/sdk@>=0.3.12", "@langchain/core@>=1.0", "zod@>=3.25"],
     ]);
   });
 
@@ -181,7 +181,7 @@ describe("installing", () => {
     const p = project().npm();
     const [, console] = await p.init({ install: false });
     expect(p.ran).toEqual([]);
-    expect(said(console)).toContain("npm install '@alexein/sdk@>=0.3'");
+    expect(said(console)).toContain("npm install '@alexein/sdk@>=0.3.12'");
   });
 
   it("installs nothing when everything is declared", async () => {
@@ -374,12 +374,12 @@ describe("presets and dry run", () => {
     expect(tools).toContain("memory.tools({ write: true })");
     expect(tools).not.toContain("memory.recall");
     expect(tools).not.toContain("MemoryState");
-    expect(tools).toContain("export const FAST = true;");
-    await p.init({ parts: ["nodes"], force: true, fast: false });
+    expect(tools).toContain("export const CHECK = false;");
+    await p.init({ parts: ["nodes"], force: true, checked: true });
     const nodes = text(p, "memory.ts");
     expect(nodes).toContain("memory.recall");
     expect(nodes).not.toContain("memory.tools");
-    expect(nodes).toContain("export const FAST = false;");
+    expect(nodes).toContain("export const CHECK = true;");
   });
 
   it("checks everything and changes nothing on a dry run", async () => {
@@ -478,7 +478,7 @@ it("never leaves the written file holding markers or placeholders", async () => 
   const p = project().npm();
   for (const parts of [["nodes", "tools"], ["nodes"], ["tools"]] as const) {
     await p.init({ parts, force: true });
-    expect(text(p, "memory.ts")).not.toMatch(/>>>|<<<|\{(version|fast)\}/);
+    expect(text(p, "memory.ts")).not.toMatch(/>>>|<<<|\{(version|check)\}/);
   }
   writeFileSync(join(p.root, "x"), "");
 });

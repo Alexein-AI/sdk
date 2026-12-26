@@ -60,7 +60,7 @@ export function buildTools(
     parameters: z.object({ query: z.string().describe("What to look for") }),
     errorFunction,
     async execute({ query }, run?: Run) {
-      const found = await searchFor(memory.userOf(run?.context), query, memory.fast);
+      const found = await searchFor(memory.userOf(run?.context), query, memory.check);
       return searchAnswer(found, memory.maxChars);
     },
   });

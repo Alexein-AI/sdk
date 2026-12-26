@@ -46,7 +46,7 @@ release does. Refresh it from a running service with `../scripts/refresh-openapi
 ## End to end, against a local stack
 
 `tests/test_live.py` runs the quickstart against a running service, and is skipped unless `ALEXEIN_API_KEY` is
-set. It needs a key that writes; its searches are `fast`, and it deletes the app user it made.
+set. It needs a key that writes; its searches are free, not checked, and it deletes the app user it made.
 
 ```bash
 ALEXEIN_API_KEY=tm_... uv run pytest tests/test_live.py      # http://localhost:8210 by default

@@ -9,7 +9,7 @@ import (
 
 // The quickstart, end to end, against a running service. Skipped unless ALEXEIN_API_KEY is set;
 // ALEXEIN_API_URL defaults to a local stack (http://localhost:8210). Needs a key that writes.
-// Free: the search is fast, and the app user made here is deleted at the end.
+// Free: the search is not checked, and the app user made here is deleted at the end.
 func TestLiveQuickstart(t *testing.T) {
 	if os.Getenv("ALEXEIN_API_KEY") == "" {
 		t.Skip("set ALEXEIN_API_KEY to run")
@@ -47,7 +47,7 @@ func TestLiveQuickstart(t *testing.T) {
 		}
 		time.Sleep(time.Second)
 	}
-	found, err := user.Search(bg, "Where did Dana move for the job at Acme?", &SearchOptions{Fast: Bool(true)})
+	found, err := user.Search(bg, "Where did Dana move for the job at Acme?", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

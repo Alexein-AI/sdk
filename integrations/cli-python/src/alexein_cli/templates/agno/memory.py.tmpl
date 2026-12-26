@@ -25,9 +25,9 @@ from alexein.agno import AlexeinMemory
 
 __all__ = ["memory"]
 
-# True skips search's relevance check: free and quicker. False runs it, at one paid
-# model call a search; keep True where a reply cannot wait, like a voice agent's turn.
-FAST = {fast}
+# True checks what a search finds against the question first, at one paid model call
+# a search. Slower: keep False where a reply cannot wait, like a voice agent's turn.
+CHECK = {check}
 
 # False keeps your agent running while memory is down: a run goes on without its
 # memory, a save is skipped, a tool tells the model memory is unavailable, and a
@@ -42,7 +42,7 @@ MAX_CHARS = 4000
 TIMEOUT = 10.0
 
 memory = AlexeinMemory(
-    fast=FAST,
+    check=CHECK,
     max_chars=MAX_CHARS,
     strict=STRICT,
     timeout=TIMEOUT,

@@ -54,7 +54,7 @@ describe("alexeinMiddleware", () => {
     expect(prompt[0]!.content).toMatch(new RegExp(`^Be brief\\.\\n\\n${HEADER.slice(0, 40)}`));
     expect(prompt[0]!.content).toContain("</memory>");
     expect(prompt[1]).toMatchObject({ role: "user", content: [{ type: "text", text: USER }] });
-    expect(sent.requests[0]!.body).toEqual({ query: USER, fast: true });
+    expect(sent.requests[0]!.body).toEqual({ query: USER });
     expect(sent.requests[0]!.headers["X-Alexein-User"]).toBe("dana");
     expect(adds(sent).map((i) => [i.role, i.text, i.session])).toEqual([
       ["user", USER, "conv-7"],

@@ -131,7 +131,7 @@ def test_a_run_is_recalled_before_the_model_and_saved_after():
     assert result.status == RunStatus.completed and result.content == "You live in Lisbon."
     assert recorded.routes() == ["search", "add"]
     assert {r.headers["x-alexein-user"] for r in recorded.requests} == {"dana"}
-    assert recorded.bodies("search")[0] == {"query": "Where do I live?", "fast": True}
+    assert recorded.bodies("search")[0] == {"query": "Where do I live?"}
     (call,) = model.calls
     assert told(call).startswith("Be brief.\n\nWhat you remember")
     assert "- Dana lives in Lisbon." in told(call)
@@ -440,3 +440,17 @@ def test_importing_needs_no_key():
         "memory_add",
     ]
     assert list(ag.AlexeinTools().functions) == ["memory_search", "memory_open"]
+
+
+# `fast`, the old name for `check` the other way round, is still taken: `fast=False` asks for it.
+@pytest.mark.parametrize(
+    ("given", "check"),
+    [
+        ({}, False),
+        ({"fast": False}, True),
+        ({"fast": True}, False),
+        ({"check": True, "fast": True}, True),
+    ],
+)
+def test_check_and_fast_its_old_name(given: dict[str, Any], check: bool):
+    assert ag.AlexeinMemory(**given).check is check

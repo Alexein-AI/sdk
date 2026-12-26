@@ -56,9 +56,31 @@ test('a search goes to its v2 route as the app user and comes back with a contex
 	assert.equal(sent[0].url, 'https://api.example/v2/memory/search');
 	assert.equal(sent[0].method, 'POST');
 	assert.deepEqual(sent[0].headers, { 'X-Alexein-User': 'dana' });
-	assert.deepEqual(sent[0].body, { query: 'Where?', fast: true });
+	assert.deepEqual(sent[0].body, { query: 'Where?' });
 	assert.equal(out.json.context, '- I moved to Lisbon.');
 	assert.deepEqual(out.pairedItem, { item: 0 });
+});
+
+test('a workflow saved with the old Fast off still asks for the check, and never sends fast', async () => {
+	const answer = { query: 'Where?', answerable: true, notes: [], memories: [] };
+	const { context, sent } = fake(
+		[
+			{ operation: 'search', user: 'dana', query: 'Where?', fast: false },
+			{ operation: 'search', user: 'dana', query: 'Where?', fast: true },
+			{ operation: 'search', user: 'dana', query: 'Where?', check: true },
+		],
+		() => ok(answer),
+	);
+	await run(context);
+	assert.deepEqual(
+		sent.map((s) => s.body),
+		[{ query: 'Where?', check: true }, { query: 'Where?' }, { query: 'Where?', check: true }],
+	);
+	// n8n keeps only the parameters a node describes: `fast` stays, hidden, so a saved value is read.
+	const properties = new node.Alexein().description.properties;
+	const named = (name) => properties.find((p) => p.name === name);
+	assert.equal(named('fast').type, 'hidden');
+	assert.deepEqual([named('check').type, named('check').default], ['boolean', false]);
 });
 
 test('List App Users names no app user', async () => {

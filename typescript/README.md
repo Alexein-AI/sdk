@@ -97,7 +97,7 @@ again, so a retry never saves an item twice.
 const result = await dana.search("What should I avoid cooking for Dana?");
 result.memories; // in order: known lines, then facts, then excerpts; facts and excerpts with a ref
 result.known; // result.facts, result.excerpts: the memories of one type
-result.answerable; // false when memory does not seem to hold the answer; true only with fast: false; else null
+result.answerable; // false when memory does not seem to hold the answer; true only with check: true; else null
 result.notes; // guidance for the model reading the answer
 result.context(4000); // notes, then one memory per line, never longer than 4000 characters
 for (const ref of result.refs) await dana.open(ref); // each memory whole
@@ -109,7 +109,7 @@ When an answer from memory turns out wrong or incomplete, say so with `dana.feed
 { note: "Dana moved to Porto in October." })` (or `"missing"`, `"ok"`): memory answers questions like it
 better. It takes the result or its `result.searchId`, and needs a key that writes.
 
-A search is free by default. `fast: false` checks each memory against the question and says whether memory
+A search is free by default. `check: true` checks each memory against the question and says whether memory
 holds the answer, at one paid model call. `before` and `after` (ISO dates), `filters`, and `provider`, `source`
 and `kind` narrow a search.
 
@@ -252,7 +252,7 @@ const { text } = await generateText({ model, messages });
 | `save`       | `true`  | save the user's message and the reply after each call                                                          |
 | `budget`     | `1500`  | the longest a call waits for memory, in milliseconds                                                           |
 | `maxTokens`  | `600`   | about how many tokens of memory a call is given at most                                                        |
-| `fast`       | `true`  | skip search's relevance check; with `false`, what memory judges off-topic is left out (raise `budget` with it) |
+| `check`      | `false` | `true`: each memory checked against the message, one paid model call; off-topic ones left out (raise `budget`) |
 | `redact`     | `false` | replace phone numbers, cards, keys and the like in the search and before memory keeps any copy                 |
 | `beforeSave` | none    | a function that sees the items about to be saved and answers those to save (none: nothing)                     |
 
@@ -278,7 +278,7 @@ const { text } = await generateText({
 
 No tool takes a user: whose memory they read is the `userId` your code passes. When memory is down, a tool tells
 the model so; with `strict: true` it throws, which the AI SDK hands the model as the tool's error. Options:
-`session` (what `memory_add` saves under), `write`, `fast`, `maxChars`, `strict`, `timeout`.
+`session` (what `memory_add` saves under), `write`, `check`, `maxChars`, `strict`, `timeout`.
 
 ## LangGraph.js
 
@@ -290,7 +290,7 @@ npm install @alexein/sdk @langchain/langgraph @langchain/core zod
 import { AlexeinMemory, MemoryAnnotation, MemoryContext } from "@alexein/sdk/langgraph";
 import { END, START, StateGraph } from "@langchain/langgraph";
 
-const memory = new AlexeinMemory(); // or new AlexeinMemory(client, { fast, maxChars, strict })
+const memory = new AlexeinMemory(); // or new AlexeinMemory(client, { check, maxChars, strict })
 
 const graph = new StateGraph(MemoryAnnotation, MemoryContext)
   .addNode("recall", memory.recall) // what memory holds for the latest human message
@@ -339,7 +339,7 @@ import { alexeinMiddleware } from "@alexein/sdk/langchain";
 const agent = createAgent({
   model,
   tools,
-  middleware: [alexeinMiddleware()], // or alexeinMiddleware(client, { write, fast, maxChars, strict })
+  middleware: [alexeinMiddleware()], // or alexeinMiddleware(client, { write, check, maxChars, strict })
 });
 await agent.invoke(inputs, { context: { user_id: "dana" }, configurable: { thread_id: "t-1" } });
 ```
@@ -389,7 +389,7 @@ npm install @alexein/sdk @mastra/core zod
 import { Agent } from "@mastra/core/agent";
 import { AlexeinMemory } from "@alexein/sdk/mastra";
 
-const memory = new AlexeinMemory(); // or new AlexeinMemory(client, { fast, maxChars, strict })
+const memory = new AlexeinMemory(); // or new AlexeinMemory(client, { check, maxChars, strict })
 
 const agent = new Agent({
   id: "assistant",

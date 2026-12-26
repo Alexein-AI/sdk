@@ -29,7 +29,7 @@ CASES: list[tuple[Any, str, Any]] = [
             provider="github",
             source="items",
             kind=["issue", "pull_request"],
-            fast=False,
+            check=True,
         ),
         "search",
         {
@@ -40,11 +40,15 @@ CASES: list[tuple[Any, str, Any]] = [
             "provider": "github",
             "source": "items",
             "kind": ["issue", "pull_request"],
-            "fast": False,
+            "check": True,
         },
     ),
     (lambda u: u.search("q", kind=("issue",)), "search", {"query": "q", "kind": ["issue"]}),
-    (lambda u: u.search("q", fast=True), "search", {"query": "q", "fast": True}),
+    (lambda u: u.search("q", check=False), "search", {"query": "q", "check": False}),
+    # `fast`, the old name for `check` the other way round: still taken, never sent.
+    (lambda u: u.search("q", fast=False), "search", {"query": "q", "check": True}),
+    (lambda u: u.search("q", fast=True), "search", {"query": "q", "check": False}),
+    (lambda u: u.search("q", check=False, fast=False), "search", {"query": "q", "check": False}),
     (lambda u: u.grep("Acme"), "grep", {"pattern": "Acme"}),
     (
         lambda u: u.grep("Acme", limit=5, provider="slack", source="eng", kind="message"),

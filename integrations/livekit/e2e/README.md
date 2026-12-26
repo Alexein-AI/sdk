@@ -129,7 +129,7 @@ Then open http://localhost:8765 and press **Start call**.
   - Runs 3 and 4 passed every check, 30 of 30.
   - In runs 1 and 2 every auto check passed, and tools mode failed for reasons since fixed:
     - Run 1 found the package bug in `memory_add` (a note with `author={"self": true}` and no role was refused with a 422 after the tool had said "Saved."); fixed in `ae13327`.
-    - Run 2's teal poll searched "favourite colour", which a fast search did not match to the note "My favorite color is teal." in 30 s. The poll now tries both spellings, and "favorite color" finds it at once.
+    - Run 2's teal poll searched "favourite colour", which a free search did not match to the note "My favorite color is teal." in 30 s. The poll now tries both spellings, and "favorite color" finds it at once.
 - **The agent's STT** heard the code as "4417" every time, and "Alfama" variously as AlphaMu, Alphama or Alpha. In auto call 2 the agent said it back every run: "Your locker code at the Alfama gym is 4417."
 - **Recall**: `last_recall.ms` 15–20 ms, 630–741 characters, never timed out.
 - **Writes**: everything was searchable as soon as the call's job had shut down (0.0 s of polling).

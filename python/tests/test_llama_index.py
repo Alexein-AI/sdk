@@ -93,7 +93,7 @@ async def test_an_agents_run_is_recalled_before_the_model_and_saved_when_it_ends
     assert str(response) == "You live in Lisbon."
     assert recorded.routes() == ["search", "add", "add"]  # recall, the question, the answer
     assert {r.headers["x-alexein-user"] for r in recorded.requests} == {"dana"}
-    assert recorded.bodies("search")[0] == {"query": "Where do I live?", "fast": True}
+    assert recorded.bodies("search")[0] == {"query": "Where do I live?"}
     (seen,) = model.calls
     assert "What you remember about this user" in system(seen)
     assert "- Dana lives in Lisbon." in system(seen)
@@ -325,3 +325,17 @@ def test_making_one_needs_no_key_and_its_client_is_made_on_first_use(
     assert made == [("llama-index", True, 2.5)]
     anyio.run(users)  # another event loop, another client
     assert len(made) == 2
+
+
+# `fast`, the old name for `check` the other way round, is still taken: `fast=False` asks for it.
+@pytest.mark.parametrize(
+    ("given", "check"),
+    [
+        ({}, False),
+        ({"fast": False}, True),
+        ({"fast": True}, False),
+        ({"check": True, "fast": True}, True),
+    ],
+)
+def test_check_and_fast_its_old_name(given: dict[str, Any], check: bool):
+    assert li.AlexeinMemoryBlock(user_id="dana", **given).check is check

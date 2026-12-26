@@ -85,7 +85,7 @@ def tools(memory: AlexeinMemory, *, write: bool) -> list[llm.FunctionTool]:
         if user is None:
             return UNKNOWN
         # Earlier calls only, as recall, unless search_current_call: the model has this one.
-        search = user.search(query[:1000], fast=s.tool_fast, **memory.where())
+        search = user.search(query[:1000], check=s.tool_check or None, **memory.where())
         try:
             found = await asyncio.wait_for(search, s.tool_timeout)
         except NotFoundError:

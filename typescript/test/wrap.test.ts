@@ -208,7 +208,7 @@ describe("wrapAnthropic", () => {
       "- (2026-10-01, said by the user) I just moved to Lisbon from Berlin for the new job at Acme.",
     );
     expect(system.endsWith("</memory>")).toBe(true);
-    expect(searches(sent)).toEqual([{ query: USER, fast: true }]);
+    expect(searches(sent)).toEqual([{ query: USER }]);
     expect(sent.requests[0]!.headers["X-Alexein-User"]).toBe("dana");
     const saved = adds(sent);
     expect(saved.map((i) => [i.role, i.text])).toEqual([
@@ -245,13 +245,13 @@ describe("wrapAnthropic", () => {
   it("leaves out what memory judges not to hold the answer", async () => {
     const { client, sent } = memory(searched({ answerable: false }));
     const model = new Model(() => message());
-    const claude = wrapAnthropic(model.anthropic(), client, { userId: "dana", fast: false });
+    const claude = wrapAnthropic(model.anthropic(), client, { userId: "dana", check: true });
 
     await claude.messages.create({ model: "m", max_tokens: 10, messages: asked() });
     await memoryOf(claude).flush();
 
     expect(model.bodies[0].system).toBeUndefined();
-    expect(searches(sent)).toEqual([{ query: USER, fast: false }]);
+    expect(searches(sent)).toEqual([{ query: USER, check: true }]);
     expect(adds(sent)).toHaveLength(2);
   });
 

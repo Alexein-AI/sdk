@@ -138,7 +138,9 @@ export function request(operation: string, get: Get): Request {
 			const options = (get('searchOptions', {}) ?? {}) as IDataObject;
 			return post({
 				query: text(get('query')),
-				fast: Boolean(get('fast', true)),
+				// A workflow saved before the rename, with Fast off, still asks for the check. Sent
+				// only when on: the API's search is free and not checked by default.
+				check: get('check', false) === true || get('fast', true) === false || undefined,
 				before: text(options.before),
 				after: text(options.after),
 				...narrowed(options),
