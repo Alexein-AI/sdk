@@ -110,7 +110,7 @@ describe("bodies", () => {
             provider: "github",
             source: "items",
             kind: "issue",
-            fast: true,
+            fast: false,
           }),
         {
           query: "q",
@@ -120,7 +120,7 @@ describe("bodies", () => {
           provider: "github",
           source: "items",
           kind: ["issue"],
-          fast: true,
+          fast: false,
         },
       ],
       [

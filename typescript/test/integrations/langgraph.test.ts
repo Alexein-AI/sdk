@@ -25,7 +25,7 @@ describe("in a graph", () => {
     expect(routes(sent)).toEqual(["search", "add"]);
     expect(search!.headers["X-Alexein-User"]).toBe("dana");
     expect(search!.headers["User-Agent"]).toMatch(/^alexein-js\/\S+ langgraph$/);
-    expect(search!.body).toEqual({ query: "Where do I live?", fast: false });
+    expect(search!.body).toEqual({ query: "Where do I live?", fast: true });
     expect(out.memory).toContain("- Dana lives in Lisbon.");
     expect(prompts[0]).toMatch(/^What you remember about this user/);
     expect(prompts[0]).toContain("- 2026-10-01: Dana: I moved to Lisbon.");

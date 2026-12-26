@@ -399,10 +399,10 @@ export const fields: INodeProperties[] = [
 		displayName: 'Fast',
 		name: 'fast',
 		type: 'boolean',
-		default: false,
+		default: true,
 		...show('search'),
 		description:
-			'Whether to skip the relevance check: free and quicker, a little less precise. For replies that cannot wait.',
+			'Whether to skip the relevance check: free and quicker. Off, each memory is checked against the query, at one paid model call.',
 	},
 	{
 		displayName: 'Options',

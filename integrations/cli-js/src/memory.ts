@@ -40,6 +40,8 @@ interface Flag {
   /** How the value is shown in the help: `<date>`. */
   value?: string;
   help: string;
+  /** Taken, and left out of the help: what a command does anyway now. */
+  hidden?: boolean;
 }
 
 interface Run {
@@ -100,15 +102,20 @@ export const COMMANDS: Record<string, Command> = {
     flags: {
       ...DATES,
       ...ORIGIN,
-      fast: { type: "boolean", help: "sooner, a little less precisely, and free" },
+      check: {
+        type: "boolean",
+        help: "check each memory against the question: one paid model call",
+      },
+      fast: { type: "boolean", help: "free and not checked: the default", hidden: true },
     },
     async run({ user, v, args, console, json }) {
+      if (v.fast && v.check) throw new Usage("--fast and --check: pick one");
       const found = await user.search(args.join(" "), {
         after: text(v.after),
         before: text(v.before),
         provider: text(v.provider),
         source: text(v.source),
-        ...(v.fast ? { fast: true } : {}),
+        fast: !v.check,
       });
       if (json) return print(console, found.raw);
       if (found.answerable === false)
@@ -347,7 +354,8 @@ export function summaries(): string[] {
 }
 
 function usageOf(name: string, usage: string, about: string, flags: Record<string, Flag>): string {
-  const lines = Object.entries(flags).map(([flag, f]) => {
+  const listed = Object.entries(flags).filter(([, f]) => !f.hidden);
+  const lines = listed.map(([flag, f]) => {
     const shown = `${f.short ? `-${f.short}, ` : ""}--${flag}${f.value ? ` ${f.value}` : ""}`;
     return `  ${shown.padEnd(24)} ${f.help}${f.multiple ? " (again for more)" : ""}`;
   });

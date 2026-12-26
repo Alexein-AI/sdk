@@ -230,7 +230,7 @@ the integration is `strict`. A `NotFoundError` on a read of an app user with not
 ```python
 from alexein.langgraph import AlexeinMemory, MemoryState, MemoryContext
 
-memory = AlexeinMemory()                       # or AlexeinMemory(client, fast=False, max_chars=4000, strict=False)
+memory = AlexeinMemory()                       # or AlexeinMemory(client, fast=True, max_chars=4000, strict=False)
 builder = StateGraph(MemoryState, context_schema=MemoryContext)
 builder.add_node("recall", memory.recall)      # search for the latest human message -> state["memory"]
 builder.add_node("agent", agent)               # put memory.prompt(state) into the system prompt

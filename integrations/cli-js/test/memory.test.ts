@@ -105,7 +105,7 @@ describe("the memory commands", () => {
     const sent = serve();
     const shell = new Computer("linux", [], { ALEXEIN_API_KEY: KEY });
     const { code, said } = await run(
-      ["search", "where", "does", "dana", "live", "--user", "dana", "--fast"],
+      ["search", "where", "does", "dana", "live", "--user", "dana"],
       { shell },
     );
     expect(code).toBe(0);
@@ -116,6 +116,14 @@ describe("the memory commands", () => {
     expect(said).toContain(
       `excerpt   2026-10-01  ${REF}  (session t-1)\n  Dana: I moved to Lisbon.`,
     );
+  });
+
+  it("search --check asks for the relevance check; --fast, what it does anyway, is still taken", async () => {
+    const sent = serve();
+    const shell = new Computer("linux", [], { ALEXEIN_API_KEY: KEY });
+    expect((await run(["search", "q", "--user", "dana", "--check"], { shell })).code).toBe(0);
+    expect((await run(["search", "q", "--user", "dana", "--fast"], { shell })).code).toBe(0);
+    expect(sent.map((s) => s.body.fast)).toEqual([false, true]);
   });
 
   it("prints the API's JSON as it came with --json", async () => {
@@ -260,13 +268,15 @@ describe("the memory commands", () => {
       ["latest", "now"],
       ["search"],
       ["search", "q", "--session", "s"],
+      ["search", "q", "--fast", "--check"],
       ["latest", "--limit", "many"],
     ])
       expect((await run(argv, { shell })).code, argv.join(" ")).toBe(2);
     const help = await run(["search", "--help"], { shell });
     expect(help.code).toBe(0);
     expect(help.said).toContain("Usage: alexein search <question> [options]");
-    expect(help.said).toContain("--fast");
+    expect(help.said).toContain("--check");
+    expect(help.said).not.toContain("--fast");
   });
 
   it("says when there is no key, and when the service does not know the one there is", async () => {

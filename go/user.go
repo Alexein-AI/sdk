@@ -87,8 +87,10 @@ type SearchOptions struct {
 	// excerpts that match.
 	After   string
 	Filters Filters
-	// Fast answers sooner, a little less precisely.
-	Fast bool
+	// Fast is the API's default when nil: free, and not checked. alexein.Bool(false) checks each
+	// memory against the question and says whether memory holds the answer (Answerable), at one
+	// paid model call.
+	Fast *bool
 	Origin
 }
 

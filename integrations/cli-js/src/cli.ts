@@ -72,7 +72,7 @@ connect only:
 What the wiring uses:
   --nodes-only          recall and remember, no tools
   --tools-only          tools for the model, no recall or remember (not for langchain)
-  --fast                searches skip the relevance check: free and quicker
+  --check               searches run the relevance check: one paid model call each
 
 The key (all of it can be skipped, and done later):
   --key <key>           your API key, written into .env as ALEXEIN_API_KEY and checked;
@@ -106,6 +106,8 @@ ${summaries().join("\n")}
 const FLAGS = {
   "nodes-only": { type: "boolean" },
   "tools-only": { type: "boolean" },
+  check: { type: "boolean" },
+  // What searches do by default now, so the help leaves it out; taken, so a script with it runs.
   fast: { type: "boolean" },
   key: { type: "string" },
   "base-url": { type: "string" },
@@ -230,6 +232,10 @@ export async function main(
     console.fail("--nodes-only and --tools-only: pick one");
     return 2;
   }
+  if (v.fast && v.check) {
+    console.fail("--fast and --check: pick one");
+    return 2;
+  }
   const parts: readonly Part[] = v["nodes-only"] ? ["nodes"] : v["tools-only"] ? ["tools"] : PARTS;
   const o = options({
     framework: framework ?? "",
@@ -239,7 +245,7 @@ export async function main(
     force: Boolean(v.force),
     install: !v["no-install"],
     parts,
-    fast: Boolean(v.fast),
+    fast: !v.check,
     key,
     baseUrl: v["base-url"],
     skipKey: Boolean(v["skip-key"] || v.yes),

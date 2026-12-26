@@ -139,7 +139,7 @@ async def test_a_turn_is_recalled_before_the_model_and_saved_after():
 
     assert recorded.routes() == ["search", "add"]
     assert {r.headers["x-alexein-user"] for r in recorded.requests} == {"dana"}
-    assert recorded.bodies("search")[0] == {"query": "Where do I live?"}
+    assert recorded.bodies("search")[0] == {"query": "Where do I live?", "fast": True}
     (call,) = model.calls
     assert told(call).startswith("Be brief.")
     assert "What you remember about this user" in told(call)
@@ -262,7 +262,7 @@ async def test_adks_load_memory_reads_the_users_memory():
     mem, recorded = wired()
     model = Scripted(script=[calls(("load_memory", {"query": "home"})), says("Lisbon.")])
     await Turns(mem, model, tools=[load_memory], before_model_callback=None).run()
-    assert recorded.bodies("search")[0] == {"query": "home"}
+    assert recorded.bodies("search")[0] == {"query": "home", "fast": True}
     (result,) = outputs(model.calls[1]).values()
     memories = result["result"].memories
     assert memories[0].custom_metadata == {"type": "note"}
@@ -278,7 +278,7 @@ async def test_adks_preload_memory_puts_the_users_memory_before_the_model():
     mem, recorded = wired()
     model = Scripted(script=[says("Lisbon.")])
     await Turns(mem, model, tools=[preload_memory], before_model_callback=None).run()
-    assert recorded.bodies("search")[0] == {"query": "Where do I live?"}
+    assert recorded.bodies("search")[0] == {"query": "Where do I live?", "fast": True}
     # In the conversation since ADK 2.6 or so, in the instructions before.
     assert "Dana lives in Lisbon." in told(model.calls[0]) + sent(model.calls[0])
 

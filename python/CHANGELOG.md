@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A search is free by default, as the API's is now: `fast` defaults to `True` in `search()` and in every
+  integration, as it already did in `wrap_*`. `fast=False` asks for the check, each memory checked against the
+  question and `answerable` said, at one paid model call. Before, `fast=False` was never sent, so neither
+  `search()` nor `wrap_*` could ask for it.
+
 ## 0.3.11 - 2026-12-23
 
 - Removed: `user.lessons()` is gone, and the types it answered with. The API no longer offers lessons for an app user: it answers an

@@ -436,13 +436,13 @@ def python(run: Run) -> None:
     run.check(step, _read(app / "src/app/memory.py") == before, "memory.py is as it was")
     step = run.step(
         "P8",
-        "--fast",
+        "--check",
         "#what-init-does",
-        f"{cli} init langgraph --force --fast --skip-key",
+        f"{cli} init langgraph --force --check --skip-key",
         app,
         contains=("wrote    ./src/app/memory.py", "kept     alexein[langgraph]>=0.3: already a dependency"),
     )
-    run.check(step, "FAST = True" in _read(app / "src/app/memory.py"), "the file says FAST = True")
+    run.check(step, "FAST = False" in _read(app / "src/app/memory.py"), "the file says FAST = False")
     run.step(
         "P8b",
         "the presets are gone: --tools-only is refused",

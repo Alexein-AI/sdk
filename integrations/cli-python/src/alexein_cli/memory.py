@@ -70,7 +70,7 @@ def _search(user: User, args: argparse.Namespace, console: Console, _stdin: Stdi
         before=args.before,
         provider=args.provider,
         source=args.source,
-        fast=args.fast,
+        fast=not args.check,
     )
     if args.json:
         return _print(console, found.raw)
@@ -238,7 +238,13 @@ def register(add: AddParser) -> None:
     search.add_argument("question", nargs="+")
     _dates(search)
     _origin(search)
-    search.add_argument("--fast", action="store_true", help="sooner, a little less precisely, free")
+    checked = search.add_mutually_exclusive_group()
+    checked.add_argument(
+        "--check",
+        action="store_true",
+        help="check each memory against the question: one paid model call",
+    )
+    checked.add_argument("--fast", action="store_true", help=argparse.SUPPRESS)  # the default now
 
     latest = command("latest", "The most recent memories, newest first.")
     latest.add_argument("--limit", type=_count, metavar="N", help="how many (10 unless set)")

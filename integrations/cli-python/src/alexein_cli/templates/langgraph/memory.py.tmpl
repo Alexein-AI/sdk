@@ -21,8 +21,8 @@ from alexein.langgraph import AlexeinMemory, MemoryContext, MemoryState
 
 __all__ = ["MemoryContext", "MemoryState", "memory"]
 
-# True skips search's relevance check: free and quicker, a little less precise. Use it
-# where a reply cannot wait, like a voice agent's turn.
+# True skips search's relevance check: free and quicker. False runs it, at one paid
+# model call a search; keep True where a reply cannot wait, like a voice agent's turn.
 FAST = {fast}
 
 # False keeps the graph running while memory is down: a turn goes on without its

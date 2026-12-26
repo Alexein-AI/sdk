@@ -96,16 +96,17 @@ class AlexeinMemoryBlock(BaseMemoryBlock[str]):
     `Memory.from_defaults(memory_blocks=[AlexeinMemoryBlock(user_id="dana")])`.
 
     `client` is an `AsyncMemory`; without one, one is made on first use, failing open, with a
-    10 s timeout. `fast` answers sooner and free, a little less precisely. `max_chars` bounds
-    what goes into the system message. `strict` raises when memory is down, where by default
-    the conversation goes on without it. A wrong key raises either way. `timeout` is the seconds
-    each attempt of the client made on first use may take. `author` is the name the assistant's
-    answers are saved under. `recall` and `save` turn recalling and saving on or off."""
+    10 s timeout. `fast=False` asks for search's relevance check, at one paid model call.
+    `max_chars` bounds what goes into the system message. `strict` raises when memory is down,
+    where by default the conversation goes on without it. A wrong key raises either way.
+    `timeout` is the seconds each attempt of the client made on first use may take. `author` is
+    the name the assistant's answers are saved under. `recall` and `save` turn recalling and
+    saving on or off."""
 
     name: str = Field(default="alexein_memory", description="The name of the memory block.")
     user_id: str = Field(description="The app user whose memory this is, chosen by your code.")
     client: AsyncMemory | None = Field(default=None, exclude=True)
-    fast: bool = False
+    fast: bool = True
     max_chars: int = 4000
     strict: bool = False
     timeout: float = shared.TIMEOUT

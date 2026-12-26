@@ -46,11 +46,14 @@ SKILL = TEMPLATES / "skill" / "SKILL.md"
 
 def _setup_flags(parser: argparse.ArgumentParser) -> None:
     """What `init` and `create` share: the one preset, the key, and how far to go unasked."""
-    parser.add_argument(
-        "--fast",
+    checked = parser.add_mutually_exclusive_group()
+    checked.add_argument(
+        "--check",
         action="store_true",
-        help="FAST = True: searches skip the relevance check, free and quicker",
+        help="FAST = False: searches run the relevance check, one paid model call each",
     )
+    # What searches do by default now, so the help leaves it out; taken, so a script with it runs.
+    checked.add_argument("--fast", action="store_true", help=argparse.SUPPRESS)
     key = parser.add_argument_group("the key (all of it can be skipped, and done later)")
     key.add_argument(
         "--key",
@@ -200,7 +203,7 @@ def _options(args: argparse.Namespace) -> Options:
         graph=getattr(args, "graph", None),
         force=getattr(args, "force", False),
         install=not args.no_install,
-        fast=args.fast,
+        fast=not args.check,
         key=args.key,
         base_url=args.base_url,
         skip_key=args.skip_key or args.yes,

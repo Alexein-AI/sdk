@@ -161,8 +161,8 @@ def test_an_old_sdk_installed_stops_with_the_upgrade(project: Project) -> None:
 def test_main_parses_the_command(project: Project, monkeypatch: pytest.MonkeyPatch) -> None:
     agents_project(project)
     monkeypatch.chdir(project.root)
-    assert main(["init", "openai-agents", "--no-install", "--fast", "--yes"], quiet()) == 0
-    assert "FAST = True" in project.text("memory.py")
+    assert main(["init", "openai-agents", "--no-install", "--check", "--yes"], quiet()) == 0
+    assert "FAST = False" in project.text("memory.py")
     assert main(["init", "openai-agents", "--graph", "g", "--yes"], quiet()) == 2
 
 

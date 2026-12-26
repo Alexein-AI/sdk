@@ -130,18 +130,18 @@ class AlexeinMemory(AbstractCapability[Any]):
     """Memory for an agent, as one capability: `Agent(..., capabilities=[AlexeinMemory()])`.
 
     `client` is an `AsyncMemory`; without one, one is made on first use, failing open, with a
-    10 s timeout. `fast` answers sooner and free, a little less precisely. `max_chars` bounds
-    what goes to the model. `strict` raises when memory is down, where by default a run goes on
-    without it. A wrong key raises either way. `timeout` is the seconds each attempt of the
-    client made on first use may take. `recall` and `save` turn recalling before a run and
-    saving after it on or off; `tools` offers the model `memory_search` and `memory_open`, and
-    `write` `memory_add` too.
+    10 s timeout. `fast=False` asks for search's relevance check, at one paid model call.
+    `max_chars` bounds what goes to the model. `strict` raises when memory is down, where by
+    default a run goes on without it. A wrong key raises either way. `timeout` is the seconds
+    each attempt of the client made on first use may take. `recall` and `save` turn recalling
+    before a run and saving after it on or off; `tools` offers the model `memory_search` and
+    `memory_open`, and `write` `memory_add` too.
 
     An agent has one: a second, given to a run, takes the agent's place for that run."""
 
     client: AsyncMemory | None = None
     _: KW_ONLY
-    fast: bool = False
+    fast: bool = True
     max_chars: int = 4000
     strict: bool = False
     timeout: float = shared.TIMEOUT

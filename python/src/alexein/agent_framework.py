@@ -102,10 +102,10 @@ class AlexeinContextProvider(ContextProvider):
 
     `user_id` is whose memory it is; without one, each run reads `session.state["user_id"]`.
     `client` is an `AsyncMemory`; without one, one is made on first use, failing open, with a
-    10 s timeout. `fast` answers sooner and free, a little less precisely. `max_chars` bounds
-    what goes into the instructions. `strict` raises when memory is down, where by default a run
-    goes on without it. A wrong key raises either way. `timeout` is the seconds each attempt of
-    the client made on first use may take."""
+    10 s timeout. `fast=False` asks for search's relevance check, at one paid model call.
+    `max_chars` bounds what goes into the instructions. `strict` raises when memory is down,
+    where by default a run goes on without it. A wrong key raises either way. `timeout` is the
+    seconds each attempt of the client made on first use may take."""
 
     DEFAULT_SOURCE_ID = "alexein"
 
@@ -114,7 +114,7 @@ class AlexeinContextProvider(ContextProvider):
         client: AsyncMemory | None = None,
         *,
         user_id: str | None = None,
-        fast: bool = False,
+        fast: bool = True,
         max_chars: int = 4000,
         strict: bool = False,
         timeout: float = shared.TIMEOUT,

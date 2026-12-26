@@ -171,7 +171,7 @@ File: `nodes/Alexein/fields.ts`. Every field shown depends on the operation chos
 | Operation (value)                   | Fields (internal names)                                                                                                                                                                                                                                                                                                                         |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Add (`add`)                         | Text `text` (required); Kind `kind`: message / note / document, default message; Wait Until Searchable `wait`; Redact `redact`; Additional Fields `additionalFields`: About `about` (comma list), Author `author`, Expires `expires`, Item ID `id`, Metadata `metadata` (JSON object), Role `role`, Session `session`, Title `title`, When `at` |
-| Search (`search`)                   | Query `query` (required); Fast `fast`; Options `searchOptions`: After `after`, Before `before`, Context Length `contextLength` (default 4000, minimum 200), Filters `filters` (JSON), Kind `kind` (comma list), Provider `provider`, Source `source`                                                                                            |
+| Search (`search`)                   | Query `query` (required); Fast `fast`, default on; Options `searchOptions`: After `after`, Before `before`, Context Length `contextLength` (default 4000, minimum 200), Filters `filters` (JSON), Kind `kind` (comma list), Provider `provider`, Source `source`                                                                                |
 | Get History (`history`)             | Subject `subject` (required); Attribute `attribute`                                                                                                                                                                                                                                                                                             |
 | Get Latest (`latest`)               | Limit `k` (1-50, default 10); Options `latestOptions`: After, Before, Filters, Kind, Place `place`, Provider, Source                                                                                                                                                                                                                            |
 | Find Phrase (`grep`)                | Phrase `pattern` (required); Limit `limit` (1-50, default 50); Options `grepOptions`: Kind, Provider, Source                                                                                                                                                                                                                                    |
@@ -312,8 +312,9 @@ users 500) and follow `next` until it is null. The output is the first page's fi
 **About Add's answer:** `stored` is searchable now; `queued` is searchable in a moment, and `waiting` counts the
 items not yet searchable. With Wait Until Searchable on, the API waits briefly for them, so `waiting` is usually 0.
 
-**About Search's answer:** `answerable` is false when memory does not seem to hold the answer, and null when it
-was not checked: with Fast, or a search narrowed by After, Filters, Provider, Source or Kind.
+**About Search's answer:** `answerable` is false when memory does not seem to hold the answer, true only when
+checked with Fast off and it does, and otherwise null: with Fast on, or a search narrowed by After, Filters,
+Provider, Source or Kind.
 
 ## 8. The search context
 
@@ -415,7 +416,7 @@ Telegram message "I'm allergic to peanuts, what should I cook tonight?"
      model decides: call "Save to Memory" with fact = "Allergic to peanuts"
         → POST /v2/memory/add  X-Alexein-User: <telegram user id>  { items: [{ text, kind: note }] }
      model decides: call "Search Memory" with query = "What food does this person like?"
-        → POST /v2/memory/search  X-Alexein-User: <telegram user id>  { query, fast: false }
+        → POST /v2/memory/search  X-Alexein-User: <telegram user id>  { query, fast: true }
         ← { context: "...", memories: [...] }   (the whole output item goes back to the model)
      model writes the reply
   → Telegram: Send Reply

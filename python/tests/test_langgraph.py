@@ -89,7 +89,7 @@ def test_a_turn_is_recalled_before_the_model_and_saved_after():
 
     search, add = recorded.requests
     assert search.url.path == "/v2/memory/search" and search.headers["x-alexein-user"] == "dana"
-    assert json.loads(search.content) == {"query": "Where do I live?"}
+    assert json.loads(search.content) == {"query": "Where do I live?", "fast": True}
     assert out["memory"].endswith("- 2026-10-01: Dana: I moved to Lisbon for the job at Acme.")
     assert prompts[0].startswith("What you remember about this user")
     assert "- Dana lives in Lisbon." in prompts[0]
@@ -111,9 +111,9 @@ def test_a_turn_run_again_saves_under_the_same_ids():
 
 
 def test_fast_and_max_chars():
-    mem, recorded = wired(fast=True, max_chars=30)
+    mem, recorded = wired(fast=False, max_chars=30)
     found = mem.recall({"messages": [HumanMessage("hi")]}, runtime=run({"user_id": "d"}))  # type: ignore[arg-type]
-    assert recorded.body() == {"query": "hi", "fast": True}
+    assert recorded.body() == {"query": "hi", "fast": False}
     assert found == {"memory": ""}  # notes and the first memory are longer than 30
 
 

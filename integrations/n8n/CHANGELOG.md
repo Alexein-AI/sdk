@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Fast** is on by default, as the API's search is free by default now. A saved workflow that never changed it
+  searches free from this version; turn it off for the relevance check, at one paid model call a search.
+
 ## 0.3.3 - 2026-11-24
 
 - **App User** takes what the API takes since 2026-11-23: any ID you already have (a UUID, an email address), up

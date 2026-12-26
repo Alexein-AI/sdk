@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Searches are free by default, as the API's are now: `init` and `create` write `FAST = True`, and `search` sends
+  `fast: true`. `--check` asks for the relevance check instead (`FAST = False`; one paid model call a search).
+  `--fast` is still taken, and does what searches do anyway.
+
 ## 0.11.1 - 2026-12-23
 
 - The memory skill `connect` installs calls the writing style tool by its new name, `memory_writing_style`.

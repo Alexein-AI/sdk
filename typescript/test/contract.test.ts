@@ -71,7 +71,7 @@ async function everyRequest(): Promise<Sent[]> {
     before: "2026-12-01",
     after: "2026-01-01",
     filters,
-    fast: true,
+    fast: false,
     ...origin,
   });
   await dana.grep("p", { limit: 5, ...origin });

@@ -78,7 +78,7 @@ def test_a_run_is_recalled_before_the_model_and_saved_after(
     assert recorded.users() == {"dana"}
     assert recorded.timeouts == [module.TIMEOUT]  # the client, made on first use
     assert recorded.last.headers["user-agent"].endswith(" langchain")
-    assert recorded.bodies("search") == [{"query": "Where do I live?"}]
+    assert recorded.bodies("search") == [{"query": "Where do I live?", "fast": True}]
     assert "- Dana lives in Lisbon." in system(model.seen[0])
     assert recorded.bodies("add")[0]["items"] == [
         {"session": "conv-7", "id": "h-1", "role": "user", "text": "Where do I live?"},
@@ -87,9 +87,9 @@ def test_a_run_is_recalled_before_the_model_and_saved_after(
 
 
 def test_fast_as_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    module, recorded = load(tmp_path, monkeypatch, fast=True)
+    module, recorded = load(tmp_path, monkeypatch, fast=False)
     turn(module)
-    assert recorded.bodies("search") == [{"query": "Where do I live?", "fast": True}]
+    assert recorded.bodies("search") == [{"query": "Where do I live?", "fast": False}]
 
 
 def test_the_model_gets_the_reading_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

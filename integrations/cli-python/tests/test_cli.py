@@ -462,17 +462,17 @@ def test_the_file_imports_no_framework_of_its_own(tmp_path: Path) -> None:
         ), imported
 
 
-def test_fast_writes_fast_true(project: Project) -> None:
+def test_check_writes_fast_false(project: Project) -> None:
     project.uv()
-    project.init(fast=True)
-    assert "FAST = True" in project.text("memory.py")
+    project.init(fast=False)
+    assert "FAST = False" in project.text("memory.py")
 
 
 def test_main_parses_the_command(project: Project, monkeypatch: pytest.MonkeyPatch) -> None:
     project.uv()
     monkeypatch.chdir(project.root)
-    assert main(["init", "langgraph", "--no-install", "--fast", "--yes"], quiet()) == 0
-    assert "FAST = True" in project.text("memory.py")
+    assert main(["init", "langgraph", "--no-install", "--check", "--yes"], quiet()) == 0
+    assert "FAST = False" in project.text("memory.py")
 
 
 @pytest.mark.parametrize("flag", ["--async", "--nodes-only", "--tools-only"])
