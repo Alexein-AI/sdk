@@ -261,7 +261,7 @@ turn("t-1", "My sister Leila is getting married in Porto in June.")
 dana = Memory().user(user)
 for _ in range(60):
     try:
-        if dana.search("Leila married", fast=True).memories:
+        if dana.search("Leila married").memories:
             break
     except AlexeinError:
         pass
@@ -344,7 +344,7 @@ def python(run: Run) -> None:
         py,
         contains=(
             "wrote    src/py_bot/memory.py, graph.py, chat.py",
-            "ran      uv add 'alexein[langgraph]>=0.3' python-dotenv langchain-anthropic",
+            "ran      uv add 'alexein[langgraph]>=0.3.13' python-dotenv langchain-anthropic",
             "ran      uv add --dev 'langgraph-cli[inmem]'",
             "ALEXEIN_API_URL in .env",
             *run.key_said(),
@@ -366,7 +366,7 @@ def python(run: Run) -> None:
         expect_code=run.by_key(valid=0, rejected=1, none=1),  # type: ignore[arg-type]
         contains=(
             f"✓ memory file src/py_bot/memory.py (written by {version}, for LangGraph)",
-            "✓ dependencies: alexein[langgraph]>=0.3",
+            "✓ dependencies: alexein[langgraph]>=0.3.13",
             f"✓ alexein {run.versions['alexein']}",
             "✓ alexein.langgraph imports",
             *run.by_key(  # type: ignore[misc]
@@ -415,7 +415,7 @@ def python(run: Run) -> None:
         app,
         contains=(
             "wrote    ./src/app/memory.py",
-            "ran      uv add 'alexein[langgraph]>=0.3'",
+            "ran      uv add 'alexein[langgraph]>=0.3.13'",
             *run.key_said(),
             "from app.memory import MemoryContext, MemoryState, memory",
         ),
@@ -440,9 +440,9 @@ def python(run: Run) -> None:
         "#what-init-does",
         f"{cli} init langgraph --force --check --skip-key",
         app,
-        contains=("wrote    ./src/app/memory.py", "kept     alexein[langgraph]>=0.3: already a dependency"),
+        contains=("wrote    ./src/app/memory.py", "kept     alexein[langgraph]>=0.3.13: already a dependency"),
     )
-    run.check(step, "FAST = False" in _read(app / "src/app/memory.py"), "the file says FAST = False")
+    run.check(step, "CHECK = True" in _read(app / "src/app/memory.py"), "the file says CHECK = True")
     run.step(
         "P8b",
         "the presets are gone: --tools-only is refused",
@@ -472,7 +472,7 @@ def python(run: Run) -> None:
         "#what-init-does",
         f"{cli} init langgraph --yes",
         plain,
-        contains=("wrote    ./", "ran      uv add 'alexein[langgraph]>=0.3'"),
+        contains=("wrote    ./", "ran      uv add 'alexein[langgraph]>=0.3.13'"),
     )
     # Where it went is uv's layout's to decide (`uv init` makes a src/ package since 0.12): the
     # module is the one the printed wiring imports.
@@ -544,7 +544,7 @@ async def main() -> None:
     dana = Memory().user(user)
     for _ in range(60):
         try:
-            if dana.search("Leila married", fast=True).memories:
+            if dana.search("Leila married").memories:
                 break
         except AlexeinError:
             pass
@@ -576,7 +576,7 @@ def python_openai_agents(run: Run) -> None:
         app,
         contains=(
             "wrote    ./src/agent_app/memory.py",
-            "ran      uv add 'alexein[openai-agents]>=0.3'",
+            "ran      uv add 'alexein[openai-agents]>=0.3.13'",
             *run.key_said(),
             "from agent_app.memory import MemoryContext, memory",
         ),
@@ -643,7 +643,7 @@ const turn = (thread: string, text: string) =>
 await turn("t-1", "My sister Leila is getting married in Porto in June.");
 const dana = new Memory().user(user);
 for (let i = 0; i < 60; i++) {
-  const found = await dana.search("Leila married", { fast: true }).catch(() => undefined);
+  const found = await dana.search("Leila married").catch(() => undefined);
   if (found?.memories.length) break;
   await new Promise((r) => setTimeout(r, 500));
 }
@@ -717,7 +717,7 @@ def typescript(run: Run) -> None:
         js,
         contains=(
             "wrote    src/memory.ts, graph.ts, chat.ts",
-            "ran      npm install '@alexein/sdk@>=0.3'",
+            "ran      npm install '@alexein/sdk@>=0.3.12'",
             "ran      npm install --save-dev typescript tsx @types/node @langchain/langgraph-cli",
             "ALEXEIN_API_URL in .env",
             *run.key_said(),
@@ -783,7 +783,7 @@ def typescript(run: Run) -> None:
         app,
         contains=(
             "wrote    ./src/memory.ts",
-            "ran      npm install '@alexein/sdk@>=0.3'",
+            "ran      npm install '@alexein/sdk@>=0.3.12'",
             *run.key_said(),
             'import { memory, MemoryAnnotation, MemoryContext } from "./memory.js";',
         ),
@@ -882,7 +882,7 @@ const turn = async (text: string) => {
 await turn("My sister Leila is getting married in Porto in June.");
 const dana = new Memory().user(user);
 for (let i = 0; i < 60; i++) {
-  const found = await dana.search("Leila married", { fast: true }).catch(() => undefined);
+  const found = await dana.search("Leila married").catch(() => undefined);
   if (found?.memories.length) break;
   await new Promise((r) => setTimeout(r, 500));
 }
@@ -910,7 +910,7 @@ def typescript_openai_agents(run: Run) -> None:
         app,
         contains=(
             "wrote    ./src/memory.ts",
-            "ran      npm install '@alexein/sdk@>=0.3'",
+            "ran      npm install '@alexein/sdk@>=0.3.12'",
             *run.key_said(),
             'import { memory, type MemoryContext } from "./memory.js";',
         ),
@@ -980,7 +980,7 @@ main.ask(user, "I just moved to Lisbon for a job at Acme.")
 dana = Memory().user(user)
 for _ in range(60):
     try:
-        if dana.search("Lisbon Acme", fast=True).memories:
+        if dana.search("Lisbon Acme").memories:
             break
     except AlexeinError:
         pass
@@ -1026,7 +1026,7 @@ def crewai(run: Run) -> None:
         f"{docs}#create",
         f"{cli} create crewai trip-crew {run.key_flags()}",
         work,
-        contains=("ran      uv add 'alexein[crewai]>=0.3'", *run.key_said(), 'uv run run_crew --user dana "I just moved to Lisbon."'),
+        contains=("ran      uv add 'alexein[crewai]>=0.3.13'", *run.key_said(), 'uv run run_crew --user dana "I just moved to Lisbon."'),
         files=("trip-crew/src/trip_crew/memory.py", "trip-crew/src/trip_crew/crew.py", "trip-crew/.env"),
     )
     run.step(
@@ -1038,7 +1038,7 @@ def crewai(run: Run) -> None:
         expect_code=run.by_key(valid=0, rejected=1, none=1),  # type: ignore[arg-type]
         contains=(
             f"✓ memory file src/trip_crew/memory.py (written by {version}, for CrewAI)",
-            "✓ dependencies: alexein[crewai]>=0.3",
+            "✓ dependencies: alexein[crewai]>=0.3.13",
             "✓ crewai 1.15",
             "✓ alexein.crewai imports",
             *run.by_key(  # type: ignore[misc]
@@ -1074,7 +1074,7 @@ def crewai(run: Run) -> None:
         f"{docs}#what-init-does",
         f"{cli} init crewai {run.key_flags()}",
         work / "classic_crew",
-        contains=("wrote    ./src/classic_crew/memory.py", "ran      uv add 'alexein[crewai]>=0.3'", "memory = alexein_memory", "@before_kickoff", *run.key_said()),
+        contains=("wrote    ./src/classic_crew/memory.py", "ran      uv add 'alexein[crewai]>=0.3.13'", "memory = alexein_memory", "@before_kickoff", *run.key_said()),
         files=("src/classic_crew/memory.py",),
     )
     run.step("C5a", "a JSON crew made by crewai create", f"{docs}#what-init-does", f"printf '{JSON_CREW_ANSWERS}' | {crewai_cli} create crew json_crew --skip-provider", work, contains=("created successfully",))

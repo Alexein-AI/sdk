@@ -396,13 +396,22 @@ export const fields: INodeProperties[] = [
 		description: 'The question, in plain words',
 	},
 	{
-		displayName: 'Fast',
-		name: 'fast',
+		displayName: 'Check Each Memory',
+		name: 'check',
 		type: 'boolean',
-		default: true,
+		default: false,
 		...show('search'),
 		description:
-			'Whether to skip the relevance check: free and quicker. Off, each memory is checked against the query, at one paid model call.',
+			'Whether to check each memory against the query first, at one paid model call. Off, the search is free.',
+	},
+	// The old name, before Check Each Memory: never shown, here only so n8n keeps the value a
+	// workflow saved with it (Fast off asked for the check), which `request` still reads.
+	{
+		displayName: 'Fast',
+		name: 'fast',
+		type: 'hidden',
+		default: true,
+		...show('search'),
 	},
 	{
 		displayName: 'Options',

@@ -79,7 +79,7 @@ def address(base_url: str | None) -> str:
 
 def check(key: str, base_url: str | None, timeout: float = 10.0) -> Check:
     """Try a key with `memory.me()`: its organisation and project, and whether it writes. Should
-    that answer 404, a free fast search for an app user nobody has written for stands in: a 404
+    that answer 404, a free search for an app user nobody has written for stands in: a 404
     there means the key works, and `writes` is then None."""
     try:
         with Memory(key, base_url=base_url, timeout=timeout, max_retries=0) as memory:
@@ -114,7 +114,7 @@ def described(me: Me) -> str:
 
 def _probe(memory: Memory) -> Check:
     with contextlib.suppress(NotFoundError):  # a working key, and nobody written for
-        memory.user("alexein-key-check").search("key check", fast=True)
+        memory.user("alexein-key-check").search("key check")
     return Check(True, None, "works; whether it writes was not checked")
 
 

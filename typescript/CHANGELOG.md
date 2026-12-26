@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.12 - 2026-12-26
+
+- `fast` is renamed `check`, and turned the right way round: `check: true` asks for the check, each memory checked
+  against the question and `answerable` said, at one paid model call; left out, a search is free and not checked.
+  The same in every integration and `wrapOpenAI`/`wrapAnthropic`, which send `check` only when it is true. `fast`
+  is the old name, still accepted (`fast: false` is `check: true`); only `check` is sent.
+
 ## 0.3.11 - 2026-12-26
 
 - A search is free by default, as the API's is now: the LangGraph, LangChain, Mastra, OpenAI Agents SDK and AI SDK

@@ -92,10 +92,10 @@ class AlexeinHooks(HookProvider):
     `client` is a `Memory`; without one, one is made on first use, failing open, with a 10 s
     timeout. `user_id` fixes whose memory this is; without it, the invocation's or the agent's
     state names the user. `session_id` groups what is saved; without it, the agent's session.
-    `fast=False` asks for search's relevance check, at one paid model call. `max_chars` bounds
-    what goes into the system prompt. `strict` raises when memory is down, where by default an
-    invocation goes on without it. A wrong key raises either way. `timeout` is the seconds each
-    attempt of the client made on first use may take."""
+    `check=True` checks each memory against the question, at one paid model call. `max_chars`
+    bounds what goes into the system prompt. `strict` raises when memory is down, where by
+    default an invocation goes on without it. A wrong key raises either way. `timeout` is the
+    seconds each attempt of the client made on first use may take."""
 
     def __init__(
         self,
@@ -103,14 +103,15 @@ class AlexeinHooks(HookProvider):
         *,
         user_id: str | None = None,
         session_id: str | None = None,
-        fast: bool = True,
+        check: bool = False,
+        fast: bool | None = None,  # the old name for `check`, the other way round: still taken
         max_chars: int = 4000,
         strict: bool = False,
         timeout: float = shared.TIMEOUT,
     ) -> None:
         self.user_id = checked_user(user_id) if user_id is not None else None
         self.session_id = session_id
-        self.fast = fast
+        self.check = shared.checking(check, fast)
         self.max_chars = max_chars
         self.strict = strict
         self.timeout = timeout
@@ -203,7 +204,7 @@ class AlexeinHooks(HookProvider):
             self._wired.add(agent)
 
     def _search(self, query: str) -> Ask:
-        return lambda user: user.search(query[-shared.MAX_QUERY :], fast=self.fast)
+        return lambda user: user.search(query[-shared.MAX_QUERY :], check=self.check or None)
 
     async def _ask(self, user: User, ask: Ask) -> Any:
         """`ask` off the event loop, riding out an outage unless strict."""

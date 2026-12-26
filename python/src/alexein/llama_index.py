@@ -96,7 +96,7 @@ class AlexeinMemoryBlock(BaseMemoryBlock[str]):
     `Memory.from_defaults(memory_blocks=[AlexeinMemoryBlock(user_id="dana")])`.
 
     `client` is an `AsyncMemory`; without one, one is made on first use, failing open, with a
-    10 s timeout. `fast=False` asks for search's relevance check, at one paid model call.
+    10 s timeout. `check=True` checks each memory against the question, at one paid model call.
     `max_chars` bounds what goes into the system message. `strict` raises when memory is down,
     where by default the conversation goes on without it. A wrong key raises either way.
     `timeout` is the seconds each attempt of the client made on first use may take. `author` is
@@ -106,7 +106,7 @@ class AlexeinMemoryBlock(BaseMemoryBlock[str]):
     name: str = Field(default="alexein_memory", description="The name of the memory block.")
     user_id: str = Field(description="The app user whose memory this is, chosen by your code.")
     client: AsyncMemory | None = Field(default=None, exclude=True)
-    fast: bool = True
+    check: bool = False
     max_chars: int = 4000
     strict: bool = False
     timeout: float = shared.TIMEOUT
@@ -116,6 +116,12 @@ class AlexeinMemoryBlock(BaseMemoryBlock[str]):
     _session: str | None = PrivateAttr(default=None)
     _recalled: dict[tuple[str | None, str], tuple[float, str]] = PrivateAttr(default_factory=dict)
     _saved: OrderedDict[str, None] = PrivateAttr(default_factory=OrderedDict)
+
+    def __init__(self, **fields: Any) -> None:
+        # `fast`, the old name for `check` the other way round, is still taken.
+        if "fast" in fields:
+            fields["check"] = shared.checking(fields.get("check", False), fields.pop("fast"))
+        super().__init__(**fields)
 
     def model_post_init(self, context: Any, /) -> None:
         super().model_post_init(context)
@@ -161,7 +167,7 @@ class AlexeinMemoryBlock(BaseMemoryBlock[str]):
             return held[1]
         text = ""
         try:
-            found = await self._user().search(asked[-shared.MAX_QUERY :], fast=self.fast)
+            found = await self._user().search(asked[-shared.MAX_QUERY :], check=self.check or None)
             text = "" if found.failed else found.context(self.max_chars)
         except NotFoundError:  # nothing saved for this user yet
             pass
@@ -212,7 +218,9 @@ class AlexeinMemoryBlock(BaseMemoryBlock[str]):
 
         async def memory_search(query: str) -> str:
             try:
-                found = await self._user().search(query[-shared.MAX_QUERY :], fast=self.fast)
+                found = await self._user().search(
+                    query[-shared.MAX_QUERY :], check=self.check or None
+                )
             except NotFoundError:
                 return shared.NOTHING_FOUND
             except AlexeinError as error:

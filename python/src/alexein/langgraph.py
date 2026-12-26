@@ -141,10 +141,11 @@ class AlexeinMemory:
     `tools()` for it to call.
 
     `client` is a `Memory`, or an `AsyncMemory` for the async nodes; without one, each is made
-    on first use, failing open, with a 10 s timeout. `fast=False` asks for search's relevance
-    check, at one paid model call. `max_chars` bounds what goes into a prompt. `strict` raises
-    when memory is down, where by default a turn goes on without it. A wrong key raises either
-    way. `timeout` is the seconds each attempt of the client made on first use may take."""
+    on first use, failing open, with a 10 s timeout. `check=True` checks each memory against the
+    question, at one paid model call. `max_chars` bounds what goes into a prompt. `strict`
+    raises when memory is down, where by default a turn goes on without it. A wrong key raises
+    either way. `timeout` is the seconds each attempt of the client made on first use may
+    take."""
 
     # The User-Agent token of the client made on first use, and what to do when an AsyncMemory
     # is run synchronously: `alexein.langchain` builds on this class and says its own.
@@ -158,12 +159,13 @@ class AlexeinMemory:
         self,
         client: Memory | AsyncMemory | None = None,
         *,
-        fast: bool = True,
+        check: bool = False,
+        fast: bool | None = None,  # the old name for `check`, the other way round: still taken
         max_chars: int = 4000,
         strict: bool = False,
         timeout: float = shared.TIMEOUT,
     ) -> None:
-        self.fast = fast
+        self.check = shared.checking(check, fast)
         self.max_chars = max_chars
         self.strict = strict
         self.timeout = timeout
@@ -230,7 +232,7 @@ class AlexeinMemory:
         return shared.prompt(state.get("memory") or "")
 
     def _search(self, query: str) -> Ask:
-        return lambda user: user.search(query[-shared.MAX_QUERY :], fast=self.fast)
+        return lambda user: user.search(query[-shared.MAX_QUERY :], check=self.check or None)
 
     def _context(self, found: SearchResult | None) -> str:
         return found.context(self.max_chars) if found is not None else ""

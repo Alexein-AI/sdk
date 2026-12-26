@@ -475,7 +475,7 @@ class Run:
             for query in queries:
                 try:
                     # Bound by participant: the identity's own namespace (participant_id).
-                    r = await self.memory.user(participant_id(user)).search(query, fast=True)
+                    r = await self.memory.user(participant_id(user)).search(query)
                     if any(ok(m.text) for m in r.memories):
                         return round(time.monotonic() - t0, 1), query
                 except NotFoundError:
@@ -565,7 +565,7 @@ class Run:
         )
         await self.shutdown(r1)
         # both spellings: the caller says "favourite colour", the STT writes "favorite color", and
-        # a fast search for the one has not found a note in the other
+        # a free search for the one has not found a note in the other
         t = await self.searchable(
             user, ["favourite colour", "favorite color"], lambda s: "teal" in s.lower()
         )

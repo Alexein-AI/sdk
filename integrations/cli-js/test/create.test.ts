@@ -81,7 +81,7 @@ describe("create", () => {
       [
         "npm",
         "install",
-        "@alexein/sdk@>=0.3",
+        "@alexein/sdk@>=0.3.12",
         "@langchain/langgraph@>=1.0",
         "@langchain/core@>=1.0",
         "zod@>=3.25",
@@ -309,13 +309,13 @@ describe("doctor", () => {
       "@langchain/langgraph": "^1",
       "@langchain/core": "^1",
       zod: "^4",
-      "@alexein/sdk": "^0.3.0",
+      "@alexein/sdk": "^0.3.12",
     });
     p.installed({
       "@langchain/langgraph": "1.5.2",
       "@langchain/core": "1.2.20",
       zod: "4.6.7",
-      "@alexein/sdk": "0.3.0",
+      "@alexein/sdk": "0.3.12",
     });
     const written = writeMemoryFile(p.root + "/src", "langgraph/memory.ts.tmpl", {
       parts: ["nodes", "tools"],
@@ -346,7 +346,7 @@ describe("doctor", () => {
     expect(text).toContain(
       "✓ dependencies: @alexein/sdk, @langchain/langgraph, @langchain/core, zod",
     );
-    expect(text).toContain("✓ @alexein/sdk 0.3.0");
+    expect(text).toContain("✓ @alexein/sdk 0.3.12");
     expect(text).toContain("✓ @langchain/langgraph 1.5.2");
     expect(text).toContain("✓ ALEXEIN_API_KEY from .env");
     expect(text).toContain("✓ ALEXEIN_API_URL not set: https://api.alexein.ai");
@@ -398,7 +398,7 @@ describe("doctor", () => {
     expect(text).toContain(
       "✗ not dependencies: @alexein/sdk, @langchain/langgraph, @langchain/core, zod",
     );
-    expect(text).toContain("npm install '@alexein/sdk@>=0.3'");
+    expect(text).toContain("npm install '@alexein/sdk@>=0.3.12'");
     expect(text).toContain("✗ @alexein/sdk is not installed");
     expect(text).toContain(`✗ no ${env.KEY}, in .env or the environment`);
   });
@@ -414,7 +414,7 @@ describe("doctor", () => {
     });
     expect(await doctor(p.root, bad, unknown)).toBe(1);
     expect(said(bad)).toContain("✗ @langchain/langgraph 0.4.0 is older than 1.0");
-    expect(said(bad)).toContain("✗ @alexein/sdk 0.2.1 is older than 0.3");
+    expect(said(bad)).toContain("✗ @alexein/sdk 0.2.1 is older than 0.3.12");
     expect(said(bad)).toContain("✗ key: the service does not know this key");
   });
 
@@ -459,8 +459,8 @@ describe("doctor", () => {
     expect(failed.ok).toBe(false);
     expect(failed.checks).toContainEqual({
       ok: false,
-      what: "@alexein/sdk 0.2.1 is older than 0.3",
-      fix: "upgrade it to >=0.3",
+      what: "@alexein/sdk 0.2.1 is older than 0.3.12",
+      fix: "upgrade it to >=0.3.12",
     });
 
     const outside = Project.scratch();

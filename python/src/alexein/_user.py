@@ -98,16 +98,17 @@ class User:
         provider: str | None = None,
         source: str | None = None,
         kind: Kinds | None = None,
-        fast: bool | None = None,
+        check: bool | None = None,
+        fast: bool | None = None,  # the old name for `check`, the other way round: still taken
     ) -> SearchResult:
-        """What memory holds for a question. `fast=False` checks each memory against the question
-        and says whether memory holds the answer (`answerable`), at one paid model call;
-        `fast=True` skips the check, free. Unset, it is not sent and the API's default applies:
-        free and not checked. `before` and `after` are ISO dates; `filters`, `provider`, `source`
-        and `kind` narrow it to the facts and excerpts that match."""
+        """What memory holds for a question. `check=True` checks each memory against the question
+        first and says whether memory holds the answer (`answerable`), at one paid model call.
+        Left out, a search is free and not checked. `before` and `after` are ISO dates;
+        `filters`, `provider`, `source` and `kind` narrow it to the facts and excerpts that
+        match."""
         call = _calls.search(
             query, before=before, after=after, filters=filters, provider=provider,
-            source=source, kind=kind, fast=fast,
+            source=source, kind=kind, check=check, fast=fast,
         )  # fmt: skip
         try:
             return self._send(call)

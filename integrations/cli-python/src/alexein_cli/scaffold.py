@@ -26,11 +26,9 @@ from alexein_cli.stop import Stop
 from alexein_cli.ui import Console
 from alexein_cli.wiring import next_steps
 
-# The client the written file imports: `alexein.langgraph`, `.openai_agents` and `.crewai` are
-# its 0.3; the integrations after them, its 0.3.9.
+# The client the written file imports: 0.3.13, the first whose integrations take `check`.
 CLIENT = "alexein"
-CLIENT_MINIMUM = "0.3"
-NEWER_CLIENT = "0.3.9"
+CLIENT_MINIMUM = "0.3.13"
 # What each framework's file needs installed, at least - the client, and the framework as the
 # client's extra for it requires it. LangGraph's: 1.2, whose runtime carries the thread a node
 # runs in (the session what is saved belongs to). The OpenAI Agents SDK's: 0.24. CrewAI's:
@@ -40,13 +38,13 @@ MINIMUMS = {
     "langgraph": {CLIENT: CLIENT_MINIMUM, "langgraph": "1.2", "langchain": "1.0"},
     "openai-agents": {CLIENT: CLIENT_MINIMUM, "openai-agents": "0.24"},
     "crewai": {CLIENT: CLIENT_MINIMUM},
-    "langchain": {CLIENT: NEWER_CLIENT, "langchain": "1.2.11", "langgraph": "1.2"},
-    "google-adk": {CLIENT: NEWER_CLIENT, "google-adk": "1.26"},
-    "pydantic-ai": {CLIENT: NEWER_CLIENT, "pydantic-ai-slim": "2.77"},
-    "llama-index": {CLIENT: NEWER_CLIENT, "llama-index-core": "0.14.12"},
-    "agno": {CLIENT: NEWER_CLIENT, "agno": "3"},
-    "strands": {CLIENT: NEWER_CLIENT, "strands-agents": "1.62"},
-    "agent-framework": {CLIENT: NEWER_CLIENT, "agent-framework-core": "1.15"},
+    "langchain": {CLIENT: CLIENT_MINIMUM, "langchain": "1.2.11", "langgraph": "1.2"},
+    "google-adk": {CLIENT: CLIENT_MINIMUM, "google-adk": "1.26"},
+    "pydantic-ai": {CLIENT: CLIENT_MINIMUM, "pydantic-ai-slim": "2.77"},
+    "llama-index": {CLIENT: CLIENT_MINIMUM, "llama-index-core": "0.14.12"},
+    "agno": {CLIENT: CLIENT_MINIMUM, "agno": "3"},
+    "strands": {CLIENT: CLIENT_MINIMUM, "strands-agents": "1.62"},
+    "agent-framework": {CLIENT: CLIENT_MINIMUM, "agent-framework-core": "1.15"},
 }
 # The client's extra for each framework - its own name - and the module the written file
 # imports from it.
@@ -93,7 +91,7 @@ class Options:
     graph: str | None = None
     force: bool = False
     install: bool = True
-    fast: bool = True
+    check: bool = False
     key: str | None = None
     base_url: str | None = None
     skip_key: bool = False
@@ -284,7 +282,7 @@ def write(target: Path, options: Options) -> Path:
     """The memory file: the settings, one configured `AlexeinMemory`, and the names the
     framework's code uses, everything else imported from the integration module."""
     template = f"{options.framework.replace('-', '_')}/memory.py.tmpl"
-    values = {"version": __version__, "fast": str(options.fast)}
+    values = {"version": __version__, "check": str(options.check)}
     target.mkdir(parents=True, exist_ok=True)
     written = target / options.filename
     written.write_text(render(template, (), values))
@@ -292,7 +290,7 @@ def write(target: Path, options: Options) -> Path:
 
 
 def requirement(framework: str, sdk: str | None = None) -> str:
-    """The client with the framework's extra: `alexein[langgraph]>=0.3`, or from `sdk` - a
+    """The client with the framework's extra: `alexein[langgraph]>=0.3.13`, or from `sdk` - a
     checkout's path or a URL - while it is not on PyPI."""
     named = f"{CLIENT}[{EXTRAS[framework]}]"
     if not sdk:

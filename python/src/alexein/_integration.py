@@ -53,6 +53,12 @@ ADD_DESCRIPTION = (
 )
 
 
+def checking(check: bool, fast: bool | None) -> bool:
+    """Whether an integration's searches ask for the check: `check`, or `fast=False`, the way its
+    old name asked for it."""
+    return check or fast is False
+
+
 def made(integration: str, strict: bool, timeout: float = TIMEOUT) -> Memory:
     """The client an integration makes on first use, so importing it needs no key."""
     return Memory(fail_open=not strict, integration=integration, timeout=timeout)

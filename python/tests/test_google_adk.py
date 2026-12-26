@@ -139,7 +139,7 @@ async def test_a_turn_is_recalled_before_the_model_and_saved_after():
 
     assert recorded.routes() == ["search", "add"]
     assert {r.headers["x-alexein-user"] for r in recorded.requests} == {"dana"}
-    assert recorded.bodies("search")[0] == {"query": "Where do I live?", "fast": True}
+    assert recorded.bodies("search")[0] == {"query": "Where do I live?"}
     (call,) = model.calls
     assert told(call).startswith("Be brief.")
     assert "What you remember about this user" in told(call)
@@ -262,7 +262,7 @@ async def test_adks_load_memory_reads_the_users_memory():
     mem, recorded = wired()
     model = Scripted(script=[calls(("load_memory", {"query": "home"})), says("Lisbon.")])
     await Turns(mem, model, tools=[load_memory], before_model_callback=None).run()
-    assert recorded.bodies("search")[0] == {"query": "home", "fast": True}
+    assert recorded.bodies("search")[0] == {"query": "home"}
     (result,) = outputs(model.calls[1]).values()
     memories = result["result"].memories
     assert memories[0].custom_metadata == {"type": "note"}
@@ -278,7 +278,7 @@ async def test_adks_preload_memory_puts_the_users_memory_before_the_model():
     mem, recorded = wired()
     model = Scripted(script=[says("Lisbon.")])
     await Turns(mem, model, tools=[preload_memory], before_model_callback=None).run()
-    assert recorded.bodies("search")[0] == {"query": "Where do I live?", "fast": True}
+    assert recorded.bodies("search")[0] == {"query": "Where do I live?"}
     # In the conversation since ADK 2.6 or so, in the instructions before.
     assert "Dana lives in Lisbon." in told(model.calls[0]) + sent(model.calls[0])
 
@@ -429,3 +429,17 @@ async def test_the_module_level_defaults_need_no_key_to_import():
     ]
     with pytest.raises(ValueError, match="whose memory"):
         ga.AlexeinMemoryService().user("")
+
+
+# `fast`, the old name for `check` the other way round, is still taken: `fast=False` asks for it.
+@pytest.mark.parametrize(
+    ("given", "check"),
+    [
+        ({}, False),
+        ({"fast": False}, True),
+        ({"fast": True}, False),
+        ({"check": True, "fast": True}, True),
+    ],
+)
+def test_check_and_fast_its_old_name(given: dict[str, Any], check: bool):
+    assert ga.AlexeinMemoryService(**given).check is check

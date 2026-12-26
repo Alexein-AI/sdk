@@ -20,7 +20,7 @@ with Memory() as memory:
         wait=True,
     )
 
-    result = dana.search("Which city is the job at Acme in?", fast=True)
+    result = dana.search("Which city is the job at Acme in?")
     print(result.context())
     for ref in result.refs[:1]:
         print(dana.open(ref).memory.text)

@@ -239,7 +239,7 @@ given is checked, and a key that only reads is called out when the wiring saves.
 | Flag                           | What it does                                                 |
 | ------------------------------ | ------------------------------------------------------------ |
 | `--nodes-only`, `--tools-only` | the wiring uses only recall and remember, or only the tools  |
-| `--check`                      | `FAST = false`: searches run the relevance check, paid       |
+| `--check`                      | `CHECK = true`: each memory checked against the query, paid  |
 | `--key`, `--base-url`          | `ALEXEIN_API_KEY` and `ALEXEIN_API_URL`, written into `.env` |
 | `--key -`                      | the key from stdin, kept out of your shell's history         |
 | `--skip-key`                   | do not ask for a key                                         |
@@ -251,12 +251,12 @@ given is checked, and a key that only reads is called out when the wiring saves.
 
 What it writes, all of it yours to edit:
 
-| Name                                     | What it is                                                           |
-| ---------------------------------------- | -------------------------------------------------------------------- |
-| `FAST`, `STRICT`, `MAX_CHARS`, `TIMEOUT` | the settings, at the top of the file                                 |
-| `memory`                                 | an `AlexeinMemory` from `@alexein/sdk/langgraph`, made with them     |
-| `MemoryAnnotation`, `MemoryState`        | the state with a `memory` field, as an Annotation or a `StateSchema` |
-| `MemoryContext`                          | the context schema, with `user_id`                                   |
+| Name                                      | What it is                                                           |
+| ----------------------------------------- | -------------------------------------------------------------------- |
+| `CHECK`, `STRICT`, `MAX_CHARS`, `TIMEOUT` | the settings, at the top of the file                                 |
+| `memory`                                  | an `AlexeinMemory` from `@alexein/sdk/langgraph`, made with them     |
+| `MemoryAnnotation`, `MemoryState`         | the state with a `memory` field, as an Annotation or a `StateSchema` |
+| `MemoryContext`                           | the context schema, with `user_id`                                   |
 
 And what `memory` gives your graph:
 
@@ -416,7 +416,7 @@ await generateText({ model, tools, messages });
 
 `memoryMiddleware` reads memory before each call, within a short budget, and saves the exchange
 after it, in the background (in a serverless function, `await middleware.alexein.flush()` before it
-returns); it never throws. `memoryTools` takes `FAST`, `MAX_CHARS` and `STRICT`. `--nodes-only`
+returns); it never throws. `memoryTools` takes `CHECK`, `MAX_CHARS` and `STRICT`. `--nodes-only`
 writes the middleware alone, `--tools-only` the tools alone, with `memory_add`.
 
 ## License

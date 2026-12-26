@@ -59,7 +59,7 @@ async def test_a_reply_is_given_what_earlier_calls_said() -> None:
     assert role == "assistant" and "<memory>" in shown and LISBON in shown
     assert fake.calls[-1][0] == ("system", "Be brief.")  # never ahead of the instructions
     scoped = [s for s in service.searches if s.get("filters")]
-    assert len(scoped) == 1 and scoped[0]["fast"] is True
+    assert len(scoped) == 1 and "check" not in scoped[0]
     # Earlier calls only: this call's own turns, its session, are left out.
     assert scoped[0]["filters"] == {"NOT": {"mentions": "session:call-2"}}
     assert set(service.users) == {"dana"}

@@ -72,10 +72,12 @@ export interface AutoMemoryOptions {
   /** About how many tokens of memory a call is given at most. Default 600. */
   maxTokens?: number;
   /**
-   * Skip search's relevance check: quicker, a little less precise. Default true. With `false`,
-   * what memory judges not to hold the answer is left out, and a search takes longer: raise
+   * Check each memory a search finds against the message first, at one paid model call a search:
+   * what does not bear on it is left out. Default false. A checked search takes longer: raise
    * `budget` with it.
    */
+  check?: boolean;
+  /** @deprecated The old name for `check`, the other way round: `fast: false` is `check: true`. */
   fast?: boolean;
   /** Replace phone numbers, cards, keys and the like before memory keeps any copy. */
   redact?: boolean;
@@ -266,7 +268,7 @@ export class AutoMemory {
     save: boolean;
     budget: number;
     maxTokens: number;
-    fast: boolean;
+    check: boolean;
     redact: boolean;
   };
   readonly #author: Author;
@@ -283,7 +285,7 @@ export class AutoMemory {
       save: options.save ?? true,
       budget: options.budget ?? 1500,
       maxTokens: options.maxTokens ?? 600,
-      fast: options.fast ?? true,
+      check: options.check ?? options.fast === false,
       redact: options.redact ?? false,
     };
     // The user's own words, unless the author you pass says otherwise.
@@ -348,7 +350,7 @@ export class AutoMemory {
       try {
         return await (this.#given ?? sharedMemory())
           .user(this.userId)
-          .search(asking, { fast: this.#options.fast });
+          .search(asking, this.#options.check ? { check: true } : {});
       } catch (error) {
         if (error instanceof NotFoundError) return null; // nothing saved for this user yet
         throw error;

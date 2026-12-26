@@ -109,7 +109,7 @@ def test_a_task_recalls_the_users_memory_into_its_prompt():
     llm = stand()
     crew_of(mem, llm).kickoff(inputs={"user_id": "dana", "city": "Porto"})
     searches = [(u, b) for r, u, b in recorder.sent if r == "search"]
-    assert searches and searches[0] == ("dana", {"query": "Plan a weekend in Porto.", "fast": True})
+    assert searches and searches[0] == ("dana", {"query": "Plan a weekend in Porto."})
     assert "Dana lives in Lisbon." in llm.prompts[0]
 
 
@@ -367,3 +367,17 @@ def test_the_module_level_defaults():
     assert [t.name for t in cw.memory_tools("dana")] == ["memory_search", "memory_open"]
     with pytest.raises(ValueError, match="whose memory"):
         cw.whose({})
+
+
+# `fast`, the old name for `check` the other way round, is still taken: `fast=False` asks for it.
+@pytest.mark.parametrize(
+    ("given", "check"),
+    [
+        ({}, False),
+        ({"fast": False}, True),
+        ({"fast": True}, False),
+        ({"check": True, "fast": True}, True),
+    ],
+)
+def test_check_and_fast_its_old_name(given: dict[str, Any], check: bool):
+    assert cw.AlexeinMemory(**given).check is check

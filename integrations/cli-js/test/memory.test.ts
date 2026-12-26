@@ -111,7 +111,7 @@ describe("the memory commands", () => {
     expect(code).toBe(0);
     expect(sent.map((s) => s.route)).toEqual(["search"]);
     expect(sent[0]!.body).toMatchObject({ query: "where does dana live" });
-    expect(sent[0]!.body).not.toHaveProperty("fast"); // the API's default
+    expect(sent[0]!.body).not.toHaveProperty("check"); // the API's default: free, not checked
     expect(header(sent, "X-Alexein-User")).toEqual(["dana"]);
     expect(said).toContain("known\n  Dana lives in Lisbon.");
     expect(said).toContain(
@@ -119,12 +119,13 @@ describe("the memory commands", () => {
     );
   });
 
-  it("search --check asks for the relevance check; --fast, what it does anyway, is still taken", async () => {
+  it("search --check asks for the check; --fast, the old flag, is still taken and says no", async () => {
     const sent = serve();
     const shell = new Computer("linux", [], { ALEXEIN_API_KEY: KEY });
     expect((await run(["search", "q", "--user", "dana", "--check"], { shell })).code).toBe(0);
     expect((await run(["search", "q", "--user", "dana", "--fast"], { shell })).code).toBe(0);
-    expect(sent.map((s) => s.body.fast)).toEqual([false, true]);
+    expect(sent.map((s) => s.body.check)).toEqual([true, false]);
+    expect(sent.every((s) => !("fast" in s.body))).toBe(true);
   });
 
   it("prints the API's JSON as it came with --json", async () => {

@@ -64,7 +64,7 @@ ALEXEIN_API_KEY=tm_... ALEXEIN_API_URL=http://localhost:8210 node e2e/run.mjs
 ```
 
 It takes about a minute: it starts n8n 2.44.6 in Docker with the node installed. Every line should say `ok:`,
-ending with `all passed`. Its search is fast and its MCP check greps, so the only budget it spends is on the facts
+ending with `all passed`. Its search is free and its MCP check greps, so the only budget it spends is on the facts
 learned from the two items it adds.
 
 A wrong key should fail the credential Test, because your stack has real keys. To see it, run the test once with
@@ -89,7 +89,7 @@ The test leaves n8n running at **http://localhost:5679**. Log in as `e2e@example
 3. **A search.** Add another **Alexein** node (operation **Search**).
    - App User: `test_user`
    - Query: `What tea do I like?`
-   - Fast: on
+   - Check Each Memory: off
    - Run it. Its output has `context` with the tea, and each memory a `ref`.
 4. **Open.** Add an **Alexein** node (operation **Open**) with Ref set to a `ref` from the search, and run it.
 5. **The template.** Go to **Workflows > Import from File** and pick `templates/telegram-assistant-memory.json`.

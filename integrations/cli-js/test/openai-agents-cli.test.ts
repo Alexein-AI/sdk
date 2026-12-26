@@ -55,7 +55,7 @@ describe("init openai-agents: where it writes", () => {
     expect(written).toContain(`\`npx @alexein/cli init openai-agents\` (@alexein/cli ${VERSION})`);
     expect(written).toContain('import { AlexeinMemory } from "@alexein/sdk/openai-agents";');
     expect(written).not.toContain("// >>>");
-    expect(p.ran).toEqual([["npm", "install", "@alexein/sdk@>=0.3", "zod@>=4.0"]]);
+    expect(p.ran).toEqual([["npm", "install", "@alexein/sdk@>=0.3.12", "zod@>=4.0"]]);
     const text = said(console);
     expect(text).toContain('import { memory, type MemoryContext } from "./memory.js";');
     expect(text).toContain(
@@ -122,7 +122,7 @@ describe("init openai-agents: the SDK there, new enough", () => {
     const [yes] = await init(p, { console: quiet({ yes: true }) });
     expect(yes).toBe(0);
     expect(p.ran).toEqual([
-      ["npm", "install", "@alexein/sdk@>=0.3", "@openai/agents@>=0.21", "zod@>=4.0"],
+      ["npm", "install", "@alexein/sdk@>=0.3.12", "@openai/agents@>=0.21", "zod@>=4.0"],
     ]);
   });
 
@@ -213,7 +213,7 @@ describe("create openai-agents", () => {
     expect(existsSync(join(root, "langgraph.json"))).toBe(false);
     expect(env.read(join(root, ".env"))).toEqual({ MODEL: "", OPENAI_API_KEY: "", [env.KEY]: "" });
     expect(p.ran).toEqual([
-      ["npm", "install", "@alexein/sdk@>=0.3", "@openai/agents@>=0.21", "zod@>=4.0", "dotenv"],
+      ["npm", "install", "@alexein/sdk@>=0.3.12", "@openai/agents@>=0.21", "zod@>=4.0", "dotenv"],
       ["npm", "install", "--save-dev", "typescript", "tsx", "@types/node"],
     ]);
     const text = said(console);

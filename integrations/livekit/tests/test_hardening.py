@@ -205,7 +205,7 @@ async def test_the_memory_tools_are_free_and_a_note_is_short() -> None:
     service = MemoryService(hits=[LISBON])
     memory = _memory(service, mode="tools")
     search, _open, add = memory.tools()
-    assert await search("where do I live") and service.searches[-1]["fast"] is True
+    assert await search("where do I live") and "check" not in service.searches[-1]
     assert await add("x" * 5000) == "Saved."  # answered at once, saved by the writer
     assert await memory.flush(5) == 0
     saved = service.added[-1]

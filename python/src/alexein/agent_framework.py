@@ -102,7 +102,7 @@ class AlexeinContextProvider(ContextProvider):
 
     `user_id` is whose memory it is; without one, each run reads `session.state["user_id"]`.
     `client` is an `AsyncMemory`; without one, one is made on first use, failing open, with a
-    10 s timeout. `fast=False` asks for search's relevance check, at one paid model call.
+    10 s timeout. `check=True` checks each memory against the question, at one paid model call.
     `max_chars` bounds what goes into the instructions. `strict` raises when memory is down,
     where by default a run goes on without it. A wrong key raises either way. `timeout` is the
     seconds each attempt of the client made on first use may take."""
@@ -114,7 +114,8 @@ class AlexeinContextProvider(ContextProvider):
         client: AsyncMemory | None = None,
         *,
         user_id: str | None = None,
-        fast: bool = True,
+        check: bool = False,
+        fast: bool | None = None,  # the old name for `check`, the other way round: still taken
         max_chars: int = 4000,
         strict: bool = False,
         timeout: float = shared.TIMEOUT,
@@ -122,7 +123,7 @@ class AlexeinContextProvider(ContextProvider):
     ) -> None:
         super().__init__(source_id)
         self.user_id = user_id
-        self.fast = fast
+        self.check = shared.checking(check, fast)
         self.max_chars = max_chars
         self.strict = strict
         self.timeout = timeout
@@ -144,7 +145,7 @@ class AlexeinContextProvider(ContextProvider):
 
     async def _search(self, user: AsyncUser, query: str) -> SearchResult | None:
         try:
-            found = await user.search(query[-shared.MAX_QUERY :], fast=self.fast)
+            found = await user.search(query[-shared.MAX_QUERY :], check=self.check or None)
         except NotFoundError:  # nothing saved for this user yet
             return None
         except AlexeinError as error:
@@ -214,7 +215,7 @@ class AlexeinContextProvider(ContextProvider):
         ) -> str:
             user = self._tool_user(ctx)
             try:
-                found = await user.search(query[-shared.MAX_QUERY :], fast=self.fast)
+                found = await user.search(query[-shared.MAX_QUERY :], check=self.check or None)
             except NotFoundError:
                 return shared.NOTHING_FOUND
             except AlexeinError as error:

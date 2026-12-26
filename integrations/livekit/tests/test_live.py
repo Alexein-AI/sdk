@@ -3,7 +3,8 @@ second, and the second call's own words are never handed back to it. Skipped unl
 ALEXEIN_LIVE=1, with ALEXEIN_API_KEY (a key that writes) and ALEXEIN_API_URL set (a local stack:
 http://localhost:8210).
 
-Free: recall is a fast search, and what was added is forgotten at the end.
+Free: recall is a search not checked against the question, and what was added is forgotten at
+the end.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ async def _findable(client: AsyncMemory, user: str, words: str) -> None:
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
         try:
-            found = await client.user(user).search(words, fast=True)
+            found = await client.user(user).search(words)
             if any(words in e.text for e in found.excerpts):
                 return
         except NotFoundError:

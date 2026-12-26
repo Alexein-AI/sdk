@@ -78,12 +78,12 @@ def healthy(root: Path) -> Path:
     deps = '"langgraph>=1", "alexein[langgraph]>=0.3"'
     (root / "pyproject.toml").write_text(f'[project]\nname = "a"\ndependencies = [{deps}]\n')
     site = root / ".venv" / "lib" / "python3.12" / "site-packages"
-    for dist in ("langgraph-1.2.16", "langchain-1.4.7", "alexein-0.3.0"):
+    for dist in ("langgraph-1.2.16", "langchain-1.4.7", "alexein-0.3.13"):
         (site / f"{dist}.dist-info").mkdir(parents=True)
     (root / ".venv" / "bin").mkdir()
     (root / ".venv" / "bin" / "python").write_text("")
     (root / "app").mkdir()
-    values = {"version": "0.3.0", "fast": "False"}
+    values = {"version": "0.3.0", "check": "False"}
     (root / "app" / "memory.py").write_text(render("langgraph/memory.py.tmpl", (), values))
     (root / ".env").write_text(f"{env.KEY}=tm_x\n")
     (root / ".gitignore").write_text(".env\n")
@@ -95,8 +95,8 @@ def test_doctor_passes_a_project_that_is_set_up(tmp_path: Path) -> None:
     assert doctor(healthy(tmp_path), console) == 0
     text = said(console)
     assert "✓ memory file app/memory.py (written by 0.3.0, for LangGraph)" in text
-    assert "✓ dependencies: alexein[langgraph]>=0.3" in text
-    assert "✓ alexein 0.3.0" in text and "✓ langgraph 1.2.16" in text
+    assert "✓ dependencies: alexein[langgraph]>=0.3.13" in text
+    assert "✓ alexein 0.3.13" in text and "✓ langgraph 1.2.16" in text
     assert "✓ alexein.langgraph imports" in text
     assert f"✓ {env.KEY} from .env" in text
     assert f"✓ key at {default_address()}: scratch/demo, reads and writes" in text
@@ -213,7 +213,7 @@ def test_doctor_says_what_is_missing_and_how_to_fix_it(tmp_path: Path) -> None:
 
     text = said(console)
     assert "✗ no memory file" in text and "alexein-cli init langgraph" in text
-    assert "✗ not dependencies: alexein[langgraph]>=0.3" in text
+    assert "✗ not dependencies: alexein[langgraph]>=0.3.13" in text
     assert "- installed versions not checked" in text
     assert "- imports not checked" in text
     assert f"✗ no {env.KEY}" in text
@@ -226,10 +226,13 @@ def test_doctor_finds_the_extra_missing(tmp_path: Path, imports: list[list[str]]
     console = quiet()
     assert doctor(root, console) == 1
     text = said(console)
-    assert "✗ not dependencies: alexein[langgraph]>=0.3" in text
+    assert "✗ not dependencies: alexein[langgraph]>=0.3.13" in text
     assert "✗ alexein.langgraph does not import: ModuleNotFoundError" in text
     fix = text.split("does not import")[1].splitlines()[1].strip()
-    assert fix in ("uv add 'alexein[langgraph]>=0.3'", "pip install 'alexein[langgraph]>=0.3'")
+    assert fix in (
+        "uv add 'alexein[langgraph]>=0.3.13'",
+        "pip install 'alexein[langgraph]>=0.3.13'",
+    )
 
 
 def test_the_import_check_runs_in_the_projects_python(
@@ -352,7 +355,7 @@ def test_create_makes_a_runnable_project(tmp_path: Path) -> None:
         env.KEY: "",
     }
     assert recorder.ran == [
-        ["uv", "add", "alexein[langgraph]>=0.3", "python-dotenv", "langchain-anthropic"],
+        ["uv", "add", "alexein[langgraph]>=0.3.13", "python-dotenv", "langchain-anthropic"],
         ["uv", "add", "--dev", "langgraph-cli[inmem]"],
     ]
     assert "uv run -m my_agent.chat --user dana" in said(console)
@@ -394,9 +397,9 @@ def test_create_needs_uv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     assert code == 1 and "needs uv" in said(console)
 
 
-@pytest.mark.parametrize("fast", [False, True])
-def test_every_created_file_is_clean(tmp_path: Path, fast: bool) -> None:
-    made(tmp_path, fast=fast)
+@pytest.mark.parametrize("check", [False, True])
+def test_every_created_file_is_clean(tmp_path: Path, check: bool) -> None:
+    made(tmp_path, check=check)
     for path in (tmp_path / "my-agent" / "src" / "my_agent").glob("*.py"):
         if path.stat().st_size:
             lint_clean(path)

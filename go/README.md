@@ -120,13 +120,13 @@ result, err := dana.Search(ctx, "What should I avoid cooking for Dana?", nil)
 result.Memories   // []alexein.MemoryEntry: known lines, then facts, then excerpts
 result.Known()    // result.Facts(), result.Excerpts(): the memories of one type
 result.Notes      // guidance for the model reading the answer
-result.Answerable // *bool: false when memory does not seem to hold the answer; true only with Fast false; else nil
+result.Answerable // *bool: false when memory does not seem to hold the answer; true only with Check true; else nil
 result.Refs()     // the ref of every fact and excerpt, in order
 result.SearchID   // for Feedback
 result.Context()  // the text for a prompt; ContextMax(n) for at most n characters
 ```
 
-A search is free by default. `&alexein.SearchOptions{Fast: alexein.Bool(false)}` checks each memory against the
+A search is free by default. `&alexein.SearchOptions{Check: alexein.Bool(true)}` checks each memory against the
 question and says whether memory holds the answer, at one paid model call.
 
 Each memory is an `alexein.Known`, an `alexein.Fact` or an `alexein.Excerpt`; tell them apart with a type

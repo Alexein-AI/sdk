@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5 - 2026-12-26
+
+- **Fast** is renamed **Check Each Memory**, off by default: on, each memory is checked against the query, at one paid
+  model call. A workflow saved with Fast off still asks for the check.
+
 ## 0.3.4 - 2026-12-26
 
 - **Fast** is on by default, as the API's search is free by default now. A saved workflow that never changed it

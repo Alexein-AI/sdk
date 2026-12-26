@@ -554,7 +554,7 @@ class AutoMemory:
         save: bool,
         budget: float | None,
         max_tokens: int | None,
-        fast: bool,
+        check: bool,
         redact: bool,
         before_save: BeforeSave | None,
     ) -> None:
@@ -567,7 +567,7 @@ class AutoMemory:
         self.save = save
         self.budget = 1.5 if budget is None else budget
         self.max_tokens = 600 if max_tokens is None else max_tokens
-        self.fast = fast
+        self.check = check
         self.redact = redact
         self.before_save = before_save
         self.last: RecallInfo | None = None
@@ -643,7 +643,7 @@ class AutoMemory:
 
     def _search_now(self, memory: Memory, query: str) -> SearchResult | None:
         """One attempt, within the budget: a search past it is given up, not left waiting."""
-        call = _calls.search(query, fast=self.fast)
+        call = _calls.search(query, check=self.check or None)
         try:
             return memory._transport.send_once(call, self.user_id, self.budget)  # pyright: ignore[reportPrivateUsage]
         except NotFoundError:  # nothing saved for this user yet
@@ -709,7 +709,7 @@ class AutoMemory:
 
     async def _asearch(self, memory: AsyncMemory, query: str) -> SearchResult | None:
         try:
-            return await memory.user(self.user_id).search(query, fast=self.fast)
+            return await memory.user(self.user_id).search(query, check=self.check or None)
         except NotFoundError:
             return None
 
@@ -1082,9 +1082,10 @@ def wrap_anthropic(
     save: bool = True,
     budget: float | None = 1.5,
     max_tokens: int | None = 600,
-    fast: bool = True,
+    check: bool = False,
     redact: bool = False,
     before_save: BeforeSave | None = None,
+    fast: bool | None = None,  # the old name for `check`, the other way round: still taken
 ) -> T:
     """`client` (an `Anthropic` or `AsyncAnthropic`), with memory on `messages.create`,
     `messages.parse` and `messages.stream`.
@@ -1099,11 +1100,11 @@ def wrap_anthropic(
     `user_id` is your id for the app user whose memory this is. `session` groups the saved
     messages into one conversation, and makes a retried call edit rather than copy what it
     saved. `author` (`{"name": ..., "id": ...}`) says who the user is. `recall` and `save` turn
-    either side off. `fast=False` asks for search's relevance check, at one paid model call: what
-    memory judges not to bear on the message is left out, and a search takes longer, so raise
-    `budget` with it. Nothing is added when memory doubts it holds the answer. `redact` replaces
-    phone numbers, cards, keys and the like before memory keeps any copy. `before_save` sees the
-    items about to be saved and answers those to save (none: nothing is saved).
+    either side off. `check=True` checks each memory against the message first, at one paid model
+    call: what does not bear on the message is left out, and a search takes longer, so raise
+    `budget` with it. Nothing is added when memory doubts it holds the answer. `redact`
+    replaces phone numbers, cards, keys and the like before memory keeps any copy. `before_save`
+    sees the items about to be saved and answers those to save (none: nothing is saved).
 
     `memory` is your `Memory` (or `AsyncMemory` for an async client); without one, a client for
     the process is made from ALEXEIN_API_KEY. The returned client is `client` in every other way.
@@ -1131,9 +1132,10 @@ def wrap_openai(
     save: bool = True,
     budget: float | None = 1.5,
     max_tokens: int | None = 600,
-    fast: bool = True,
+    check: bool = False,
     redact: bool = False,
     before_save: BeforeSave | None = None,
+    fast: bool | None = None,  # the old name for `check`, the other way round: still taken
 ) -> T:
     """`client` (an `OpenAI` or `AsyncOpenAI`, or `AzureOpenAI`), with memory on
     `chat.completions` (`create`, `parse`, `stream`) and `responses` (`create`, `parse`,
@@ -1157,8 +1159,10 @@ def wrap_openai(
 
 
 def _options(given: dict[str, Any]) -> dict[str, Any]:
-    names = ("session", "author", "recall", "save", "budget", "max_tokens", "fast", "redact")
-    return {k: given[k] for k in (*names, "before_save")}
+    names = ("session", "author", "recall", "save", "budget", "max_tokens", "redact")
+    # `fast=False`, the old way to ask for the check, still asks for it.
+    check = given["check"] or given["fast"] is False
+    return {**{k: given[k] for k in (*names, "before_save")}, "check": check}
 
 
 def memory_of(client: Any) -> AutoMemory:

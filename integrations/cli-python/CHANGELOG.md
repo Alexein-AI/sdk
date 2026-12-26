@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `init` and `create` write `CHECK = False` where they wrote `FAST = True`, and the file passes `check=CHECK`:
+  `True` checks each memory a search finds against the question, at one paid model call. `--check` writes
+  `CHECK = True`; `search --check` sends `check`. `--fast`, the old flag, is still taken. The written file needs
+  alexein 0.3.13 or later, which `init` now adds.
+
 ## 0.12.0 - 2026-12-26
 
 - Searches are free by default, as the API's are now: `init` and `create` write `FAST = True`, and `search` leaves
