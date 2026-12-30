@@ -380,7 +380,7 @@ export const fields: INodeProperties[] = [
 				name: 'at',
 				type: 'dateTime',
 				default: '',
-				description: 'When it was said or written. Now when empty.',
+				description: 'When it was said or written. When empty, a document has no date and anything else is dated now.',
 			},
 		],
 	},
