@@ -1,9 +1,3 @@
-/**
- * `@alexein/cli create langgraph` and `@alexein/cli doctor`: a new project with memory wired in -
- * its graph run here, as written, with a stand-in model and a recorded memory API behind the real
- * `@alexein/sdk`, and checked as its developer's tools would - and the check of a project's setup.
- */
-
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -27,7 +21,6 @@ import { GENERATED as ALL_GENERATED, Project, quiet, said } from "./helpers.js";
 import { routes, serve, writeMemoryFile } from "./recorded.js";
 import { VERSION } from "../src/version.js";
 
-/** This file's own corner, so files running in parallel never remove each other's. */
 const GENERATED = ALL_GENERATED + "create/";
 
 const projects: Project[] = [];
@@ -160,7 +153,6 @@ describe("create", () => {
   });
 });
 
-/** The created files, in a project inside the package, through strict TypeScript and prettier. */
 describe("created files are clean", () => {
   const PRESETS: [string, Record<string, unknown>][] = [
     ["both", {}],
@@ -188,7 +180,6 @@ describe("created files are clean", () => {
   });
 });
 
-/** A stand-in for the model `initChatModel` would make: it answers from a list, in order. */
 const replies: AIMessage[] = [];
 vi.mock("langchain", async (original) => ({
   ...(await original<object>()),
@@ -202,7 +193,6 @@ vi.mock("langchain", async (original) => ({
 }));
 
 describe("the created graph, run", () => {
-  /** The created graph, imported as written, its memory answered by the recorded API. */
   async function run(preset: Record<string, unknown>, answers: AIMessage[]) {
     const { root } = await made({ ...preset, inside: GENERATED });
     replies.splice(0, replies.length, ...answers);
@@ -250,7 +240,7 @@ describe("the created graph, run", () => {
         stdout: new Writable({ write: (_chunk, _encoding, done) => done() }),
       };
     });
-    vi.doMock("dotenv/config", () => ({})); // the created project installs it; this one need not
+    vi.doMock("dotenv/config", () => ({}));
     const logged = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       await import(pathToFileURL(join(root, "src/chat.ts")).href);
@@ -301,7 +291,6 @@ describe("the created graph, run", () => {
 });
 
 describe("doctor", () => {
-  /** A project set up as `init` leaves it, with a graph that uses `memory` as `wiring` says. */
   function healthy(wiring = '.addNode("remember", memory.remember)'): Project {
     const p = Project.scratch();
     projects.push(p);

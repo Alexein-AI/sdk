@@ -1,9 +1,3 @@
-/**
- * How the CLI talks to the person running it: lines of output, and questions when there is
- * someone at a terminal to answer them. A test hands in a `Console` with answers ready; a script
- * or CI gets one that asks nothing and takes every default.
- */
-
 import { createInterface } from "node:readline/promises";
 
 export interface ConsoleOptions {
@@ -59,7 +53,6 @@ export class Console {
     }
   }
 
-  /** Yes with `--yes`; asked at a terminal, where Enter answers `byDefault`; no otherwise. */
   async confirm(question: string, byDefault = false): Promise<boolean> {
     if (this.yes) return true;
     if (!this.interactive) return false;
@@ -68,13 +61,11 @@ export class Console {
     return said ? ["y", "yes"].includes(said) : byDefault;
   }
 
-  /** A key, typed without echo; empty when skipped or when nobody can answer. */
   async secret(question: string): Promise<string> {
     if (!this.interactive) return "";
     return (await this.#reply(`  ${question} `, true)).trim();
   }
 
-  /** One of `options` by number or name; undefined when nobody can answer. */
   async choose(question: string, options: string[]): Promise<string | undefined> {
     if (!this.interactive) return undefined;
     options.forEach((option, n) => this.line(`    ${n + 1}. ${option}`));
@@ -85,13 +76,6 @@ export class Console {
   }
 }
 
-/**
- * A line typed at the terminal with nothing of it shown: the terminal in raw mode, each key read as it
- * comes, so no echo - the terminal's or readline's - can print a key. Enter ends it, Backspace takes a
- * character back, Ctrl-C stops the command as it does anywhere, and escape sequences (arrows) are
- * dropped. readline cannot be told to be quiet: Node 26 no longer writes through the `_writeToOutput`
- * an older version of this file replaced, and typed keys were shown.
- */
 function hidden(prompt: string): Promise<string> {
   const input = process.stdin;
   process.stdout.write(prompt);

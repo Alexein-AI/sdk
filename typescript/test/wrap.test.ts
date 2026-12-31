@@ -1,8 +1,3 @@
-/**
- * `@alexein/sdk/wrap` around the real Anthropic and OpenAI clients: each client's HTTP answered
- * by a function, as memory's is, so nothing leaves the process.
- */
-
 import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
 import { describe, expect, it, vi } from "vitest";
@@ -15,7 +10,6 @@ import { type Answer, type Recorded, memory, ok } from "./helpers.js";
 const USER = "Do I still live in Lisbon?";
 const REPLY = "You live in Lisbon.";
 
-/** A model API answered by `answer(path, body)`: JSON, or SSE events when it is a list. */
 class Model {
   readonly bodies: any[] = [];
   constructor(readonly answer: (path: string, body: any) => unknown) {}
@@ -169,7 +163,6 @@ function responseEvents(...parts: string[]) {
   return events.map((e, n) => ({ ...e, sequence_number: n }));
 }
 
-/** Memory answering a search with SEARCH (changed), and an add with ADDED. */
 function searched(changes: Record<string, unknown> = {}): Answer {
   return (sent) =>
     sent.url.pathname.endsWith("/search") ? ok({ ...SEARCH, ...changes }) : ok(ADDED, 202);
@@ -273,7 +266,7 @@ describe("wrapAnthropic", () => {
   });
 
   it.each([503, 401, 402])("never stops the call when memory answers %i", async (status) => {
-    vi.spyOn(console, "warn").mockImplementation(() => {}); // once a minute per kind, so not each time
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     const { client } = memory(() => ok({ detail: "no" }, status), { maxRetries: 0 });
     const model = new Model(() => message());
     const claude = wrapAnthropic(model.anthropic(), client, { userId: "dana" });
@@ -665,7 +658,6 @@ const ACKS = [
   "Thanks Claude, that worked perfectly",
 ];
 
-/** Questions as people ask them, and the memory that answers each, sharing no word with it. */
 const ANSWERS: [string, string][] = [
   ["Where do I live?", "Dana moved to Lisbon for a job at Acme."],
   ["What's my favourite food?", "Dana loves sushi, especially salmon nigiri."],
@@ -756,8 +748,6 @@ describe("the gate", () => {
     expect(again?.chars).toBe(0);
   });
 
-  // Names in our keys' prefixes, kept: a key is exactly 43 characters after it, one a capital or a
-  // digit, with no key character on either side.
   const KEPT_NAMES = [
     "g.ax_row_dendrogram.set_visible(False)",
     "ax_histogram_of_the_residuals_against_fitted_values_by_group",

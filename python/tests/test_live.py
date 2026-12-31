@@ -110,7 +110,7 @@ async def test_the_async_client_against_the_same_service():
         sam = memory.user(f"sdk-live-{uuid.uuid4().hex[:8]}")
         try:
             await sam.add({"id": "tea", "kind": "note", "text": "Prefers green tea."}, wait=True)
-            deadline = time.monotonic() + 60  # as `_stored`: a busy service lands it later
+            deadline = time.monotonic() + 60
             while (await sam.status(["tea"])).by_id["tea"] == "queued":
                 assert time.monotonic() < deadline, "still queued after a minute"
                 await anyio.sleep(1)

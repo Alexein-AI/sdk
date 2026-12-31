@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false
-# CrewAI and the OpenAI Agents SDK are never installed together (see pyproject.toml): these run
-# with `uv run --no-group crewai --group openai-agents pytest`.
 """`alexein.openai_agents`, run inside the OpenAI Agents SDK's own `Runner` - with its scripted
 model standing in for OpenAI - against a recorded memory API."""
 
@@ -61,9 +59,6 @@ async def turn(
     return result
 
 
-# ------------------------------------------------------------------- recall and remember --
-
-
 async def test_a_turn_is_recalled_before_the_model_and_saved_after():
     mem, recorded = wired()
     model = ScriptedModel([[assistant_message("You live in Lisbon.")]])
@@ -94,7 +89,7 @@ async def test_a_tool_loop_searches_once_and_every_call_has_the_memory():
         ]
     )
     await turn(mem, model, tools=mem.tools())
-    assert recorded.routes() == ["search", "open", "add"]  # recall, the tool, remember
+    assert recorded.routes() == ["search", "open", "add"]
     assert all("Dana lives in Lisbon." in told(c) for c in model.calls)
     assert [i["role"] for i in recorded.bodies("add")[0]["items"]] == ["user", "assistant"]
 
@@ -274,8 +269,6 @@ async def test_a_run_paused_for_an_approval_saves_nothing():
     assert recorded.requests == []
 
 
-# ------------------------------------------------------------------------------- tools --
-
 CALLS = [
     function_call("memory_search", {"query": "home"}, call_id="c1"),
     function_call("memory_open", {"ref": "mem_f1"}, call_id="c2"),
@@ -346,15 +339,12 @@ async def test_a_tool_run_with_no_user_raises():
     assert recorded.requests == []
 
 
-# ---------------------------------------------------------------------- when memory fails --
-
-
 async def test_a_turn_goes_ahead_when_memory_is_down(caplog: pytest.LogCaptureFixture):
     mem, recorded = wired(down)
     model = ScriptedModel([[assistant_message("Still here.")]])
     result = await turn(mem, model)
     assert result.final_output == "Still here." and told(model.calls[0]) == "Be brief."
-    assert recorded.routes()[-1] == "add"  # tried, failed open
+    assert recorded.routes()[-1] == "add"
     assert any("unavailable" in r.message for r in caplog.records)
 
 
@@ -373,7 +363,6 @@ async def test_a_wrong_key_raises_even_so():
     mem, _ = wired(lambda r: ok({"detail": "bad key"}, status=401))
     with pytest.raises(AuthenticationError):
         await turn(mem, ScriptedModel([[assistant_message("Hi.")]]))
-    # From a tool, the SDK raises its own error, with memory's as the cause.
     with pytest.raises(UserError) as raised:
         await tool_outputs(mem)
     assert isinstance(raised.value.__cause__, AuthenticationError)
@@ -390,7 +379,6 @@ async def test_the_module_level_defaults():
         await oa.recall(call(None, ASKED))
 
 
-# `fast`, the old name for `check` the other way round, is still taken: `fast=False` asks for it.
 @pytest.mark.parametrize(
     ("given", "check"),
     [

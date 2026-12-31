@@ -1,13 +1,5 @@
-/**
- * Settings files in JSON with comments and trailing commas (Zed's, Kilo's, Amp's ...): read, and
- * one member set or taken out by editing the text where it stands, so the rest of the file - its
- * comments, order, spacing and line endings - stays as the person wrote it. Every edit is read back
- * before it is kept: one that would change any other value, or lose a comment, is refused.
- */
-
 interface Member {
   key: string;
-  /** Where its key starts, and where its value ends. */
   start: number;
   end: number;
   node: Node;
@@ -17,14 +9,11 @@ interface Node {
   start: number;
   end: number;
   value: unknown;
-  /** An object's members, in the order written; undefined for anything else. */
   members?: Member[];
 }
 
 class Parser {
-  /** Past a byte order mark, which some editors put first. */
   i: number;
-  /** Each comment passed, and where it starts. */
   readonly comments: [number, string][] = [];
   constructor(readonly text: string) {
     this.i = text.startsWith("\ufeff") ? 1 : 0;
@@ -34,7 +23,6 @@ class Parser {
     throw new SyntaxError(`not JSON at character ${this.i}`);
   }
 
-  /** Past whitespace and comments. */
   space(): void {
     const t = this.text;
     for (;;) {
@@ -81,7 +69,6 @@ class Parser {
     return { start, end: this.i, value: JSON.parse(found[0]) };
   }
 
-  /** Past a string; where it ends. */
   string(): number {
     const t = this.text;
     let j = this.i + 1;
@@ -117,7 +104,6 @@ class Parser {
   }
 }
 
-/** A file's top value, and each comment in it with where it starts. */
 interface Parsed {
   root: Node;
   comments: [number, string][];
@@ -131,8 +117,6 @@ function parse(text: string): Parsed {
   return { root, comments: parser.comments };
 }
 
-/** What a file holds; `{}` for one with nothing but whitespace or comments. Throws when it is
- *  not JSON with comments. */
 export function readJsonc(text: string): unknown {
   return blank(text) ? {} : parse(text).root.value;
 }
@@ -146,7 +130,6 @@ const blank = (text: string) => {
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Whether two values hold the same, whatever the order of their keys. */
 function same(a: unknown, b: unknown): boolean {
   if (Array.isArray(a) || Array.isArray(b))
     return (
@@ -165,7 +148,6 @@ function same(a: unknown, b: unknown): boolean {
   return a === b;
 }
 
-/** `value` under `path` in a copy of `root`; `path` taken out when `value` is undefined. */
 function changed(root: unknown, path: string[], value: unknown): unknown {
   const copy = structuredClone(root) as Record<string, unknown>;
   let at = copy;
@@ -178,8 +160,6 @@ function changed(root: unknown, path: string[], value: unknown): unknown {
   return copy;
 }
 
-/** The text, read back to hold exactly `value` under `path`, and every comment `before` held but
- *  those in `gone`, the span the edit replaced; throws if it would not. */
 function checked(
   text: string,
   before: Parsed,
@@ -200,7 +180,6 @@ function checked(
   return text;
 }
 
-/** How the file is written: its indent, its line ending, and whether it is all on one line. */
 interface Style {
   unit: string;
   eol: string;
@@ -215,13 +194,11 @@ function styleOf(text: string): Style {
   };
 }
 
-/** The leading whitespace of the line `at` is on. */
 function lineIndent(text: string, at: number): string {
   const start = text.lastIndexOf("\n", at - 1) + 1;
   return /^[ \t]*/.exec(text.slice(start))![0];
 }
 
-/** Where a member goes in an object opened at `open`: after a comment on the line of the brace. */
 function afterBrace(text: string, open: number): number {
   let p = open + 1;
   while (text[p] === " " || text[p] === "\t") p++;
@@ -236,11 +213,9 @@ function last(members: Member[], key: string): Member | undefined {
   return members.filter((m) => m.key === key).at(-1);
 }
 
-/** `value` set under `path` (the last key the member's own), every other byte kept. */
 export function setIn(text: string, path: string[], value: unknown): string {
   const style = styleOf(text);
   if (blank(text)) {
-    // What is there - a byte order mark, comments - stays, before the new object.
     const lead = text.replace(/[ \t\r\n]+$/, "");
     const json = JSON.stringify(changed({}, path, value), null, 2) + "\n";
     return `${lead}${/[^﻿]/.test(lead) ? style.eol : ""}${json.replace(/\n/g, style.eol)}`;
@@ -291,15 +266,9 @@ function insert(text: string, node: Node, key: string, value: unknown, style: St
   return `${text.slice(0, at)}${eol}${indent}${entry}${comma}${text.slice(at)}`;
 }
 
-/**
- * The member at `path` taken out, with its comma, every other byte kept; undefined when it is not
- * there. An object it leaves empty goes too, when it holds no comment: what `setIn` added, taken
- * out again.
- */
 export function dropIn(text: string, path: string[]): string | undefined {
   if (blank(text)) return undefined;
   const before = parse(text);
-  // Each member down `path`, with the object it is in.
   const chain: [Node, Member][] = [];
   let node = before.root;
   for (const key of path) {
@@ -318,7 +287,6 @@ export function dropIn(text: string, path: string[]): string | undefined {
   )
     k--;
   const [parent, member] = chain[k]!;
-  // Its comma: the one after it, else, for the last member, the one before it.
   const scan = new Parser(text);
   scan.i = member.end;
   scan.space();
@@ -344,7 +312,6 @@ export function dropIn(text: string, path: string[]): string | undefined {
   ]);
 }
 
-/** The text without the line `at` is on, when an edit left nothing on it. */
 function withoutBlankLine(text: string, at: number): string {
   const start = text.lastIndexOf("\n", at - 1) + 1;
   const end = text.indexOf("\n", at);

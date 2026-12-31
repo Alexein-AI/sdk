@@ -19,21 +19,14 @@ _DAY = re.compile(r"^Context: [^,]*, (\d{1,2} \w{3} \d{4})")
 _HEADER = re.compile(r"^Context: [^,]*, \d{1,2} \w{3} \d{4}\. ")
 _ASKED_CHARS = 200
 _AGENT = "assistant"
-# Words in every script: the letters and digits of any language. A Latin-only pattern found none in
-# Urdu, Russian or Chinese, so those turns were never searched and were dropped from recall.
 _WORDS = re.compile(r"[^\W_]+")
-# A reply like "yes" or "the second one" says nothing a search can find on its own; with the
-# agent's question before it, it says what was asked. Shared by recall's query and its lines.
 SHORT = 4
-# Small talk holds nothing to look up, and what a search returns for it only fills the prompt
-# with noise - unless it answers a question ("yes", after "Shall I book?").
 SMALL_TALK = frozenset(
     {"hi", "hello", "hey", "thanks", "thank", "you", "ok", "okay", "bye", "goodbye", "cheers"}
     | {"hmm", "um", "uh", "mhm", "right", "cool", "great", "yes", "no", "yeah", "sure"}
 )
 
 
-# How a question ends: Latin and Cyrillic, Chinese and Japanese (full width), Arabic and Urdu.
 _ASKS = ("?", "\uff1f", "\u061f")
 
 
@@ -93,7 +86,7 @@ def _lines(hit: Excerpt, rank: int, agent: bool, skip_small_talk: bool = True) -
     day = (m.group(1) + " ") if (m := _DAY.match(hit.text)) else ""
     turns = _turns(" ".join(hit.text.split()))
     out: list[Line] = []
-    chatter = False  # the caller's last words were small talk, so the answer to them is too
+    chatter = False
     for i, (speaker, time, words) in enumerate(turns):
         said_by_agent = speaker == _AGENT
         if not words or (said_by_agent and (not agent or chatter)):

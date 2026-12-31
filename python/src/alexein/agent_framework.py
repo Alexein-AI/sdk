@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false, reportUntypedFunctionDecorator=false, reportUntypedBaseClass=false
-# Microsoft Agent Framework is not in the default test environment (pyproject.toml): where it is
-# not installed, its types are unknown, and these checks would fail on that alone.
 """Long-term memory for Microsoft Agent Framework: `pip install "alexein[agent-framework]"`.
 
 Needs `agent-framework-core` 1.15 or newer (`agent-framework` brings it).
@@ -51,9 +49,7 @@ from alexein._types import Item
 
 __all__ = ["AlexeinContextProvider"]
 
-# Where the user id is read from a session's state when the provider is given none.
 USER_KEY = "user_id"
-# Where a run's own id is kept, for a response that came without one.
 _TURN = "alexein.turn"
 
 
@@ -115,7 +111,7 @@ class AlexeinContextProvider(ContextProvider):
         *,
         user_id: str | None = None,
         check: bool = False,
-        fast: bool | None = None,  # the old name for `check`, the other way round: still taken
+        fast: bool | None = None,
         max_chars: int = 4000,
         strict: bool = False,
         timeout: float = shared.TIMEOUT,
@@ -146,7 +142,7 @@ class AlexeinContextProvider(ContextProvider):
     async def _search(self, user: AsyncUser, query: str) -> SearchResult | None:
         try:
             found = await user.search(query[-shared.MAX_QUERY :], check=self.check or None)
-        except NotFoundError:  # nothing saved for this user yet
+        except NotFoundError:
             return None
         except AlexeinError as error:
             shared.ride_out(error, self.strict)
@@ -207,7 +203,6 @@ class AlexeinContextProvider(ContextProvider):
         return self._tools[write]
 
     def _made_tools(self, write: bool) -> list[FunctionTool]:
-        # `ctx` is filled in by the agent and never shown to the model.
         @tool(name="memory_search", description=shared.SEARCH_DESCRIPTION)
         async def memory_search(
             query: Annotated[str, "What to look up, in plain language."],

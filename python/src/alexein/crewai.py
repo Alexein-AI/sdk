@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false, reportUntypedBaseClass=false, reportIncompatibleMethodOverride=false, reportIncompatibleVariableOverride=false
-# CrewAI and the OpenAI Agents SDK are never installed together (pyproject.toml): where CrewAI is
-# not, its types are unknown, and these checks would fail on that alone.
 """Long-term memory for a CrewAI crew: `pip install "alexein[crewai]"`.
 
 `AlexeinMemory` is CrewAI's own memory, kept in Alexein: give it to a crew, and CrewAI recalls
@@ -52,10 +50,6 @@ __all__ = ["AlexeinMemory", "alexein_memory", "memory_tools", "save_result", "wh
 
 log = shared.log
 
-# The user is held per run, not on the memory, so one memory serves every run - concurrent runs
-# for different users too: each kickoff has a context of its own, and CrewAI saves in a copy of
-# it. The user is tied to the kickoff that named it, so a later crew on the same memory that
-# skips `whose` never inherits it.
 _user: ContextVar[tuple[object, str] | None] = ContextVar("alexein_user", default=None)
 _session: ContextVar[str | None] = ContextVar("alexein_session", default=None)
 
@@ -102,7 +96,6 @@ class AlexeinMemory(CrewMemory):
 
     def __init__(self, client: Memory | None = None, **fields: Any) -> None:
         fields.setdefault("storage", _Nowhere())
-        # `fast`, the old name for `check` the other way round, is still taken.
         if "fast" in fields:
             fields["check"] = shared.checking(fields.get("check", False), fields.pop("fast"))
         super().__init__(client=client, **fields)
@@ -137,7 +130,7 @@ class AlexeinMemory(CrewMemory):
             raise
         except AlexeinError as error:
             shared.ride_out(error, self.strict)
-            return  # tried again on the next run
+            return
         self._key_checked = True
 
     def _current(self) -> User:
@@ -147,7 +140,7 @@ class AlexeinMemory(CrewMemory):
                 "memory has no user for this run, so it is not used: kick off with "
                 'inputs={"user_id": "..."}, with memory.whose as a before-kickoff callback'
             )
-            log.warning(message)  # CrewAI swallows the error below
+            log.warning(message)
             raise ValueError(message)
         return self._client().user(held[1])
 
@@ -172,8 +165,6 @@ class AlexeinMemory(CrewMemory):
     def extract_memories(self, content: str) -> list[str]:
         """Skips the model call CrewAI makes to pick facts out of a result: Alexein learns the
         facts itself. A task that found nothing is not saved."""
-        # CrewAI writes "...\nExpected result: ...\nResult: <the answer>"; the answer is what
-        # follows the first "Result:" after that line, whatever the answer says.
         expected = content.find("\nExpected result:")
         marker = content.find("\nResult:", expected + 1) if expected >= 0 else -1
         if marker < 0:
@@ -216,7 +207,7 @@ class AlexeinMemory(CrewMemory):
     def tools(self, user_id: str, write: bool = False) -> list[BaseTool]:
         """`memory_search` and `memory_open` for one app user's agent, and `memory_add` with
         `write`: the user is fixed here, by your code, and never asked of the model."""
-        checked_user(user_id)  # raises now for an id memory cannot hold
+        checked_user(user_id)
         made: list[BaseTool] = [_Search(owner=self, user_id=user_id)]
         made.append(_Open(owner=self, user_id=user_id))
         return [*made, _Add(owner=self, user_id=user_id)] if write else made
@@ -246,9 +237,6 @@ def _within(lines: list[tuple[str, str]], limit: int, room: int) -> list[tuple[s
             break
         kept.append((text, ref))
     return kept
-
-
-# ---------------------------------------------------------------------------------- tools --
 
 
 class _Query(BaseModel):
@@ -315,8 +303,6 @@ class _Add(_Tool):
         return shared.UNAVAILABLE if saved.failed else shared.SAVED
 
 
-# One memory for every run - it holds no user - and for a JSON crew to point at:
-# `"memory": {"python": "alexein.crewai.alexein_memory"}`.
 alexein_memory = AlexeinMemory()
 
 

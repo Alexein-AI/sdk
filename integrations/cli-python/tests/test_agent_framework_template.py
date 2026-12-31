@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportIncompatibleMethodOverride=false
-# Microsoft Agent Framework is installed only with its group: these run with
-# `uv sync --no-default-groups --group dev --group agent-framework`.
 """The `memory.py` that `alexein-cli init agent-framework` writes, given to Microsoft Agent
 Framework's own `Agent` - with a scripted chat client standing in for a model - against a recorded
 memory API: its settings reach the client, and the context provider it makes recalls and

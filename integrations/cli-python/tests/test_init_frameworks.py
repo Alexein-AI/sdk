@@ -29,7 +29,7 @@ class Framework:
     module: str
     declared: str
     agent: str
-    old: tuple[str, str, str]  # the distribution, its version, the minimum it is under
+    old: tuple[str, str, str]
 
 
 FRAMEWORKS = [
@@ -104,9 +104,6 @@ def added(framework: Framework) -> str:
     return f"alexein[{framework.name}]>=0.3.13"
 
 
-# ----------------------------------------------------------------------------- where it goes --
-
-
 @each
 def test_writes_beside_the_file_that_builds_the_agent(
     project: Project, framework: Framework
@@ -171,9 +168,6 @@ def test_langgraphs_graph_flag_is_refused(project: Project, framework: Framework
     assert code == 2 and "--graph is for langgraph" in said(console)
 
 
-# --------------------------------------------------------- the framework there, new enough --
-
-
 @each
 def test_a_project_without_it_stops_unless_told(project: Project, framework: Framework) -> None:
     project.uv("")
@@ -181,7 +175,7 @@ def test_a_project_without_it_stops_unless_told(project: Project, framework: Fra
     code, console = project.init(framework=framework.name)
 
     assert code == 1 and f"does not use {NAMES[framework.name]};" in said(console)
-    assert "alexein-cli create" not in said(console)  # `create` makes no project for it
+    assert "alexein-cli create" not in said(console)
     assert project.ran == []
     code, _ = project.init(framework=framework.name, console=quiet(yes=True))
     assert code == 0 and project.ran == [["uv", "add", added(framework)]]
@@ -247,9 +241,6 @@ def test_create_says_to_init_instead(
     assert f"no project template for {framework.name!r}" in said(console)
     assert f"For a project you have: alexein-cli init {framework.name}" in said(console)
     assert list(tmp_path.iterdir()) == []
-
-
-# ---------------------------------------------------------------------------------- doctor --
 
 
 @pytest.fixture

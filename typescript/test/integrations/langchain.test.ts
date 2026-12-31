@@ -1,8 +1,3 @@
-/**
- * `@alexein/sdk/langchain` inside LangChain's own `createAgent`, with its fake chat model standing in
- * for a provider, against a recorded memory API.
- */
-
 import { AIMessage, type BaseMessage, HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { fakeModel } from "@langchain/core/testing";
 import { tool } from "@langchain/core/tools";
@@ -29,7 +24,6 @@ import {
 
 const RUN = { context: { user_id: "dana" }, configurable: { thread_id: "t-1" } };
 
-/** A middleware over a recorded client, as the integration makes its own: fail-open unless strict. */
 function load(
   respond: Respond = answer,
   { failOpen = true, ...options }: { failOpen?: boolean; strict?: boolean; write?: boolean } = {},
@@ -47,7 +41,6 @@ function agentWith(mw: ReturnType<typeof alexeinMiddleware>, model: ReturnType<t
   });
 }
 
-/** The system prompt the model's `n`th call was given. */
 function systemOf(model: ReturnType<typeof fakeModel>, n = 0): string {
   const first: BaseMessage | undefined = model.calls[n]?.messages[0];
   return first && SystemMessage.isInstance(first) ? first.text : "";
@@ -92,7 +85,7 @@ describe("recall and remember", () => {
     expect(Object.keys(out)).not.toContain("_alexeinMemory");
     expect(out.messages.map((m) => m.type)).toEqual(["human", "ai"]);
     const again = await agent.invoke(asked("And now?", "h-2"), RUN);
-    expect(again.messages).toHaveLength(4); // the checkpointed history, with no memory in it
+    expect(again.messages).toHaveLength(4);
     expect(again.messages.some((m) => m.text.includes("<memory>"))).toBe(false);
   });
 
@@ -196,7 +189,7 @@ describe("a run paused for an approval", () => {
       checkpointer: new MemorySaver(),
     });
     await agent.invoke(asked("Book Porto."), RUN);
-    expect(routes(sent)).toEqual(["search"]); // paused: nothing saved yet
+    expect(routes(sent)).toEqual(["search"]);
     await agent.invoke(new Command({ resume: { decisions: [{ type: "approve" }] } }), RUN);
     expect(routes(sent)).toEqual(["search", "add"]);
     expect(bodies(sent, "add")[0]!.items.map((i: any) => i.id)).toEqual(["h-1", "ai-2"]);

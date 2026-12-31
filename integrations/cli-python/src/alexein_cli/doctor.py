@@ -196,7 +196,7 @@ def _key(root: Path, report: _Report) -> bool:
                 f"{name} is set in .env and in the environment, differently; this check uses "
                 ".env's, and load_dotenv() keeps the environment's",
             )
-    where = env.address(base_url)  # the client's, so it is where the check goes
+    where = env.address(base_url)
     kept_out = env.ignored(root) or _mark(
         report, False, ".env is not in .gitignore", "add .env to .gitignore"
     )

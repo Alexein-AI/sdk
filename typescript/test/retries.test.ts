@@ -1,5 +1,3 @@
-/** Which failures are tried again, how long each wait is, and the timeout of each attempt. */
-
 import { describe, expect, it } from "vitest";
 import {
   APIConnectionError,

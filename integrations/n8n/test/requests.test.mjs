@@ -1,4 +1,3 @@
-// What each operation sends, and the context a search gives. Run against the build: `npm test`.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -75,7 +74,6 @@ const CASES = [
 		},
 	],
 	['search', { query: 'Where?', searchOptions: { filters: '{}' } }, 'search', { query: 'Where?' }],
-	// A workflow saved before Fast was renamed Check Each Memory: Fast off still asks for the check.
 	['search', { query: 'Where?', fast: false }, 'search', { query: 'Where?', check: true }],
 	['search', { query: 'Where?', fast: true }, 'search', { query: 'Where?' }],
 	['search', { query: 'Where?', check: false }, 'search', { query: 'Where?' }],
@@ -271,7 +269,6 @@ test('context is the notes, a blank line, then each memory on a line, excerpts d
 		context(SEARCHED, 90),
 		'Values are listed  newest first.\n\n- Alice Chen · home city: Lisbon (said 2026-10-01)',
 	);
-	// Not even the first memory fits: nothing, not the notes alone.
 	assert.equal(context(SEARCHED, 40), '');
 	assert.equal(context({ notes: ['Nothing found.'], memories: [] }, 4000), '');
 });

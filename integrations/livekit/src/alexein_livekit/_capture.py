@@ -25,18 +25,11 @@ from alexein_livekit._settings import Settings
 
 log = logging.getLogger("alexein.livekit")
 
-# Turns wait while memory is down or the user is not yet known, up to `capture_buffer`; past it
-# the oldest go, with a warning, so a long outage cannot grow a call's memory use without bound.
-# A turn past `capture_max_chars` (a dictated paragraph is a few hundred) is cut, not refused.
 _BATCH = 20
-# A write that takes longer than this is tried again; ids make the second attempt replace the first.
 _WRITE_SECONDS = 5.0
 _BACKOFF = (0.5, 1.0, 2.0, 4.0, 8.0)
-# A number as people read one out: digits in groups split by single spaces or dashes.
 _RUN = re.compile(r"(?<!\d)\d(?:[ -]?\d)*")
-# Card numbers begin with 2 to 6 (Mastercard, Amex, Visa, Discover, JCB, UnionPay).
 _CARD_FIRST = frozenset("23456")
-# Read straight after a card: an expiry (4 digits) and a security code (3 or 4).
 _AFTER = 8
 
 
@@ -67,7 +60,7 @@ def _cards(run: str) -> list[tuple[int, int]]:
             continue
         end = k + size
         if len(digits) - end < _AFTER:
-            end = len(digits)  # its expiry and security code go with it
+            end = len(digits)
         found.append((at[k], at[end - 1] + 1))
         k = end
     return found
@@ -124,7 +117,6 @@ def item(
         metadata=metadata,
     )
     if message.role == "user":
-        # The person whose memory this is, so memory knows whose details these are.
         turn["author"] = Author(self=True)
     return turn
 
@@ -148,7 +140,6 @@ class Writer:
 
     def put(self, turn: Item) -> None:
         if len(self._waiting) >= self.max_buffer:
-            # The oldest turn not on its way already: one being sent may still land.
             oldest = next((t for t in self._waiting if not _among(t, self._sending)), None)
             if oldest is not None:
                 self._waiting.remove(oldest)
@@ -194,7 +185,7 @@ class Writer:
         try:
             asyncio.get_running_loop()
         except RuntimeError:
-            return  # no running loop yet: the first turn starts it
+            return
         self._task = asyncio.create_task(self._run(), name="alexein.capture")
         self._task.add_done_callback(_reported)
 
@@ -222,7 +213,7 @@ class Writer:
         except TimeoutError:
             return False
         except InvalidRequestError as error:
-            if len(batch) > 1:  # one bad turn: save them one by one, in order, until one must wait
+            if len(batch) > 1:
                 for turn in batch:
                     if not await self._save(user, [turn]):
                         return False
@@ -232,10 +223,9 @@ class Writer:
         except AlexeinError as error:
             if error.outage:
                 return False
-            self._refuse(error)  # a wrong key, or one that cannot write: retrying cannot help
+            self._refuse(error)
             return True
         except Exception as error:
-            # Not the service's answer (a proxy's page, a closed client): like an outage, wait.
             if type(error).__name__ not in self._failed:
                 self._failed.add(type(error).__name__)
                 log.warning("Alexein save failed (%s), will retry", how(error))

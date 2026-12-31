@@ -1,8 +1,3 @@
-/**
- * The client, `Memory`: one API key and the settings it sends with. `memory.user("dana")` is the
- * memory of one of your app users.
- */
-
 import * as calls from "./calls.js";
 import { type AppUser, type Me, type UsersPage, paged } from "./pages.js";
 import { type MemoryOptions, type Settings, checkedUserId, settings } from "./settings.js";

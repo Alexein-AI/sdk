@@ -1,5 +1,4 @@
 # pyright: reportMissingImports=false
-# CrewAI and the OpenAI Agents SDK are never installed together (see pyproject.toml).
 """The `memory.py` that `alexein-cli init openai-agents` writes, run inside the OpenAI Agents
 SDK's own `Runner` - with its scripted model standing in for OpenAI - against a recorded memory
 API: its settings reach the client and `alexein.openai_agents`, and what it wires recalls,
@@ -67,9 +66,6 @@ async def turn(
     return result
 
 
-# ------------------------------------------------------------------------------ the file --
-
-
 async def test_the_settings_reach_the_client_and_the_memory(
     generated: tuple[ModuleType, Any],
 ) -> None:
@@ -78,7 +74,7 @@ async def test_the_settings_reach_the_client_and_the_memory(
     assert (memory.check, memory.max_chars, memory.strict) == (False, 4000, False)
     assert memory.timeout == module.TIMEOUT
     await turn(module, ScriptedModel([[assistant_message("Hi.")]]))
-    assert recorded.timeouts == [module.TIMEOUT]  # the client, made on first use
+    assert recorded.timeouts == [module.TIMEOUT]
     assert recorded.last.headers["user-agent"].endswith(" openai-agents")
     assert recorded.last.headers["authorization"] == "Bearer tm_test"
 
@@ -96,9 +92,6 @@ async def test_check_as_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     module, recorded = load(tmp_path, monkeypatch, check=True)
     await turn(module, ScriptedModel([[assistant_message("Hi.")]]))
     assert bodies(recorded, "search") == [{"query": "Where do I live?", "check": True}]
-
-
-# ------------------------------------------------------------------- recall and remember --
 
 
 async def test_a_turn_is_recalled_before_the_model_and_saved_after(
@@ -137,10 +130,10 @@ async def test_a_tool_loop_searches_once_and_every_call_has_the_memory(
 
     await turn(module, model, tools=module.memory.tools())
 
-    assert routes(recorded) == ["search", "open", "add"]  # recall, the tool, remember
+    assert routes(recorded) == ["search", "open", "add"]
     assert all("Dana lives in Lisbon." in told(c) for c in model.calls)
     items = bodies(recorded, "add")[0]["items"]
-    assert [i["role"] for i in items] == ["user", "assistant"]  # no tool call, no tool output
+    assert [i["role"] for i in items] == ["user", "assistant"]
 
 
 async def test_after_a_handoff_the_next_agent_has_the_memory_too(
@@ -193,7 +186,6 @@ async def test_memory_never_lands_in_the_session(generated: tuple[ModuleType, An
     stored = json.dumps(await session.get_items())
     assert "Dana lives in Lisbon." not in stored
     assert [b["query"] for b in bodies(recorded, "search")] == ["Hi", "Where do I live?"]
-    # The second turn's input is the history and then the new message: that is what is saved.
     assert bodies(recorded, "add")[1]["items"][0]["text"] == "Where do I live?"
 
 
@@ -264,9 +256,6 @@ async def test_without_a_user_id_the_run_stops(generated: tuple[ModuleType, Any]
     assert recorded.requests == []
 
 
-# ------------------------------------------------- what a real model and server send --
-
-
 async def test_a_long_message_is_searched_by_its_end(generated: tuple[ModuleType, Any]) -> None:
     """The service takes a question of at most 2,000 characters; a pasted email is longer."""
     module, recorded = generated
@@ -288,8 +277,8 @@ async def test_a_model_without_response_ids_still_saves_each_turn_apart(
     await turn(module, model, "Thanks", context=context)
     await module.memory.remember(first)
     ids = [[i["id"] for i in body["items"]] for body in bodies(recorded, "add")]
-    assert ids[0] != ids[1]  # two turns, said the same way
-    assert ids[0] == ids[2]  # one turn, saved twice
+    assert ids[0] != ids[1]
+    assert ids[0] == ids[2]
 
 
 def call(context: Any, *items: Any) -> CallModelData[Any]:
@@ -350,8 +339,6 @@ async def test_a_run_paused_for_an_approval_saves_nothing(
     await module.memory.remember(SimpleNamespace(interruptions=["approve memory_add?"]))
     assert recorded.requests == []
 
-
-# ------------------------------------------------------------------------------- tools --
 
 CALLS = [
     function_call("memory_search", {"query": "home"}, call_id="c1"),
@@ -428,9 +415,6 @@ async def test_a_tool_run_with_no_user_raises(generated: tuple[ModuleType, Any])
     assert recorded.requests == []
 
 
-# ---------------------------------------------------------------------- when memory fails --
-
-
 async def test_a_turn_goes_ahead_when_memory_is_down(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -441,7 +425,7 @@ async def test_a_turn_goes_ahead_when_memory_is_down(
 
     assert result.final_output == "Still here."
     assert told(model.calls[0]) == "Be brief."
-    assert routes(recorded)[-1] == "add"  # tried, failed open
+    assert routes(recorded)[-1] == "add"
     assert any("unavailable" in r.message for r in caplog.records)
 
 
@@ -465,7 +449,6 @@ async def test_a_wrong_key_raises_even_so(tmp_path: Path, monkeypatch: pytest.Mo
     module, _ = load(tmp_path, monkeypatch, wrong_key)
     with pytest.raises(AuthenticationError):
         await turn(module, ScriptedModel([[assistant_message("Hi.")]]))
-    # From a tool, the SDK raises its own error, with memory's as the cause.
     with pytest.raises(UserError) as raised:
         await tool_outputs(module)
     assert isinstance(raised.value.__cause__, AuthenticationError)

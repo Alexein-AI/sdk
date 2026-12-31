@@ -1,5 +1,4 @@
 # pyright: reportMissingImports=false
-# CrewAI and the OpenAI Agents SDK are never installed together (see pyproject.toml).
 """`alexein-cli init openai-agents`, `create openai-agents` and `doctor` on what they make:
 where the file goes, what is checked and installed, and the created agent run with the SDK's
 scripted model against a recorded memory API."""
@@ -44,9 +43,6 @@ def agent_file(project: Project, path: str, text: str = AGENT) -> None:
 
 def init(project: Project, **options: Any) -> tuple[int, Any]:
     return project.init(framework="openai-agents", **options)
-
-
-# ----------------------------------------------------------------------------- where it goes --
 
 
 def test_writes_beside_the_file_that_builds_the_agent(project: Project) -> None:
@@ -120,9 +116,6 @@ def test_langgraphs_graph_flag_is_refused(project: Project) -> None:
     assert code == 2 and "--graph is for langgraph" in said(console)
 
 
-# ------------------------------------------------------------- the SDK there, new enough --
-
-
 def test_a_project_without_the_sdk_stops_unless_told(project: Project) -> None:
     project.uv("")
     code, console = init(project)
@@ -166,9 +159,6 @@ def test_main_parses_the_command(project: Project, monkeypatch: pytest.MonkeyPat
     assert main(["init", "openai-agents", "--graph", "g", "--yes"], quiet()) == 2
 
 
-# ---------------------------------------------------------------------------------- doctor --
-
-
 def test_doctor_checks_the_sdk_for_its_memory_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -188,9 +178,6 @@ def test_doctor_checks_the_sdk_for_its_memory_file(
     text = said(console)
     assert "✓ dependencies: alexein[openai-agents]>=0.3.13" in text and "langgraph" not in text
     assert "✗ openai-agents 0.2.0 is older than 0.24" in text
-
-
-# ---------------------------------------------------------------------------------- create --
 
 
 def made(tmp_path: Path, model: str = "", **options: Any) -> tuple[int, Any, Recorder]:
@@ -238,8 +225,6 @@ def test_every_created_file_is_clean(tmp_path: Path, check: bool) -> None:
             lint_clean(path)
 
 
-# ------------------------------------------------- the created agent, with a scripted model --
-
 pytest.importorskip("agents")
 
 from agents.testing.model import (  # noqa: E402
@@ -259,7 +244,7 @@ def created(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
         for name in [m for m in sys.modules if m.startswith("my_agent")]:
             monkeypatch.delitem(sys.modules, name)
         memory_module = importlib.import_module("my_agent.memory")
-        agent_module = importlib.import_module("my_agent.agent")  # needs no key
+        agent_module = importlib.import_module("my_agent.agent")
         monkeypatch.setenv(env.KEY, "tm_test")
         recorded = wire(monkeypatch, answer)
         monkeypatch.setattr(agent_module.agent, "model", ScriptedModel(steps))
@@ -275,6 +260,6 @@ async def test_the_created_agent_recalls_searches_and_remembers(created: Any) ->
     agent, context, recorded = created([search, [assistant_message("Lisbon.")]])
     result = await agent.reply("Where do I live?", context)
     assert result.final_output == "Lisbon."
-    assert recorded.routes() == ["search", "search", "add"]  # recall, the tool, remember
+    assert recorded.routes() == ["search", "search", "add"]
     assert recorded.users() == {"dana"}
     assert json.loads(recorded.last.content)["items"][1]["text"] == "Lisbon."

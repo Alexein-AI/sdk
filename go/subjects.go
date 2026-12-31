@@ -2,9 +2,6 @@ package alexein
 
 import "encoding/json"
 
-// What the routes about people and things answer: one subject whole, what a memory links to, and
-// how the person writes.
-
 // Link is how one person or thing relates to another, in words: the day it was said, the ref of
 // the fact that says it, and Source, the ref of the excerpt that fact was learned from ("" when
 // unknown, and on Subject links).

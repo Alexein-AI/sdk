@@ -1,13 +1,3 @@
-/**
- * Templates into source: the parts a preset leaves out cut away, and the values filled in.
- *
- * A template marks each optional part with a pair of comment lines, `// >>> nodes` and
- * `// <<< nodes`, around whole lines; what is not asked for is dropped with its markers, and the
- * markers of what is kept are dropped too, so the written file carries none of this. Values are
- * `{name}` placeholders, filled by plain replacement, since the code around them is full of
- * braces of its own.
- */
-
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -15,7 +5,6 @@ export const TEMPLATES = fileURLToPath(new URL("../templates/", import.meta.url)
 
 const MARK = /^\s*(?:#|\/\/) (>>>|<<<) ([a-z_]+)\s*$/;
 
-/** The template at `templates/<template>`, keeping only `parts`, with `values` filled. */
 export function render(
   template: string,
   parts: Iterable<string>,

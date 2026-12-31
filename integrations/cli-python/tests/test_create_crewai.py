@@ -1,5 +1,4 @@
 # pyright: reportMissingImports=false
-# CrewAI and the OpenAI Agents SDK are never installed together (see pyproject.toml).
 """`alexein-cli create crewai <name>`: a classic crew with memory wired in - its files, what it
 installs, and the crew itself, run with a stand-in model against a recorded memory API."""
 
@@ -134,8 +133,6 @@ def test_the_command_line_makes_one(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     assert (tmp_path / "my-crew" / "src" / "my_crew" / "crew.py").exists()
 
 
-# ---------------------------------------------- the created crew, run with a stand-in model --
-
 pytest.importorskip("crewai")
 
 from test_crewai_template import answering, stand  # noqa: E402
@@ -149,7 +146,7 @@ def run_created(
     monkeypatch.syspath_prepend(str(tmp_path / "trip-crew" / "src"))
     for name in [m for m in sys.modules if m.startswith("trip_crew")]:
         monkeypatch.delitem(sys.modules, name)
-    crew_module = importlib.import_module("trip_crew.crew")  # needs no key
+    crew_module = importlib.import_module("trip_crew.crew")
     sent: list[tuple[str, str, Any]] = []
 
     def recorded(request: httpx.Request) -> httpx.Response:

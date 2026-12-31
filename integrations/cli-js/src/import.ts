@@ -1,20 +1,3 @@
-/**
- * `alexein import mem0` and `alexein import supermemory`: everything a Mem0 or Supermemory account
- * holds, read through its own API and added to Alexein, one app user for each of its users.
- *
- * Mem0: every user `GET /v1/entities/` lists, and each one's memories from `POST /v3/memories/`,
- * paged. Supermemory: every namespace `GET /namespaces` lists, and each one's documents (with their
- * text) and memories from `POST /ns/{namespace}/list/{type}`, paged by cursor; a memory Supermemory
- * learned from a document imported here, or inferred and never confirmed, is left out. Mem0 memories
- * with an agent and no user are counted, not imported. Both keys are read
- * from the environment, `MEM0_API_KEY` and `SUPERMEMORY_API_KEY`, as their own SDKs read them, and
- * neither is ever printed.
- *
- * Every item keeps its original id (`mem0-<id>`, `supermemory-doc-<id>`, `supermemory-mem-<id>`),
- * so a second run edits the items the first one added and never copies them, and its original time
- * as `at`. A rate limit (429, with or without `Retry-After`) and a passing failure are waited out.
- */
-
 import { createHash } from "node:crypto";
 import { parseArgs } from "node:util";
 
@@ -27,7 +10,6 @@ import { Console } from "./ui.js";
 
 type Json = Record<string, unknown>;
 
-/** One page read from a source: its records, and how many there are in all when it says. */
 interface Page {
   total?: number;
   records: unknown[];
@@ -35,34 +17,22 @@ interface Page {
 
 interface Source {
   name: string;
-  /** The environment variable its key is read from. */
   keyVar: string;
   base: string;
   auth: (key: string) => string;
-  /** What it holds for one user, in the order they are read. */
   kinds: readonly string[];
   users(read: Reader): AsyncIterable<string>;
   pages(read: Reader, user: string, kind: string): AsyncIterable<Page>;
-  /**
-   * The item a record becomes, or why it is left out. `learned` holds the ids of what the source
-   * learned from the documents imported before it; undefined when every memory is wanted.
-   */
   item(record: Json, kind: string, learned?: ReadonlySet<string>): Item | string;
-  /** The ids of the memories the source learned from a document that was just imported. */
   learnedFrom?(read: Reader, user: string, document: Json): Promise<string[]>;
-  /** What the account holds that no user's import reads, counted by why it is left out. */
   leftOut?(read: Reader): Promise<[string, number][]>;
 }
 
-/** The most one add takes: 500 items in a body of at most 1,000,000 bytes, with room to spare. */
 const BATCH = 500;
 const BATCH_BYTES = 950_000;
-/** Waits a source asks for, and how many times a request is tried again. */
 const RETRIES = 6;
 const LONGEST_WAIT = 120;
-/** Seconds a request to the source may take before it is tried again. */
 const TIMEOUT = 60;
-/** An app user id as the API takes it: printable ASCII, 1 to 128, no space at either end. */
 const FITS = /^[!-~](?:[ -~]{0,126}[!-~])?$/;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}/;
 
@@ -71,7 +41,6 @@ const nonEmpty = (value: unknown) => {
   const s = typeof value === "number" ? String(value) : str(value)?.trim();
   return s ? s : undefined;
 };
-/** An id as the source wrote it, spaces and all; undefined when it is blank or not text. */
 const given = (value: unknown) => (typeof value === "string" && value.trim() ? value : undefined);
 const record = (value: unknown): Json =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Json) : {};
@@ -81,12 +50,10 @@ const time = (value: unknown) => {
 };
 const sha = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 32);
 
-/** The source's user id as an app user id: as it is, or a stable digest of one that cannot be. */
 export function appUserFor(id: string): string {
   return FITS.test(id) ? id : `u_${sha(id)}`;
 }
 
-/** An item id from the source's own: the same on every run, and within the API's 512. */
 function itemId(prefix: string, id: string): string {
   const whole = `${prefix}-${id}`;
   return whole.length <= 512 ? whole : `${prefix}-${sha(id)}`;
@@ -96,18 +63,12 @@ function cut(value: string | undefined, max: number) {
   return value && value.length > max ? value.slice(0, max) : value;
 }
 
-/** Each record of a list answered bare or in its `results` envelope. */
 function results(body: unknown): unknown[] {
   if (Array.isArray(body)) return body;
   const listed = record(body).results;
   return Array.isArray(listed) ? listed : [];
 }
 
-/**
- * The source's API, read with its key. A 429, a 408 and a 5xx are tried again after the
- * `Retry-After` the answer gives, else after 1, 2, 4 ... seconds; an answer that asks for more
- * than two minutes ends the import, which a second run picks up.
- */
 export class Reader {
   constructor(
     readonly source: Source,
@@ -122,10 +83,6 @@ export class Reader {
     return url;
   }
 
-  /**
-   * The JSON at `url`, always one `url()` made: only the source's own address is sent the key.
-   * With `missing`, a 404 answers undefined instead of ending the import.
-   */
   async json(url: URL, body?: Json, missing = false): Promise<unknown> {
     const { name, keyVar } = this.source;
     for (let attempt = 0; ; attempt++) {
@@ -168,10 +125,6 @@ export class Reader {
 const SECONDS = /^\d+(?:\.\d+)?$/;
 const HTTP_DATE = /^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
 
-/**
- * Seconds to wait: `Retry-After` as seconds or as an HTTP date; undefined for anything else, so the
- * backoff applies. alexein-cli (Python) reads it the same way.
- */
 export function retryAfter(header: string | null, now = Date.now()): number | undefined {
   const said = header?.trim() ?? "";
   if (SECONDS.test(said)) return Number(said);
@@ -180,13 +133,11 @@ export function retryAfter(header: string | null, now = Date.now()): number | un
   return Number.isNaN(date) ? undefined : Math.max(0, (date - now) / 1000);
 }
 
-/** Text that may be shown, with the key taken out wherever it appears. */
 function scrub(said: unknown, key: string): string {
   const text = said instanceof Error ? said.message : String(said);
   return key ? text.split(key).join("***") : text;
 }
 
-/** Every Mem0 entity of one type: `user`, `agent`, `app` or `run`. */
 async function* mem0Entities(read: Reader, type: string): AsyncIterable<string> {
   let url: URL | undefined = read.url("/v1/entities/");
   while (url) {
@@ -196,7 +147,6 @@ async function* mem0Entities(read: Reader, type: string): AsyncIterable<string> 
       const id = given(e.name) ?? given(e.id);
       if (id && String(e.type ?? "user").toLowerCase() === type) yield id;
     }
-    // `next` is a whole URL; only its query is taken, so the key goes nowhere but Mem0's address.
     const next = nonEmpty(record(body).next);
     url = next
       ? read.url("/v1/entities/", Object.fromEntries(new URL(next, url).searchParams))
@@ -204,7 +154,6 @@ async function* mem0Entities(read: Reader, type: string): AsyncIterable<string> 
   }
 }
 
-/** The memories `filters` scopes, a page at a time. */
 async function* mem0Memories(read: Reader, filters: Json): AsyncIterable<Page> {
   for (let page = 1; ; page++) {
     const url = read.url("/v3/memories/", { page, page_size: 200 });
@@ -215,7 +164,6 @@ async function* mem0Memories(read: Reader, filters: Json): AsyncIterable<Page> {
   }
 }
 
-/** The entities whose memories can have no user, and how each is named when left out. */
 const MEM0_UNOWNED = [
   ["agent", "agent_id", "with an agent and no user"],
   ["app", "app_id", "with an app or a run and no user"],
@@ -230,8 +178,6 @@ export const MEM0: Source = {
   kinds: ["memories"],
   users: (read) => mem0Entities(read, "user"),
   pages: (read, user) => mem0Memories(read, { user_id: user }),
-  // What an assistant said is kept under its agent_id with no user_id, and an app or a run can
-  // hold memories of its own: no user's import reads them, so they are counted here, once each.
   async leftOut(read) {
     const why = new Map<string, string>();
     for (const [type, field, reason] of MEM0_UNOWNED)
@@ -316,11 +262,9 @@ export const SUPERMEMORY: Source = {
       cursor = records.length ? nonEmpty(p.nextCursor) : undefined;
     } while (cursor);
   },
-  // A document's memories, when it has any: what Supermemory learned from it.
   async learnedFrom(read, namespace, document) {
     if (record(document.system).memoryCount === 0) return [];
     const path = `/ns/${encodeURIComponent(namespace)}/document/${encodeURIComponent(String(document.id))}`;
-    // A 404 is a document gone since it was listed: it taught nothing still held.
     const answer = record(
       await read.json(read.url(path, { include: "memories" }), undefined, true),
     );
@@ -407,11 +351,9 @@ Options:
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export interface ImportIo extends Io {
-  /** How a wait the source asks for is waited: a test passes one that only records it. */
   sleep?: (seconds: number) => Promise<void>;
 }
 
-/** `alexein import <source> ...`. 0 when everything that could be imported was. */
 export async function importMain(argv: string[], io: ImportIo): Promise<number> {
   const shell = io.shell ?? credentials.localShell();
   const console = io.console ?? new Console();
@@ -439,7 +381,6 @@ export async function importMain(argv: string[], io: ImportIo): Promise<number> 
     }
     const theirs = shell.env[source.keyVar]?.trim();
     if (!theirs) throw new Usage(`set ${source.keyVar} to your ${source.name} API key`);
-    // Checked before it is sent: a header refuses other characters, and its error would show the key.
     if (!/^[!-~]+$/.test(theirs))
       throw new Usage(`${source.keyVar} holds a character no key has: set it again`);
     const dryRun = Boolean(v["dry-run"]);
@@ -457,7 +398,6 @@ export async function importMain(argv: string[], io: ImportIo): Promise<number> 
     const read = new Reader(source, theirs, io.sleep ?? wait);
     const users = v.from?.length ? [...new Set(v.from)] : await all(source.users(read));
     const into = v.user ?? (me.space === "personal" ? "me" : undefined);
-    // With documents and memories both, a memory learned from a document imported here is left out.
     const linking = kinds.length > 1;
     if (into && users.length !== 1)
       throw new Usage(
@@ -553,10 +493,6 @@ export async function importMain(argv: string[], io: ImportIo): Promise<number> 
   }
 }
 
-/**
- * The error that stopped the import at one user, saying which and how to carry on: everything added
- * before it stays, and a run again with the same ids changes nothing of it.
- */
 function stoppedAt(error: unknown, user: string, at: number, of: number): unknown {
   if (error instanceof Usage || error instanceof AuthenticationError || !(error instanceof Error))
     return error;

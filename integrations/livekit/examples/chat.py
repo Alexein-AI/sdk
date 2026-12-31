@@ -91,7 +91,7 @@ class ChatAgent(AlexeinMemoryAgent):
         await self.memory.enrich(chat_ctx)
         info = self.memory.last_recall
         if self.memory.mode != "auto":
-            pass  # nothing is recalled by itself; the tools say what the model looked up
+            pass
         elif info is None or info is before:
             print("   [memory: not searched, nothing to look up in that]")
         elif not info.reused:
@@ -125,7 +125,6 @@ async def call(user: str, mode: Mode) -> None:
     session.on("conversation_item_added", said_by_agent)
     session.on("function_tools_executed", used_a_tool)
 
-    # The stand-in model cannot call tools; a real one gets them.
     tools = not isinstance(llm_, StandIn)
     await session.start(ChatAgent(memory, instructions=INSTRUCTIONS, memory_tools=tools))
     print(

@@ -1,12 +1,6 @@
-/**
- * What `init` tells the developer to wire in once the file is written: the import, and the lines
- * that use it, for the framework and the preset. Text only; nothing here touches the project.
- */
-
 import * as env from "./env.js";
 import type { Options } from "./scaffold.js";
 
-/** How the developer's code imports the written file. */
 function moduleOf(o: Options): string {
   return "./" + o.filename.replace(/\.([cm]?)ts$/, ".$1js");
 }
@@ -17,7 +11,6 @@ export function nextSteps(o: Options): string {
   return o.framework === "openai-agents" ? openaiAgents(o) : langgraph(o);
 }
 
-/** With the nodes, every turn is saved already; alone, the tools are what saves. */
 function toolsOf(o: Options): string {
   return o.parts.includes("nodes") ? "memory.tools()" : "memory.tools({ write: true })";
 }
@@ -88,7 +81,6 @@ function openaiAgents(o: Options): string {
   return lines.join("\n");
 }
 
-/** The last lines of every framework's but LangGraph's and the OpenAI Agents SDK's. */
 const KEY = [
   `  The key is ${env.KEY} in .env; load it (import "dotenv/config") before the first run.`,
   "  `npx @alexein/cli doctor` checks it all.",

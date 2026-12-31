@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false, reportIncompatibleMethodOverride=false
-# Strands Agents is installed only with its group: these run with
-# `uv sync --no-default-groups --group dev --group strands`.
 """`alexein.strands`, run inside a Strands `Agent` - with a scripted model standing in for a
 provider - against a recorded memory API."""
 
@@ -96,9 +94,6 @@ def tool_results(call: dict[str, Any]) -> list[str]:
     ]
 
 
-# ------------------------------------------------------------------- recall and remember --
-
-
 def test_an_invocation_is_recalled_before_the_model_and_saved_after():
     hooks, recorded = wired(user_id="dana", session_id="conv-7")
     model = Scripted("You live in Lisbon.")
@@ -111,7 +106,7 @@ def test_an_invocation_is_recalled_before_the_model_and_saved_after():
     assert {r.headers["x-alexein-user"] for r in recorded.requests} == {"dana"}
     assert recorded.bodies("search")[0] == {"query": "Where do I live?"}
     (call,) = model.calls
-    assert told(call).startswith("Be brief.\nWhat you remember")  # a block of its own
+    assert told(call).startswith("Be brief.\nWhat you remember")
     assert "- Dana lives in Lisbon." in told(call)
     items = recorded.bodies("add")[0]["items"]
     assert [(i["role"], i["text"], i.get("author")) for i in items] == [
@@ -133,7 +128,7 @@ def test_a_tool_loop_searches_once_and_every_call_has_the_memory():
     hooks, recorded = wired(user_id="dana")
     model = Scripted([("memory_open", {"ref": "mem_f1"})], "Lisbon.")
     agent(hooks, model, tools=hooks.tools())("Where do I live?")
-    assert recorded.routes() == ["search", "open", "add"]  # recall, the tool, remember
+    assert recorded.routes() == ["search", "open", "add"]
     assert all("Dana lives in Lisbon." in told(c) for c in model.calls)
     assert [i["role"] for i in recorded.bodies("add")[0]["items"]] == ["user", "assistant"]
 
@@ -189,9 +184,6 @@ def test_an_agent_without_a_system_prompt_gets_one():
     assert told(model.calls[0]).startswith("What you remember")
 
 
-# ------------------------------------------------------------------------- whose memory --
-
-
 def test_whose_memory_can_come_from_the_agents_state():
     hooks, recorded = wired()
     agent(hooks, Scripted("Hi."), state={"user_id": "sam"})("Where do I live?")
@@ -235,8 +227,6 @@ def test_a_long_message_is_searched_by_its_end():
     query = recorded.bodies("search")[0]["query"]
     assert len(query) == 2000 and query.endswith("Where do I live?")
 
-
-# ------------------------------------------------------------------------------- tools --
 
 CALLS = [
     ("memory_search", {"query": "home"}),
@@ -291,15 +281,12 @@ def test_the_models_own_mistakes_go_back_to_it():
     assert tool_results(model.calls[1]) == ["That did not work: `ref` must not be empty"]
 
 
-# ---------------------------------------------------------------------- when memory fails --
-
-
 def test_an_invocation_goes_ahead_when_memory_is_down(caplog: pytest.LogCaptureFixture):
     hooks, recorded = wired(down, user_id="dana")
     model = Scripted("Still here.")
     result = agent(hooks, model)("Where do I live?")
     assert str(result).strip() == "Still here." and told(model.calls[0]) == "Be brief."
-    assert recorded.routes()[-1] == "add"  # tried, failed open
+    assert recorded.routes()[-1] == "add"
     assert any("unavailable" in r.message for r in caplog.records)
 
 
@@ -332,7 +319,6 @@ def test_importing_needs_no_key():
     assert st.memory_hooks.user_id is None
 
 
-# `fast`, the old name for `check` the other way round, is still taken: `fast=False` asks for it.
 @pytest.mark.parametrize(
     ("given", "check"),
     [

@@ -1,8 +1,5 @@
 package alexein
 
-// What the API answers, route by route, as its reference shows it (docs.alexein.ai/api): the same
-// answers the Python and TypeScript tests use.
-
 const excerptJSON = `{
   "type": "excerpt", "ref": "mem_9fK2xQ7aLp3",
   "text": "I just moved to Lisbon from Berlin\nfor the new job at Acme.",

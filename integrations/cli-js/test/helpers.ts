@@ -1,5 +1,3 @@
-/** Projects in a scratch directory, and `init` run over them with commands recorded, not run. */
-
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -9,7 +7,6 @@ import type { Check } from "../src/env.js";
 import { init, options, type Options } from "../src/scaffold.js";
 import { Console } from "../src/ui.js";
 
-/** Inside the package, so what is written there resolves this package's dependencies. */
 export const GENERATED = fileURLToPath(new URL("./.generated/", import.meta.url));
 
 export class Project {

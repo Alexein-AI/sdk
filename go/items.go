@@ -2,10 +2,6 @@ package alexein
 
 import "strconv"
 
-// What Add takes - one text, or items - shaped into the requests it sends: at most 500 items
-// each, every one with an Idempotency-Key its retries send again.
-
-// batchSize is the most items the API takes in one add; more go in batches of this many.
 const batchSize = 500
 
 // Filters narrows a read to the items that match: author, mentions ("kind:name", or
@@ -69,7 +65,6 @@ type AddOptions struct {
 	Redact bool
 }
 
-// batch is one request of an add: its body and its idempotency key.
 type batch struct {
 	body body
 	key  string
@@ -82,7 +77,6 @@ func firstOf(own, fallback string) string {
 	return fallback
 }
 
-// shape is an item as the API takes it: its own fields, else the defaults, else unsent.
 func shape(item Item, o AddOptions) (map[string]any, error) {
 	if item.Text == "" {
 		return nil, invalid("an item needs text")
@@ -118,9 +112,6 @@ func shape(item Item, o AddOptions) (map[string]any, error) {
 	return out, nil
 }
 
-// batches are the requests an add is: one per 500 items, each keyed
-// "<one uuid for the call>-<index>", so a retried batch is the same items again, never a second
-// copy. None for no items.
 func batches(items []Item, opts *AddOptions) ([]batch, error) {
 	o := orZero(opts)
 	if o.ID != "" && len(items) > 1 {

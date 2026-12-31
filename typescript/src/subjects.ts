@@ -1,8 +1,3 @@
-/**
- * What the routes about people and things answer: one subject whole, what a memory links to, and
- * how the person writes. Each keeps its JSON in `raw`.
- */
-
 import { type Json, count, maybe, maybeStrings, object, objects, strings, text } from "./json.js";
 import { type Fact, parseFact } from "./memories.js";
 import type { Value } from "./reads.js";

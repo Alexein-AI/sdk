@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))  # for fakes.FakeLLM
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 
 from fakes import FakeLLM, seen
 from livekit.agents import AgentServer, AgentSession, JobContext, cli, llm
@@ -33,7 +33,7 @@ _tasks: set[asyncio.Task[None]] = set()
 def emit(event: str, **fields: Any) -> None:
     line = json.dumps({"ev": event, "t": time.time(), **fields}, default=str)
     if EVENTS:
-        with open(EVENTS, "a") as f:  # one short append per line; job processes share the file
+        with open(EVENTS, "a") as f:
             f.write(line + "\n")
     print("E2E " + line, flush=True)
 
@@ -50,8 +50,6 @@ async def entrypoint(ctx: JobContext) -> None:
     room = ctx.job.room.name
     base = {"room": room, "job": ctx.job.id}
 
-    # ---- the README pattern
-    # The driver's backend role: it names the user in the dispatch's metadata, for call 3.
     memory = AlexeinMemory.from_job(ctx, metadata_key="alexein_user_id")
     emit(
         "job_start",
@@ -67,7 +65,6 @@ async def entrypoint(ctx: JobContext) -> None:
     emit("bound", **base, user_id=memory.user_id, via=via)
 
     async def _on_shutdown(reason: str) -> None:
-        # registered after from_job's memory.aclose, so this runs once memory has closed
         emit("shutdown", **base, reason=reason, closed=memory._closed)  # pyright: ignore[reportPrivateUsage]
 
     ctx.add_shutdown_callback(_on_shutdown)
@@ -112,7 +109,7 @@ async def entrypoint(ctx: JobContext) -> None:
     def _close(ev: Any) -> None:
         emit("session_close", **base, reason=ev.reason.value)
 
-        async def _flushed() -> None:  # the package flushes on close too; this measures it
+        async def _flushed() -> None:
             t0 = time.perf_counter()
             left = await memory.flush()
             emit("flushed", **base, unsaved=left, ms=round((time.perf_counter() - t0) * 1000, 1))
@@ -129,7 +126,7 @@ async def entrypoint(ctx: JobContext) -> None:
             text_input=True, audio_input=False, audio_output=False, text_output=True
         ),
     )
-    participant = await ctx.wait_for_participant()  # only for the log; binding is done above
+    participant = await ctx.wait_for_participant()
     emit("participant", **base, identity=participant.identity, user_id=memory.user_id)
 
 

@@ -21,16 +21,10 @@ from alexein._version import __version__
 T = TypeVar("T")
 
 DEFAULT_BASE_URL = "https://api.alexein.ai"
-# Long enough for the slowest search and for an add that waits for its items to be stored; a
-# person-facing caller that cannot wait sets its own.
 DEFAULT_TIMEOUT = 60.0
 DEFAULT_RETRIES = 2
-# What the API asks to be retried: too many requests in flight, or the service busy.
 _RETRIED = {429, 503}
-# A Retry-After past this is not waited out; the error is raised instead.
 _LONGEST_WAIT = 60.0
-# What `integration=` may add to the User-Agent: one short token, so the request log can count
-# requests by where they came from (`alexein-python/0.3.0 langgraph`).
 _INTEGRATION = re.compile(r"[a-z0-9][a-z0-9._-]{0,31}")
 KEYS_PAGE = "https://app.alexein.ai/console/keys"
 
@@ -103,8 +97,6 @@ def _pause(attempt: int, response: httpx.Response | None) -> float | None:
             wait = None
         if wait is not None and wait >= 0:
             return wait if wait <= _LONGEST_WAIT else None
-    # 0.5 s, then 1 s, each with up to a quarter either way, so clients that failed together
-    # do not come back together.
     return 0.5 * 2**attempt * random.uniform(0.75, 1.25)
 
 

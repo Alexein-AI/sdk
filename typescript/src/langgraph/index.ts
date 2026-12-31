@@ -98,7 +98,6 @@ function lastHuman(messages: BaseMessage[]): BaseMessage | undefined {
   return messages.findLast((m) => HumanMessage.isInstance(m));
 }
 
-/** The last reply that is an answer, not a tool call. */
 function lastReply(messages: BaseMessage[]): BaseMessage | undefined {
   return messages.findLast((m) => AIMessage.isInstance(m) && !m.tool_calls?.length);
 }
@@ -137,7 +136,7 @@ export class AlexeinMemory {
     config?: RunConfig,
   ): Promise<{ memory: string }> => {
     const asked = lastHuman(state.messages)?.text.trim();
-    const user = this.user(config); // first: a run with no user says so, whatever else is missing
+    const user = this.user(config);
     if (!asked) return { memory: "" };
     const found = await searchFor(user, asked, this.check);
     return { memory: found?.context(this.maxChars) ?? "" };
@@ -242,8 +241,6 @@ async function item(
   const id = message?.id ?? (await stableId(thread, role, text));
   return { id, role, text };
 }
-
-// ------------------------------------------------------------ module-level defaults --
 
 let fallback: AlexeinMemory | undefined;
 

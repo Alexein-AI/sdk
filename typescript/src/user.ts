@@ -1,5 +1,3 @@
-/** One app user's memory: every call sends their id as `X-Alexein-User`. */
-
 import * as calls from "./calls.js";
 import { AlexeinError } from "./errors.js";
 import { type AddOptions, type Adding, batches } from "./items.js";
@@ -229,10 +227,6 @@ export class User {
     return this.send(calls.deleteUser());
   }
 
-  /**
-   * Throw `error` unless this client fails open and it is an outage; then log it, and the caller
-   * answers empty. Memory being down costs a reply its memory, not the reply.
-   */
   private rideOut(error: unknown, what: string): void {
     if (!(this.failOpen && error instanceof AlexeinError && error.outage)) throw error;
     this.log(`Alexein is unavailable, so ${what} for ${this.id} was skipped: ${error.message}`);

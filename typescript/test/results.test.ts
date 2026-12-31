@@ -1,10 +1,7 @@
-/** What each answer becomes: typed, camelCase, with the API's JSON kept as `raw`. */
-
 import { describe, expect, it } from "vitest";
 import * as F from "./fixtures.js";
 import { memory, ok } from "./helpers.js";
 
-/** A user whose every request is answered with `body`. */
 const answering = (body: unknown) => memory(() => ok(body)).client.user("alice");
 
 describe("reads", () => {

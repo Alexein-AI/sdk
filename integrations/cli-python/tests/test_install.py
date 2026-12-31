@@ -200,7 +200,6 @@ def test_says_at_a_terminal_when_the_installed_alexein_is_older(tmp_path: Path) 
         f"The alexein command installed here is 0.7.0, older than this {__version__}: "
         "uv tool upgrade alexein-cli"
     ) in said(console)
-    # @alexein/cli's versions are its own: never compared with this package's.
     node = Installed(_sub(tmp_path, "b"), "@alexein/cli 0.6.1")
     assert stale_note(node, "/elsewhere/alexein") is None
 

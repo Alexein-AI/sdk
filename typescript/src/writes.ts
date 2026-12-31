@@ -1,5 +1,3 @@
-/** What the writes answer, and the reads that say what became of them: add, status, versions. */
-
 import { type Json, bool, count, maybe, maybeCount, object, objects, text } from "./json.js";
 
 /** One item of an add: `stored` (searchable) or `queued` (searchable in a moment). */
@@ -39,10 +37,6 @@ export function parseAddResult(value: unknown): AddResult {
   return addResult(items, count(raw.waiting), false, raw);
 }
 
-/**
- * Batches' answers as one, in the API's own shape. `failed` when a `failOpen` client could not
- * reach memory: then `items` holds what the batches before it saved, if any.
- */
 export function mergedAdd(results: AddResult[], failed = false): AddResult {
   if (results.length === 1 && !failed) return results[0]!;
   const items = results.flatMap((r) => r.items);

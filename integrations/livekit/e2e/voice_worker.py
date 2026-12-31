@@ -52,7 +52,7 @@ LLM_MODEL = os.environ.get("VOICE_LLM", "gpt-4.1-mini")
 STT_MODEL = os.environ.get("VOICE_STT", "gpt-4o-mini-transcribe")
 TTS_MODEL = os.environ.get("VOICE_TTS", "gpt-4o-mini-tts")
 TTS_VOICE = os.environ.get("VOICE_TTS_VOICE", "alloy")
-BASE_URL = os.environ.get("VOICE_BASE_URL") or None  # None: api.openai.com
+BASE_URL = os.environ.get("VOICE_BASE_URL") or None
 API_KEY = os.environ.get("VOICE_API_KEY") or os.environ.get("OPENAI_API_KEY")
 HOST = {k: v for k, v in (("base_url", BASE_URL), ("api_key", API_KEY)) if v}
 INSTRUCTIONS = (
@@ -65,7 +65,7 @@ INSTRUCTIONS = (
 def emit(event: str, **fields: Any) -> None:
     line = json.dumps({"ev": event, "t": time.time(), **fields}, default=str)
     if EVENTS:
-        with open(EVENTS, "a") as f:  # one short append per line; job processes share the file
+        with open(EVENTS, "a") as f:
             f.write(line + "\n")
     print("E2E " + line, flush=True)
 
@@ -181,10 +181,8 @@ async def entrypoint(ctx: JobContext) -> None:
         meta = {}
     mode = meta.get("mode") or DEFAULT_MODE
 
-    # ---- the README pattern
     memory: AlexeinMemory | None = None
     if mode != "off":
-        # mode= only where it is not the default, so "auto" runs on a package without modes too
         memory = AlexeinMemory.from_job(ctx, **({} if mode == "auto" else {"mode": mode}))
     emit("job_start", **base, mode=mode, metadata=ctx.job.metadata)
     await ctx.connect()
@@ -203,15 +201,12 @@ async def entrypoint(ctx: JobContext) -> None:
     model = LoggedLLM(base, model=LLM_MODEL, temperature=0.2, **HOST)
     model.memory = memory
     session = AgentSession(
-        # non-streaming: Silero VAD cuts each utterance, and only speech is sent to be transcribed
         stt=openai.STT(model=STT_MODEL, use_realtime=False, **HOST),
         llm=model,
         tts=SayTTS()
         if TTS_MODEL == "say"
         else openai.TTS(model=TTS_MODEL, voice=TTS_VOICE, **HOST),
         vad=ctx.proc.userdata["vad"],
-        # Silero VAD ends the turn. LiveKit's default, inference.TurnDetector(), asks LiveKit
-        # Cloud and falls back to a local model, which a dev server makes a coin toss.
         turn_handling={"turn_detection": "vad"},
     )
     if memory is not None:
@@ -261,7 +256,6 @@ async def entrypoint(ctx: JobContext) -> None:
         emit("session_close", **base, reason=getattr(ev.reason, "value", str(ev.reason)))
 
     async def _on_shutdown(reason: str) -> None:
-        # registered after from_job's memory.aclose, so this runs once memory has closed
         emit(
             "shutdown",
             **base,
@@ -286,7 +280,7 @@ def _usage(session: AgentSession) -> Any:
     try:
         usage = session.usage
         return [u.model_dump() if hasattr(u, "model_dump") else vars(u) for u in usage.model_usage]
-    except Exception as e:  # a newer or older LiveKit names it differently: say so, go on
+    except Exception as e:
         return repr(e)[:200]
 
 

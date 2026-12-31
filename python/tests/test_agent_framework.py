@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false
-# Microsoft Agent Framework is in its own group (see pyproject.toml): these run with
-# `uv run --group agent-framework pytest`.
 """`alexein.agent_framework`, run inside Microsoft Agent Framework's own `Agent` - with a scripted
 chat client standing in for a model - against a recorded memory API."""
 
@@ -120,9 +118,6 @@ async def turn(
     return await agent.run(said, session=session or AgentSession(session_id="conv-7"))
 
 
-# ------------------------------------------------------------------- recall and remember --
-
-
 async def test_a_run_is_recalled_before_the_model_and_saved_after():
     memory, recorded = wired()
     model = Scripted(say("You live in Lisbon."))
@@ -150,7 +145,7 @@ async def test_a_tool_loop_searches_once_and_every_call_has_the_memory():
         say("Lisbon."),
     )
     await turn(memory, model, tools=memory.tools())
-    assert recorded.routes() == ["search", "open", "add"]  # recall, the tool, remember
+    assert recorded.routes() == ["search", "open", "add"]
     assert len(model.calls) == 2
     assert all("Dana lives in Lisbon." in model.told(i) for i in range(2))
     items = recorded.bodies("add")[0]["items"]
@@ -179,7 +174,7 @@ async def test_memory_never_lands_in_the_sessions_history():
     await agent.run("Hi", session=session)
     await agent.run("Where do I live?", session=session)
     sent = [m.text for m in model.calls[1][0]]
-    assert sent == ["Hi", "Hello.", "Where do I live?"]  # the history, without the memory
+    assert sent == ["Hi", "Hello.", "Where do I live?"]
     assert "Dana lives in Lisbon." not in json.dumps(session.to_dict(), default=str)
     assert [b["query"] for b in recorded.bodies("search")] == ["Hi", "Where do I live?"]
     assert recorded.bodies("add")[1]["items"][0]["text"] == "Where do I live?"
@@ -266,8 +261,6 @@ async def test_a_run_paused_for_an_approval_saves_nothing_and_its_resume_saves_t
     ]
 
 
-# ------------------------------------------------------------------------------- tools --
-
 CALLS = [
     *call("memory_search", {"query": "home"}, "c1"),
     *call("memory_open", {"ref": "mem_f1"}, "c2"),
@@ -278,7 +271,7 @@ CALLS = [
 async def tool_results(memory: AlexeinContextProvider, **run: Any) -> dict[str, str]:
     """A model that calls every tool once, then stops: what each call returned."""
     model = Scripted(CALLS, say("Done."))
-    agent = Agent(model, tools=memory.tools(write=True))  # the tools alone, without recall
+    agent = Agent(model, tools=memory.tools(write=True))
     await agent.run("x", session=run.pop("session", AgentSession(session_id="conv-7")))
     return model.tool_results(1)
 
@@ -332,15 +325,12 @@ async def test_a_tool_run_with_no_user_stops():
     assert recorded.requests == []
 
 
-# ---------------------------------------------------------------------- when memory fails --
-
-
 async def test_a_run_goes_ahead_when_memory_is_down(caplog: pytest.LogCaptureFixture):
     memory, recorded = wired(down)
     model = Scripted(say("Still here."))
     result = await turn(memory, model)
     assert result.text == "Still here." and model.told() == "Be brief."
-    assert recorded.routes()[-1] == "add"  # tried, failed open
+    assert recorded.routes()[-1] == "add"
     assert any("unavailable" in r.message for r in caplog.records)
 
 
@@ -362,7 +352,6 @@ async def test_a_wrong_key_raises_even_so():
     memory, _ = wired(lambda r: ok({"detail": "bad key"}, status=401))
     with pytest.raises(AuthenticationError):
         await turn(memory, Scripted(say("Hi.")))
-    # From a tool, the run stops with the framework's own error, memory's as its cause.
     with pytest.raises(MiddlewareFailure) as raised:
         await tool_results(memory)
     assert isinstance(raised.value.__cause__, AuthenticationError)
@@ -376,14 +365,12 @@ async def test_making_one_needs_no_key(monkeypatch: pytest.MonkeyPatch):
         "memory_add",
     ]
     assert memory.source_id == "alexein"
-    # The client is made on first use, from ALEXEIN_API_KEY then.
     monkeypatch.setenv("ALEXEIN_API_KEY", "ax_test")
     assert memory.user(None).id == "dana"
     made = memory._client  # pyright: ignore[reportPrivateUsage]
     assert made is not None and made.fail_open and made.integration == "agent-framework"
 
 
-# `fast`, the old name for `check` the other way round, is still taken: `fast=False` asks for it.
 @pytest.mark.parametrize(
     ("given", "check"),
     [

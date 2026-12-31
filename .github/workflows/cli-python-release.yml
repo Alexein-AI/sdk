@@ -1,9 +1,3 @@
-# Publishes alexein-cli (integrations/cli-python/) to PyPI when a tag like cli-python-v0.3.0 is pushed, through PyPI trusted
-# publishing: no token is stored anywhere. Before the first release, on pypi.org add a pending
-# publisher for project `alexein-cli`, owner `Alexein-AI`, repository `sdk`, workflow
-# `cli-python-release.yml`, environment `pypi`. A manual run (workflow_dispatch) publishes to TestPyPI
-# instead. Release `alexein` (python-v*) first: the wheel built here is installed from PyPI alone
-# before it is published, so a release whose `alexein` is not out yet stops here.
 name: cli-python-release
 
 on:

@@ -18,7 +18,6 @@ classifiers = [
     "Topic :: Multimedia :: Sound/Audio :: Speech",
     "Typing :: Typed",
 ]
-# 1.5.1 is the oldest LiveKit Agents the tests pass on (CI runs it); 2.0 is a beta with a new API.
 dependencies = ["alexein>=0.3.13", "livekit-agents>=1.5.1,<2"]
 
 [project.urls]
@@ -30,8 +29,6 @@ Changelog = "https://github.com/Alexein-AI/sdk/blob/main/integrations/livekit/CH
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6", "pyright>=1.1.380"]
 
-# In this repository the client is the one beside it, so a change to both is tested together; a
-# build from PyPI meets the dependency above from PyPI.
 [tool.uv.sources]
 alexein = { path = "../../python", editable = true }
 
@@ -42,9 +39,6 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/alexein_livekit"]
 
-# The source distribution holds what the wheel is built from and the pages a user reads: no
-# tests, e2e runs, examples, lock file or CONTRIBUTING.md. pyproject.toml and PKG-INFO are
-# always added.
 [tool.hatch.build.targets.sdist]
 include = ["/src/alexein_livekit", "/README.md", "/CHANGELOG.md", "/LICENSE"]
 
@@ -56,7 +50,6 @@ target-version = "py311"
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-# Words in Urdu, Russian and Chinese, which look like Latin letters to RUF001, are what these test.
 "e2e/scenarios.py" = ["RUF001"]
 "tests/test_parts.py" = ["RUF001"]
 
@@ -67,8 +60,6 @@ known-first-party = ["alexein_livekit"]
 include = ["src", "tests"]
 pythonVersion = "3.11"
 typeCheckingMode = "strict"
-# livekit-agents leaves its generics unparameterised (AgentSession, LLM, FunctionTool) and its event
-# emitter untyped, so strict mode reports their Unknowns at every use; the rest of strict stays on.
 reportUnknownMemberType = false
 reportUnknownArgumentType = false
 reportUnknownVariableType = false

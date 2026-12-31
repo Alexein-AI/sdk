@@ -1,5 +1,3 @@
-/** A client whose every request is answered by a function, and the requests it was sent. */
-
 import { vi } from "vitest";
 import { Memory, type MemoryOptions } from "../src/index.js";
 
@@ -31,7 +29,6 @@ export class Recorded {
     return this.requests[this.requests.length - 1]!;
   }
 
-  /** The route of each request: `search`, `users/delete`, `me`. */
   get routes(): string[] {
     return this.requests.map((r) => r.url.pathname.replace(/^\/v2\/(memory\/)?/, ""));
   }
@@ -47,10 +44,6 @@ export function memory(answer: Answer = () => ok(), options: MemoryOptions = {})
   return { client, sent };
 }
 
-/**
- * Retries record their pauses instead of sleeping them: every timer fires at once, and the delay
- * each was set for is kept.
- */
 export function noWaiting(): number[] {
   const waited: number[] = [];
   vi.spyOn(globalThis, "setTimeout").mockImplementation(((done: () => void, ms?: number) => {
@@ -61,7 +54,6 @@ export function noWaiting(): number[] {
   return waited;
 }
 
-/** What a promise rejects with. */
 export async function rejection(promise: Promise<unknown>): Promise<any> {
   try {
     await promise;

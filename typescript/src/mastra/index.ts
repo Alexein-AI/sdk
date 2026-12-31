@@ -59,13 +59,8 @@ import type { User } from "../user.js";
 export { NOTHING_FOUND, NOTHING_YET, UNAVAILABLE } from "../integrations/shared.js";
 export type { IntegrationOptions as AlexeinMemoryOptions } from "../integrations/shared.js";
 
-/**
- * `MASTRA_RESOURCE_ID_KEY` and `MASTRA_THREAD_ID_KEY`, which your auth middleware sets in the request
- * context: they win over the call's options, as they do for Mastra.
- */
 const RESOURCE_KEY = "mastra__resourceId";
 const THREAD_KEY = "mastra__threadId";
-/** How a turn ends when it has no answer to save: failed, or paused for a tool's approval. */
 const UNANSWERED = new Set(["error", "tool-calls", "suspended"]);
 
 /** Whose memory a run reads, and the conversation it saves to. */
@@ -102,13 +97,11 @@ export function ownerOf(
   return session ? { userId, session } : { userId };
 }
 
-/** The resource and thread a processor's run carries. */
 function runOwner(requestContext: RequestContext | undefined, list: MessageList): MemoryOwner {
   const info = list.serialize().memoryInfo;
   return ownerOf(requestContext, info?.resourceId, info?.threadId);
 }
 
-/** What a message says: its text parts, else its flattened content. */
 function textOf(message: MastraDBMessage | undefined): string {
   if (!message) return "";
   const parts = message.content?.parts ?? [];
@@ -116,7 +109,6 @@ function textOf(message: MastraDBMessage | undefined): string {
   return (said || message.content?.content || "").trim();
 }
 
-/** The user's latest message this turn: in its input, else anywhere (a resumed run). */
 function asked(list: MessageList, messages: MastraDBMessage[]): MastraDBMessage | undefined {
   const isUser = (m: MastraDBMessage) => m.role === "user";
   return list.get.input.db().findLast(isUser) ?? messages.findLast(isUser);
@@ -155,7 +147,7 @@ export class AlexeinMemory implements Processor<"alexein"> {
    * message of its own for every model call of the turn. Nothing is added when it finds nothing.
    */
   async processInput({ messages, messageList, requestContext }: ProcessInputArgs) {
-    const user = this.userOf(runOwner(requestContext, messageList)); // first: no user says so
+    const user = this.userOf(runOwner(requestContext, messageList));
     const question = textOf(asked(messageList, messages));
     if (!question) return messageList;
     const found = await searchFor(user, question, this.check);
@@ -273,8 +265,6 @@ async function item(
     ...(author ? { author } : {}),
   };
 }
-
-// ------------------------------------------------------------ module-level defaults --
 
 let fallback: AlexeinMemory | undefined;
 

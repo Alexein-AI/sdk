@@ -1,11 +1,3 @@
-/**
- * The `alexein` command on PATH for good, so that after one `npx @alexein/cli ...` it is typed
- * directly. npx runs the CLI from its cache and never keeps it on PATH: `install` installs it with
- * npm, globally, where npm keeps the commands it installs - and the setup commands offer to, once,
- * when they run through npx at a terminal. `alexein-cli install` (Python) does the same through
- * `uv tool install`.
- */
-
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
@@ -16,16 +8,10 @@ import { VERSION } from "./version.js";
 
 export const PACKAGE = "@alexein/cli";
 
-/**
- * Whether `alexein` is on PATH for good. npx puts its cache's `node_modules/.bin` on the PATH of the
- * command it runs, and every project's above it, so those are not counted: they are this run's copy,
- * or a project's, not a command a new terminal has.
- */
 export function installed(host: Host): boolean {
   return lasting(host) !== undefined;
 }
 
-/** The `alexein` a new terminal runs: not npx's copy, nor a project's. */
 function lasting(host: Host): string | undefined {
   const dirs = (host.env.PATH ?? "")
     .split(delimiter)
@@ -36,10 +22,8 @@ function lasting(host: Host): string | undefined {
   return which("alexein", { ...host.env, PATH: dirs.join(delimiter) }, host.platform);
 }
 
-/** Each number of a version, for comparing them: `0.8.2` is [0, 8, 2]. */
 const numbers = (version: string) => version.split(".").map((n) => Number.parseInt(n, 10) || 0);
 
-/** Whether version `a` is older than `b`. */
 export function older(a: string, b: string): boolean {
   const [x, y] = [numbers(a), numbers(b)];
   for (let i = 0; i < Math.max(x.length, y.length); i++)
@@ -47,13 +31,6 @@ export function older(a: string, b: string): boolean {
   return false;
 }
 
-/**
- * Where this run is not the installed `alexein` (npx's copy) and that one is this package at an
- * older version, a line that says so and how to update it: what `install` put on PATH stays at the
- * version it installed. An `alexein` from alexein-cli (PyPI) is left alone: its versions are its
- * own, and no update of it could reach this one's.
- * `self` is the file this run was started from, so the installed copy itself is not run again.
- */
 export function staleNote(
   host: Host,
   self: string | undefined = process.argv[1],
@@ -73,7 +50,6 @@ export function staleNote(
   return `The alexein command installed here is ${said[1]}, older than this ${VERSION}: npm update -g ${PACKAGE}`;
 }
 
-/** Where npm puts the commands it installs globally; undefined when npm does not say. */
 function npmBin(host: Host): string | undefined {
   const done = host.run("npm", ["prefix", "-g"]);
   const prefix = done.code === 0 ? done.out.trim().split("\n").at(-1)?.trim() : undefined;
@@ -81,7 +57,6 @@ function npmBin(host: Host): string | undefined {
   return host.platform === "win32" ? prefix : join(prefix, "bin");
 }
 
-/** `install`: 0 when `alexein` is on PATH, or installed with how to put its folder there. */
 export function install(console: Console, host: Host = localHost()): number {
   if (installed(host)) {
     console.line("alexein is on your PATH already: type alexein in any terminal.");
@@ -113,7 +88,6 @@ export function install(console: Console, host: Host = localHost()): number {
   return 0;
 }
 
-/** `state.json` beside the login: what the CLI remembers that is not a login. */
 const stateFile = (host: Host) => join(directory(host), "state.json");
 
 function declined(host: Host): boolean {
@@ -136,7 +110,6 @@ function decline(host: Host): void {
   writeFileSync(path, JSON.stringify({ ...state, install: "declined" }, null, 2) + "\n");
 }
 
-/** At a terminal, `staleNote`'s line, when there is one. */
 export function noteStale(
   console: Console,
   host: Host = localHost(),
@@ -148,11 +121,6 @@ export function noteStale(
   console.line(`  ${stale}`);
 }
 
-/**
- * After a setup command that did what it was asked, at a terminal: when `alexein` is not on PATH,
- * ask once - Enter is yes - to install it. A no is kept, and it is not asked again. Never asked
- * where nobody can answer, or where what is printed goes somewhere other than a terminal.
- */
 export async function offerInstall(
   console: Console,
   host: Host = localHost(),

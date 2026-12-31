@@ -19,22 +19,15 @@ import (
 	"time"
 )
 
-// Sending one request: its headers, a timeout per attempt, and retries - 429 and 503, a timeout
-// or an unreached service - waiting as Retry-After says (at most 60 s) or with backoff.
-
-// longestWait is the longest Retry-After waited out; past it, the error is returned instead.
 const longestWait = 60 * time.Second
 
 var retryAfter = regexp.MustCompile(`^\d+(\.\d+)?$`)
 
-// body is a request's JSON body. Fields left at their zero value are not sent, so the API's
-// defaults apply; a *bool is sent whenever it is set.
 type body map[string]any
 
-// request is one route, as the request it is.
 type request struct {
 	method  string
-	path    string // after /v2: /memory/search, /me
+	path    string
 	body    body
 	headers map[string]string
 }
@@ -43,7 +36,6 @@ func post(route string, b body) request {
 	return request{method: http.MethodPost, path: "/memory/" + route, body: b}
 }
 
-// compact is b without the fields left unset.
 func compact(b body) map[string]any {
 	out := map[string]any{}
 	for k, v := range b {
@@ -82,16 +74,12 @@ func compact(b body) map[string]any {
 	return out
 }
 
-// requestID is an id for one call, sent as X-Request-Id on each attempt of it. The API logs it
-// and answers with it, so an error can always be quoted and found in the console's request logs
-// - even one a proxy answered, which carries no id of the service's own.
 func requestID() string {
 	var b [16]byte
 	_, _ = rand.Read(b[:])
 	return "req_" + hex.EncodeToString(b[:])
 }
 
-// newUUID is a random (version 4) UUID.
 func newUUID() string {
 	var b [16]byte
 	_, _ = rand.Read(b[:])
@@ -111,8 +99,6 @@ func sleep(ctx context.Context, d time.Duration) error {
 	}
 }
 
-// pauseFor is how long to wait before trying again, and false when this is not retried.
-// status is 0 when no answer came.
 func pauseFor(attempt, status int, header http.Header) (time.Duration, bool) {
 	if status != 0 {
 		if status != 429 && status != 503 {
@@ -124,13 +110,10 @@ func pauseFor(attempt, status int, header http.Header) (time.Duration, bool) {
 			return wait, wait <= longestWait
 		}
 	}
-	// 0.5 s, then 1 s, ..., each a quarter either way, so clients that failed together do not
-	// all come back together.
 	backoff := 0.5 * math.Pow(2, float64(attempt)) * (0.75 + mathrand.Float64()*0.5)
 	return time.Duration(backoff * float64(time.Second)), true
 }
 
-// answer is what one attempt got: a status, headers and body, or the failure of no answer.
 type answer struct {
 	status  int
 	header  http.Header
@@ -138,8 +121,6 @@ type answer struct {
 	failure error
 }
 
-// send sends r for app user user ("" for me and users), retrying as the API asks, and answers
-// the JSON of the answer.
 func (c *Client) send(ctx context.Context, r request, user string) (json.RawMessage, error) {
 	rid := requestID()
 	var payload []byte
@@ -221,8 +202,6 @@ func (c *Client) attempt(ctx context.Context, r request, payload []byte, user, r
 	return answer{status: resp.StatusCode, header: resp.Header, body: said}
 }
 
-// unreached is what a request that got no answer became: a timeout, or a connection that
-// failed. When the caller's own context ended, that is the cause, and it is not retried.
 func (c *Client) unreached(ctx, attemptCtx context.Context, err error, rid string) error {
 	if ctx.Err() != nil {
 		return unreachedError(errors.Is(ctx.Err(), context.DeadlineExceeded), ctx.Err(), rid)

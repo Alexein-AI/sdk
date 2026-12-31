@@ -23,10 +23,8 @@ from typing import Any, Protocol
 
 from alexein_cli.connect import Ran
 
-# The keychain entry: one key per computer user, as one login is.
 SERVICE = "alexein"
 ACCOUNT = "api-key"
-# What a key is made of; anything else is not one, and never goes on a keychain's command line.
 _KEY_SHAPE = re.compile(r"[A-Za-z0-9_-]+")
 
 
@@ -182,7 +180,7 @@ def _write_saved(shell: Shell, saved: dict[str, Any]) -> Path:
     opened = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(opened, "w") as file:
         file.write(json.dumps(saved, indent=2, ensure_ascii=False) + "\n")
-    path.chmod(0o600)  # a file that was there keeps its mode through a write
+    path.chmod(0o600)
     return path
 
 
@@ -193,7 +191,6 @@ class Login:
     user: str | None = None
     space: str | None = None
     label: str | None = None
-    # The key in the file even where there is a keychain.
     insecure: bool = False
 
 
@@ -218,7 +215,7 @@ def save(shell: Shell, login: Login) -> tuple[str, bool]:
             _write_saved(shell, {"store": "keychain", **rest})
             return chain.name, False
     if chain:
-        chain.drop(shell)  # a key an earlier login kept there is not left behind
+        chain.drop(shell)
     path = _write_saved(shell, {"store": "file", "key": login.key, **rest})
     return _shown(path, shell), not login.insecure
 

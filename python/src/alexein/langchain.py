@@ -55,8 +55,6 @@ from alexein.langgraph import AlexeinMemory, MemoryContext
 
 __all__ = ["AlexeinMiddleware", "MemoryAgentState", "MemoryContext"]
 
-# Where a run keeps what recall found, for each model call in it. Private to the middleware: it
-# is not part of the agent's input or output.
 _KEY = "alexein_memory"
 
 
@@ -111,7 +109,7 @@ class AlexeinMiddleware(AgentMiddleware[MemoryAgentState, Any]):
         tools: bool = True,
         write: bool = False,
         check: bool = False,
-        fast: bool | None = None,  # the old name for `check`, the other way round: still taken
+        fast: bool | None = None,
         max_chars: int = 4000,
         strict: bool = False,
         timeout: float = shared.TIMEOUT,

@@ -1,9 +1,3 @@
-/**
- * What the model-client wrappers and the AI SDK middleware share: one app user's memory as a
- * wrapped model uses it - one lookup before each call, within a time budget, and the exchange
- * saved after it - and the block of memory a system prompt is given. Built on the client alone.
- */
-
 import { Memory } from "../client.js";
 import { NotFoundError } from "../errors.js";
 import type { Author, Item } from "../items.js";
@@ -23,27 +17,18 @@ export const HEADER =
   "what is true now, and what the user says in this conversation comes before both. Use them " +
   "where they help; do not read them out.";
 
-/** Characters per token, for the token cap: a fair average for English prose. */
 const CHARS_PER_TOKEN = 4;
-/** The most memories one call is shown, and the longest each may be, in characters. */
 const LINES = 4;
 const LINE_CHARS = 500;
-/** The longest question memory takes; a longer one (a pasted email) is searched by its end. */
 const QUERY_CHARS = 2000;
-/** A message shorter than this ("yes, do that") is searched with the end of the reply before it. */
 const SHORT = 60;
 const BEFORE_CHARS = 300;
-/** The longest message or reply saved, in characters. */
 const SAVED_CHARS = 8000;
-/** How long one lookup serves the same message: the calls of one tool loop share it. */
 const REUSE_MS = 120_000;
-/** Milliseconds each attempt of the client made when none is given may take. */
 const TIMEOUT = 10_000;
 const INTEGRATION = "wrap";
-/** What is shown once per session is remembered for this many sessions, this many lines each. */
 const SESSIONS = 1000;
 const SHOWN = 300;
-/** A warning of one kind is logged at most this often, in milliseconds. */
 const WARN_EVERY = 60_000;
 
 const SPEAKERS: Record<string, string> = {
@@ -102,14 +87,12 @@ export interface RecallInfo {
   readonly skipped: boolean;
 }
 
-/** The user's latest words in a call, the reply before them, and where they sit. */
 export interface Asked {
   readonly text: string;
   readonly before: string;
   readonly at: number;
 }
 
-/** What a model answered: its words, and whether it is the turn's last answer. */
 export class Reply {
   parts: string[] = [];
   callsTool = false;
@@ -184,7 +167,6 @@ export function memoryBlock(found: SearchResult, maxTokens: number, gated = fals
   return blockOf(found, maxTokens, gated ? new Set() : undefined).text;
 }
 
-/** The words in a message's content: a string, or the text parts of a list. */
 export function textOf(
   content: unknown,
   kinds: readonly string[] = ["text", "input_text", "output_text"],
@@ -202,10 +184,6 @@ export function textOf(
     .trim();
 }
 
-/**
- * The latest user message that holds words (a tool result does not), and the assistant's words
- * before it.
- */
 export function latestAsked(messages: unknown): Asked | null {
   if (!Array.isArray(messages)) return null;
   for (let at = messages.length - 1; at >= 0; at--) {
@@ -228,10 +206,8 @@ export function latestAsked(messages: unknown): Asked | null {
 
 let shared: Memory | undefined;
 const warned = new Map<string, number>();
-/** The memories already shown, by app user and session, wherever the client is wrapped again. */
 const shownBySession = new Map<string, string[]>();
 
-/** One warning per kind a minute. */
 function warn(what: string, error: unknown): void {
   const now = Date.now();
   if (now - (warned.get(what) ?? -WARN_EVERY) < WARN_EVERY) return;
@@ -240,7 +216,6 @@ function warn(what: string, error: unknown): void {
   console.warn(`Alexein ${what} did not work; the call went on: ${said}`);
 }
 
-/** The client for the process, made on first use when a wrapper is given none. */
 function sharedMemory(): Memory {
   shared ??= new Memory({ failOpen: true, integration: INTEGRATION, timeout: TIMEOUT });
   return shared;
@@ -288,7 +263,6 @@ export class AutoMemory {
       check: options.check ?? options.fast === false,
       redact: options.redact ?? false,
     };
-    // The user's own words, unless the author you pass says otherwise.
     const author = { ...options.author };
     this.#author = "self" in author ? author : { ...author, self: true };
   }
@@ -318,7 +292,6 @@ export class AutoMemory {
     };
   }
 
-  /** No memory for this call; the calls after it for the same message go without too. */
   #missed(asking: string, started: number, fields: Partial<RecallInfo>): string {
     this.#reused = { query: asking, at: Date.now(), text: "" };
     this.#info(started, fields);
@@ -352,11 +325,11 @@ export class AutoMemory {
           .user(this.userId)
           .search(asking, this.#options.check ? { check: true } : {});
       } catch (error) {
-        if (error instanceof NotFoundError) return null; // nothing saved for this user yet
+        if (error instanceof NotFoundError) return null;
         throw error;
       }
     })();
-    search.catch(() => {}); // a late failure is nobody's: the call went on
+    search.catch(() => {});
     try {
       const found = await Promise.race([search, late]);
       if (found === "late") return this.#missed(asking, started, { timedOut: true });

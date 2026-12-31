@@ -95,8 +95,6 @@ def _memories(raw: Json) -> list[AnyMemory]:
     return [parse_memory(m) for m in listed(raw, "memories")]
 
 
-# A line break and the spaces around it: an excerpt's text is its header, a blank line, then
-# what was said, often over several lines, and in a prompt each memory is one line.
 _BREAK = re.compile(r"\s*[\r\n]\s*")
 
 
@@ -171,8 +169,6 @@ class SearchResult:
         return self._fit(max_chars)[0]
 
     def _fit(self, max_chars: int) -> tuple[str, list[AnyMemory]]:
-        # Each note on its own line, one blank line, then each memory on its own line, cut at a
-        # whole memory. The TypeScript client and the n8n node write the same text.
         notes = "\n".join(self.notes)
         text, kept = "", list[AnyMemory]()
         for memory in self.memories:

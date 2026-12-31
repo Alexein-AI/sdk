@@ -1,9 +1,3 @@
-/**
- * `@alexein/cli init` and `doctor` for LangChain, Mastra and the AI SDK: how each is found in a
- * project, where its file goes, what is checked and installed, and what `doctor` makes of it. What
- * each written file does inside its framework is `frameworks-template.test.ts`'s.
- */
-
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
@@ -17,18 +11,14 @@ import { GENERATED as ALL_GENERATED, Project, quiet, said } from "./helpers.js";
 import { writeMemoryFile } from "./recorded.js";
 import { VERSION } from "../src/version.js";
 
-/** This file's own corner, so files running in parallel never remove each other's. */
 const GENERATED = ALL_GENERATED + "frameworks-cli/";
 
 interface Framework {
   name: string;
   template: string;
-  /** What the project declares, and a file that builds its agent. */
   declared: Record<string, string>;
   agent: string;
-  /** Every package `init` adds, as it adds them to a project that declares only the framework. */
   added: string[];
-  /** An installed version too old, and the minimum it is under. */
   old: [string, string, string];
 }
 
@@ -179,7 +169,6 @@ describe.each(FRAMEWORKS)("init $name", (f) => {
   });
 
   it("is checked by doctor: the packages, their versions, and a key that saves", async () => {
-    // Each at its minimum, as npm would name it: 0.3.12, 1.11.0, 1.2.28.
     const version = (m: string) => [...m.split("."), "0", "0"].slice(0, 3).join(".");
     const installed = Object.fromEntries(
       Object.entries(MINIMUMS[f.name]!).map(([n, m]) => [n, version(m)]),

@@ -44,8 +44,6 @@ from livekit.agents.stt import (
 from livekit.agents.utils.audio import AudioBuffer
 from livekit.agents.voice.io import AudioInput
 
-# --------------------------------------------------------------------------------- LLM --
-
 
 def seen(chat_ctx: ChatContext) -> list[tuple[str, str]]:
     """A context as (role, text) pairs, or (item type, "") for what is not a message."""
@@ -107,9 +105,6 @@ class _Stream(LLMStream):
             self._send(content=out)
 
 
-# ------------------------------------------------------------------------------ voice --
-
-
 class SilentAudioInput(AudioInput):
     """Silent 10 ms frames, forever, so the speech-to-text stream is opened and kept open."""
 
@@ -164,9 +159,6 @@ class _Heard(RecognizeStream):
             pass
 
 
-# ----------------------------------------------------------------------------- memory --
-
-
 @dataclass
 class MemoryService:
     """Alexein's /v2/memory/search, latest, open and add, in process. `hits` and `known` are what
@@ -175,13 +167,13 @@ class MemoryService:
 
     hits: list[str] = field(default_factory=list[str])
     known: list[str] = field(default_factory=list[str])
-    recent: list[str] = field(default_factory=list[str])  # what `latest` answers, newest first
+    recent: list[str] = field(default_factory=list[str])
     delay: float = 0.0
     status: int | None = None
     new_user: bool = False
-    garbage: bool = False  # answer 200 with an HTML page, as a proxy or captive portal does
-    reject: str | None = None  # refuse, 422, any add with an item holding this text
-    flaky: str | None = None  # the first add of this item id alone answers 503
+    garbage: bool = False
+    reject: str | None = None
+    flaky: str | None = None
     searches: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     latests: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
     opens: list[dict[str, Any]] = field(default_factory=list[dict[str, Any]])
@@ -220,7 +212,6 @@ class MemoryService:
         if route == "add":
             return self._add(body)
         if self.new_user and route != "search":
-            # Search answers an app user nothing was added for empty; the other reads, 404.
             return httpx.Response(404, json={"detail": "no memory for app user 'dana' yet"})
         if route == "latest":
             shown = [_excerpt(f"r{n}", t) for n, t in enumerate(self.recent)]
@@ -230,7 +221,6 @@ class MemoryService:
             if text is None:
                 return httpx.Response(404, json={"detail": "no memory by that ref"})
             return httpx.Response(200, json={"memory": _excerpt(body["ref"], text)})
-        # A narrowed search (`filters`, `after`, ...) answers facts and excerpts, no known lines.
         known = [] if self.new_user or body.get("filters") else self.known
         hits = [] if self.new_user else self.hits
         memories = [{"type": "known", "text": k} for k in known]
@@ -243,7 +233,6 @@ class MemoryService:
             self.flaky = None
             return httpx.Response(503, json={"detail": "busy"})
         if any(_nameless_self(i) for i in body["items"]):
-            # The service's own rule: an author that says self needs a name, an id or a role.
             return httpx.Response(422, json={"detail": "an author that says self needs a role"})
         if self.reject and any(self.reject in i["text"] for i in body["items"]):
             return httpx.Response(422, json={"detail": "an item is too long"})

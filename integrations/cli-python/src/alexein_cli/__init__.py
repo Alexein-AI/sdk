@@ -27,8 +27,6 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-# The modules, not their functions: `create` and `doctor` are names of both, and binding the
-# function here would hide the module of the same name from `alexein_cli.create`.
 from alexein_cli import connect as connecting
 from alexein_cli import create as creating
 from alexein_cli import create_crewai, importing, memory
@@ -40,7 +38,6 @@ from alexein_cli.render import TEMPLATES
 from alexein_cli.scaffold import CREATED, MINIMUMS, Options, init
 from alexein_cli.ui import Console
 
-# What `alexein skill` prints: the same file as `@alexein/cli skill`'s.
 SKILL = TEMPLATES / "skill" / "SKILL.md"
 
 
@@ -52,8 +49,6 @@ def _setup_flags(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="CHECK = True: each memory checked against the question, one paid model call a search",
     )
-    # The old flag, CHECK = False, what init writes anyway: left out of the help, taken so a
-    # script with it runs.
     checked.add_argument("--fast", action="store_true", help=argparse.SUPPRESS)
     key = parser.add_argument_group("the key (all of it can be skipped, and done later)")
     key.add_argument(
@@ -72,7 +67,6 @@ def _setup_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--no-install", action="store_true", help="print install commands instead of running them"
     )
-    # Installs the client from a checkout's path or a URL instead of PyPI.
     parser.add_argument("--sdk", help=argparse.SUPPRESS)
 
 
@@ -122,8 +116,6 @@ def _parser() -> argparse.ArgumentParser:
         + ", ".join(c.id for c in connecting.CLIENTS)
         + "; none names every one here",
     )
-    # Connect's tools before 0.9.0, comma-separated; they follow connect now. Kept working, left
-    # out of --help, while pages and prompts that still say it are changed.
     tools.add_argument("--only", help=argparse.SUPPRESS)
     tools.add_argument(
         "--no-plugin",

@@ -1,5 +1,4 @@
 # pyright: reportMissingImports=false
-# CrewAI and the OpenAI Agents SDK are never installed together (see pyproject.toml).
 """The `memory.py` that `alexein-cli init crewai` writes, run inside real CrewAI crews - CrewAI's
 own classes, with a stand-in model - against a recorded memory API: its settings reach the client
 and `alexein.crewai`, and the memory and `whose` it wires recall, save and keep users apart as
@@ -122,9 +121,6 @@ def crew_of(module: ModuleType, llm: Stand, *, memory: Any = None) -> Crew:
     )
 
 
-# -------------------------------------------------------------------------------- the file --
-
-
 def test_the_settings_reach_the_client_and_the_memory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -133,7 +129,7 @@ def test_the_settings_reach_the_client_and_the_memory(
     assert (memory.check, memory.max_chars, memory.strict) == (True, 4000, False)
     assert memory.timeout == module.TIMEOUT
     crew_of(module, stand()).kickoff(inputs={"user_id": "dana", "city": "Porto"})
-    assert recorder.timeouts == [module.TIMEOUT]  # the client, made on first use
+    assert recorder.timeouts == [module.TIMEOUT]
     searches = [b for r, _, b in recorder.sent if r == "search"]
     assert searches and all(b["check"] is True for b in searches)
 
@@ -153,9 +149,6 @@ def test_whose_is_a_module_level_function(tmp_path: Path, monkeypatch: pytest.Mo
     module, _ = load(tmp_path, monkeypatch)
     assert module.whose.__module__ == module.__name__
     assert module.whose.__qualname__ == "whose"
-
-
-# ---------------------------------------------------------------------------------- recall --
 
 
 def test_a_task_recalls_the_users_memory_into_its_prompt(
@@ -205,9 +198,6 @@ def test_one_huge_line_is_cut_to_max_chars(tmp_path: Path, monkeypatch: pytest.M
     assert len(match.record.content) == module.MAX_CHARS
 
 
-# ------------------------------------------------------------------------------------ save --
-
-
 def test_a_tasks_result_is_saved_under_the_user_with_the_agents_role(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -239,7 +229,6 @@ def test_an_empty_result_saves_nothing(tmp_path: Path, monkeypatch: pytest.Monke
     blank = "Task: Plan a weekend.\nAgent: Travel planner\nExpected result: A plan.\nResult:   "
     assert memory_.extract_memories(blank) == []
     assert memory_.extract_memories(blank.rstrip() + " Porto.") != []
-    # an answer that itself ends with "Result:" is still an answer
     assert memory_.extract_memories(blank.rstrip() + " The report.\nResult:") != []
     module.whose({"user_id": "dana"})
     memory_.remember_many(["", "  "], agent_role="Travel planner")
@@ -255,9 +244,6 @@ def test_remember_returns_a_record_the_save_tool_can_read(
     assert record is not None and record.content == "Prefers trains."
     assert hasattr(record, "scope") and hasattr(record, "importance")
     assert recorder.routes("dana")[-1] == "add"
-
-
-# ------------------------------------------------------------------------- whose memory --
 
 
 @pytest.mark.parametrize("inputs", [{}, {"user_id": ""}, {"user_id": None}])
@@ -334,9 +320,6 @@ def test_memory_with_no_hook_says_so(
     assert any("whose" in r.message for r in caplog.records)
 
 
-# Ids the API refuses, now that an app user id may be up to 128 printable ASCII characters
-# (an email, "dana smith" and "-dana" are fine): a space at either end, past 128, and a letter
-# outside ASCII.
 @pytest.mark.parametrize("user_id", [" dana", "d" * 129, "dänä"])
 def test_a_user_id_memory_cannot_hold_stops_at_kickoff(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, user_id: str
@@ -405,9 +388,6 @@ def test_concurrent_runs_never_mix_users(tmp_path: Path, monkeypatch: pytest.Mon
         assert all(city not in text for user, city in pairs.items() if user != account)
 
 
-# ------------------------------------------------------------------------- memory down --
-
-
 def test_memory_down_lets_the_crew_finish(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -415,9 +395,6 @@ def test_memory_down_lets_the_crew_finish(
     out = crew_of(module, stand()).kickoff(inputs={"user_id": "dana", "city": "Porto"})
     assert getattr(out, "raw", None) == "Lisbon it is."
     assert any("unavailable" in r.message for r in caplog.records)
-
-
-# ------------------------------------------------------------------------------- tools --
 
 
 def test_tools_bind_the_user_in_code(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

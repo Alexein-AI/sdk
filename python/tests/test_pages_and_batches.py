@@ -73,9 +73,6 @@ async def test_the_async_iterators():
     assert [u.user async for u in client.iter_users()] == ["ann", "ben"]
 
 
-# ------------------------------------------------------------------------------ batches --
-
-
 def took(request: httpx.Request) -> httpx.Response:
     items = json.loads(request.content)["items"]
     return ok(

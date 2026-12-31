@@ -7,9 +7,6 @@ import (
 	"unicode/utf8"
 )
 
-// The memories Search, Grep, Latest, Around and Open answer: known lines, facts and excerpts,
-// told apart by their type. Each keeps the JSON it was read from as Raw.
-
 // MemoryEntry is one memory: a [Known], a [Fact] or an [Excerpt]. Tell them apart with a type
 // switch, or read the ones of one type with a result's Known, Facts and Excerpts.
 type MemoryEntry interface {
@@ -84,7 +81,6 @@ func parseExcerpt(raw json.RawMessage) Excerpt {
 	}
 }
 
-// parseMemory is one memory by its type; nil for a type this version does not know.
 func parseMemory(raw json.RawMessage) MemoryEntry {
 	f, _ := fieldsOf(raw)
 	switch kind, typed := f.text("type"), f.present("type"); {
@@ -93,7 +89,6 @@ func parseMemory(raw json.RawMessage) MemoryEntry {
 	case kind == "fact":
 		return parseFact(raw)
 	case kind == "excerpt" || !typed:
-		// A line from grep or latest carries no type: everything such a list holds is an excerpt.
 		return parseExcerpt(raw)
 	}
 	return nil
@@ -126,12 +121,8 @@ func refsOf(memories []MemoryEntry) []string {
 	return refs
 }
 
-// lineBreak is a line break and the spaces around it: an excerpt's text is its header, a blank
-// line, then what was said, often over several lines, and in a prompt each memory is one line.
 var lineBreak = regexp.MustCompile(`[\s\v\x{85}\p{Z}\x{FEFF}]*[\r\n][\s\v\x{85}\p{Z}\x{FEFF}]*`)
 
-// line is one memory as one line of a prompt: "- <text>", an excerpt with a date
-// "- <YYYY-MM-DD>: <text>", its line breaks made spaces.
 func line(memory MemoryEntry) string {
 	var text, dated string
 	switch m := memory.(type) {
@@ -188,7 +179,6 @@ func parseSearchResult(raw json.RawMessage) *SearchResult {
 	}
 }
 
-// unavailableSearch is what a fail-open client answers when memory could not be reached.
 func unavailableSearch(query string) *SearchResult {
 	return &SearchResult{Query: query, Notes: []string{}, Memories: []MemoryEntry{}, Failed: true, Raw: emptyObject}
 }

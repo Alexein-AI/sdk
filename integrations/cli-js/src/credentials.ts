@@ -1,13 +1,3 @@
-/**
- * Where `alexein login` keeps a key, and where the memory commands find it again: the key in the
- * system's keychain where there is one - macOS's through `security`, Linux's through `secret-tool`
- * - else in a file only its owner can read; and beside it, in `credentials.json`, what is not
- * secret: where the key is kept, the address, the app user to use, and what the key is.
- *
- * `alexein-cli` (Python) reads and writes the same file and keychain entry, so a login with either
- * CLI serves both.
- */
-
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -15,16 +5,10 @@ import { join } from "node:path";
 
 import { onPath } from "./connect.js";
 
-/** The keychain entry: one key per computer user, as one login is. */
 export const SERVICE = "alexein";
 export const ACCOUNT = "api-key";
-/** What a key is made of; anything else is not one, and never goes on a keychain's command line. */
 const KEY_SHAPE = /^[A-Za-z0-9_-]+$/;
 
-/**
- * The key `--key` gives: `-` reads it from the first line of stdin, so it is in no shell's history.
- * Throws when `-` brings nothing.
- */
 export function keyFrom(
   given: string | undefined,
   read: () => string | undefined,
@@ -35,14 +19,11 @@ export function keyFrom(
   return key;
 }
 
-/** What the credentials need of the computer: a test hands in one over a scratch directory. */
 export interface Shell {
   home: string;
   platform: NodeJS.Platform;
   env: NodeJS.ProcessEnv;
-  /** Whether a command is on PATH. */
   has(command: string): boolean;
-  /** A command run quietly, with `input` on its stdin: its exit code and its stdout. */
   run(command: string, args: string[], input?: string): { code: number; out: string };
 }
 
@@ -57,19 +38,15 @@ export const localShell = (): Shell => ({
   },
 });
 
-/** `credentials.json`: the key itself only when `store` is "file". */
 export interface Saved {
   store: "keychain" | "file";
   key?: string;
   base_url?: string;
   user?: string;
-  /** "personal" or "project", as the key's check said. */
   space?: string;
-  /** What the key is, as `whoami` and `login` say it. */
   label?: string;
 }
 
-/** `ALEXEIN_CONFIG_DIR`, else `alexein` in the platform's place for settings. */
 export function directory(shell: Shell): string {
   const env = shell.env;
   if (env.ALEXEIN_CONFIG_DIR) return env.ALEXEIN_CONFIG_DIR;
@@ -91,7 +68,6 @@ interface Keychain {
 const MACOS: Keychain = {
   name: "the macOS keychain",
   available: (shell) => shell.has("security"),
-  // Through `security -i`, so the key is on its stdin and never in the process list.
   put: (shell, key) =>
     void shell.run(
       "security",
@@ -133,7 +109,6 @@ function keychain(shell: Shell): Keychain | undefined {
   return chosen?.available(shell) ? chosen : undefined;
 }
 
-/** `credentials.json`, or undefined when there is none. Throws when it is not one. */
 export function readSaved(shell: Shell): Saved | undefined {
   const path = credentialsFile(shell);
   if (!existsSync(path)) return undefined;
@@ -154,7 +129,7 @@ function writeSaved(shell: Shell, saved: Saved): string {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const path = credentialsFile(shell);
   writeFileSync(path, JSON.stringify(saved, null, 2) + "\n", { mode: 0o600 });
-  chmodSync(path, 0o600); // a file that was there keeps its mode through a write
+  chmodSync(path, 0o600);
   return path;
 }
 
@@ -164,14 +139,9 @@ export interface Login {
   user?: string;
   space?: string;
   label?: string;
-  /** The key in the file even where there is a keychain. */
   insecure?: boolean;
 }
 
-/**
- * Keep a login: the key in the keychain, checked by reading it back, else in the file. Returns
- * where the key went, as a person reads it, and whether that was the file for want of a keychain.
- */
 export function save(shell: Shell, login: Login): { where: string; fellBack: boolean } {
   const rest = {
     ...(login.baseUrl ? { base_url: login.baseUrl } : {}),
@@ -187,15 +157,11 @@ export function save(shell: Shell, login: Login): { where: string; fellBack: boo
       return { where: chain.name, fellBack: false };
     }
   }
-  chain?.drop(shell); // a key an earlier login kept there is not left behind
+  chain?.drop(shell);
   const path = writeSaved(shell, { store: "file", key: login.key, ...rest });
   return { where: path.replace(shell.home, "~"), fellBack: !login.insecure };
 }
 
-/**
- * The login kept, with its key and where that is: undefined when there is none. Throws when the key
- * is in a keychain that does not give it back - locked, or on a computer reached without its desktop.
- */
 export function load(shell: Shell): { key: string; saved: Saved; where: string } | undefined {
   const saved = readSaved(shell);
   if (!saved) return undefined;
@@ -214,7 +180,6 @@ export function load(shell: Shell): { key: string; saved: Saved; where: string }
   return { key, saved, where: chain!.name };
 }
 
-/** Take the login out: the keychain entry and the file. Says what went; empty when nothing did. */
 export function forgetLogin(shell: Shell): string[] {
   const gone: string[] = [];
   const chain = keychain(shell);

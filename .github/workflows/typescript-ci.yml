@@ -33,7 +33,6 @@ jobs:
       - run: npx prettier --check .
       - run: npx vitest run
       - run: npm run build
-      # The built package, both ways it is loaded, and the main entry with no framework installed.
       - run: |
           node --input-type=module -e "import { Memory } from './dist/index.js'; new Memory({ apiKey: 'ak_x' })"
           node -e "const { Memory } = require('./dist/index.cjs'); new Memory({ apiKey: 'ak_x' })"
@@ -43,7 +42,6 @@ jobs:
           node -e "const { wrapAnthropic } = require('./dist/wrap.cjs'); wrapAnthropic({}, { userId: 'x' })"
           node --input-type=module -e "import { alexeinMiddleware } from './dist/langchain.js'; alexeinMiddleware()"
           node -e "const { alexeinTools } = require('./dist/ai-sdk.cjs'); alexeinTools({ userId: 'x' })"
-          # Mastra needs Node 22.13 or newer.
           if [ "${{ matrix.node }}" != "20" ]; then
             node --input-type=module -e "import { AlexeinMemory } from './dist/mastra.js'; new AlexeinMemory()"
           fi

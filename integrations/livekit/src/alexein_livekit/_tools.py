@@ -30,19 +30,12 @@ UNAVAILABLE = "I couldn't reach my memory just now."
 NOTHING = "Nothing remembered about that."
 UNKNOWN = "I don't know who I'm talking to yet, so I have no memory to use."
 
-# Said to the model in auto mode, after your instructions. Told nothing, gpt-4.1-mini searched on
-# every statement a caller made in a real voice test, a model round trip of 1 to 1.5 s each, for
-# what recall had put in front of it already.
 AUTO_GUIDE = (
     "Before each reply you are given, as a quoted memory block, what you remember of this caller's "
     "earlier calls. Call memory_search only when they ask about something from before that is "
     "not in it - never to save or to check what they have just told you."
 )
 
-# Said to the model in tools mode, after your instructions: the tools are its only memory there,
-# and a model that is not told when to save rarely does (n8n's Add tool says as much).
-# Told the rules alone, a small model left out details and said "I've noted that" with nothing
-# saved; the examples are what it follows.
 GUIDE = (
     "You have a long-term memory of this caller, across calls; nothing you are told is kept "
     "unless you save it. Before you answer anything where what you know of them could matter - a "
@@ -84,7 +77,6 @@ def tools(memory: AlexeinMemory, *, write: bool) -> list[llm.FunctionTool]:
         user = memory.user
         if user is None:
             return UNKNOWN
-        # Earlier calls only, as recall, unless search_current_call: the model has this one.
         search = user.search(query[:1000], check=s.tool_check or None, **memory.where())
         try:
             found = await asyncio.wait_for(search, s.tool_timeout)
@@ -94,7 +86,7 @@ def tools(memory: AlexeinMemory, *, write: bool) -> list[llm.FunctionTool]:
             return UNAVAILABLE
         if found.failed:
             return UNAVAILABLE
-        hits = [*found.excerpts, *memory.recent]  # the last calls too: they hold what goes unnamed
+        hits = [*found.excerpts, *memory.recent]
         lines = said(memory.known, hits, query, agent=True, max_chars=s.recall_max_chars)
         if not lines:
             return NOTHING
@@ -111,7 +103,7 @@ def tools(memory: AlexeinMemory, *, write: bool) -> list[llm.FunctionTool]:
             return UNKNOWN
         try:
             found = await asyncio.wait_for(user.open(ref.strip()), s.tool_timeout)
-        except (NotFoundError, InvalidRequestError):  # a ref memory never gave, or not a ref
+        except (NotFoundError, InvalidRequestError):
             return NOTHING
         except Exception:
             return UNAVAILABLE
@@ -134,13 +126,13 @@ def tools(memory: AlexeinMemory, *, write: bool) -> list[llm.FunctionTool]:
             saved = await asyncio.wait_for(user.add([note]), s.save_timeout)
         except AlexeinError as error:
             if not error.outage:
-                return NOT_SAVED  # refused: saying "Saved." would be a lie the caller hears
+                return NOT_SAVED
             saved = None
-        except Exception:  # slow, or not the service's answer: the writer keeps trying
+        except Exception:
             saved = None
         if saved is None or saved.failed:
-            memory.note(note)  # its id makes a second landing of the first attempt a no-op
-        memory.noted.append(text)  # saved, or queued to be: never one memory refused
+            memory.note(note)
+        memory.noted.append(text)
         return "Saved."
 
     search = llm.function_tool(memory_search, description=_SEARCH if write else _SEARCH_FURTHER)

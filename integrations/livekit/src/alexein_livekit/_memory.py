@@ -81,7 +81,7 @@ class AlexeinMemory:
         mask_cards: bool = Settings.mask_cards,
         redact: Redact | None = Settings.redact,
         flush_timeout: float = Settings.flush_timeout,
-        recall_fast: bool | None = None,  # the old names, the other way round: still taken
+        recall_fast: bool | None = None,
         tool_fast: bool | None = None,
     ) -> None:
         given = locals()
@@ -89,16 +89,13 @@ class AlexeinMemory:
         given["tool_check"] = tool_check or tool_fast is False
         self.settings = Settings(**{f.name: given[f.name] for f in fields(Settings)})
         self._own_client = client is None
-        # No retries of the client's own: its back-off would turn a dead host into seconds of
-        # silence on a turn, and capture retries writes itself. Not `fail_open` either: this
-        # package rides out an outage itself, and logs it once a call, never naming the user.
         self.client = client or AsyncMemory(
             api_key, base_url=base_url, integration="livekit", timeout=5.0, max_retries=0
         )
         self.session_id = session_id or uuid.uuid4().hex
         self.room: str | None = None
         self._recall = Recall(self.settings, session=self.session_id)
-        self.noted: list[str] = []  # the facts memory_add saved in this call, in order
+        self.noted: list[str] = []
         self._writer = Writer(max_buffer=capture_buffer)
         self._user: AsyncUser | None = None
         self._session: AgentSession[Any] | None = None
@@ -228,7 +225,7 @@ class AlexeinMemory:
             text = await self._recall.context(self._user, query)
         except asyncio.CancelledError:
             raise
-        except Exception as error:  # a reply is never stopped by memory
+        except Exception as error:
             log.warning("Alexein recall failed (%s), reply goes on", how(error))
             return
         if text:
@@ -278,7 +275,6 @@ class AlexeinMemory:
             self._writer.put(turn)
 
     def _on_close(self, event: CloseEvent) -> None:
-        # The job may outlive its session by the room's departure timeout; save now, not then.
         task = asyncio.create_task(self.aclose(), name="alexein.close")
         task.add_done_callback(_reported)
 

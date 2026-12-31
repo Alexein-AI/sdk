@@ -1,10 +1,3 @@
-/**
- * `alexein import mem0` and `alexein import supermemory` against Mem0 and Supermemory as their
- * references document them (`rivals.ts`), and the memory API recorded: what is read, the items
- * each record becomes, the app user each user becomes, paging, rate limits, a second run, a dry
- * run, and that neither key is ever shown.
- */
-
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Shell } from "../src/credentials.js";
@@ -74,7 +67,6 @@ describe("import mem0", () => {
     const { code, said } = await run(["mem0"]);
     expect(code).toBe(0);
 
-    // Every user Mem0 lists, page by page, and each one's memories.
     const read = at("api.mem0.ai")(sent);
     expect(read.slice(0, 4).map((r) => `${r.method} ${r.url.pathname}${r.url.search}`)).toEqual([
       "GET /v1/entities/",
@@ -82,7 +74,6 @@ describe("import mem0", () => {
       "POST /v3/memories/?page=1&page_size=200",
       "POST /v3/memories/?page=1&page_size=200",
     ]);
-    // Then each agent's, app's and run's memories, only to count those with no user.
     expect(read.map((r) => r.body?.filters).filter(Boolean)).toEqual([
       { user_id: "alice@example.com" },
       { user_id: "zoë.müller" },
@@ -295,7 +286,6 @@ describe("import supermemory", () => {
       "GET /namespaces?page=1&limit=100",
       "GET /namespaces?page=1&limit=100",
       "POST /ns/user_4f8a/list/documents?limit=100&sort=createdAt&order=asc",
-      // Only the imported document with memories is asked which memories it gave.
       "GET /ns/user_4f8a/document/doc_abc123?include=memories",
       "POST /ns/user_4f8a/list/memories?limit=100&sort=createdAt&order=asc",
       "POST /ns/team%2Falpha/list/documents?limit=100&sort=createdAt&order=asc",
@@ -313,7 +303,6 @@ describe("import supermemory", () => {
         text: "user: Sarah presented the Q3 roadmap.\nassistant: Sounds like a big moment.",
         title: "Meeting notes",
         at: "2026-01-15T10:30:00Z",
-        // Its own `source` is kept; where it came from is `imported_from`.
         metadata: {
           source: "slack",
           imported_from: "supermemory",
@@ -333,7 +322,6 @@ describe("import supermemory", () => {
           supermemory_url: "https://example.com/launch",
         },
       },
-      // mem_1 was learned from doc_abc123, and mem_2 inferred and never confirmed: both left out.
       {
         id: "supermemory-mem-mem_3",
         kind: "note",
@@ -341,7 +329,6 @@ describe("import supermemory", () => {
         at: "2026-02-01T08:00:00Z",
         metadata: { imported_from: "supermemory", supermemory_id: "mem_3" },
       },
-      // Learned from conv_1, which had no text to import.
       expect.objectContaining({ id: "supermemory-mem-mem_4" }),
       expect.objectContaining({ id: "supermemory-mem-mem_9", text: "The team ships on Fridays" }),
     ]);

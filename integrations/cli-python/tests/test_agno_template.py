@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportIncompatibleMethodOverride=false
-# Agno is installed only with its group: these run with
-# `uv sync --no-default-groups --group dev --group agno`.
 """The `memory.py` that `alexein-cli init agno` writes, wired into Agno's own `Agent` - with a
 scripted model standing in for a provider - against a recorded memory API: its settings reach the
 client, and its hooks recall and remember, its toolkit offers the tools."""

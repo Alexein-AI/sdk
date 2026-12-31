@@ -12,7 +12,6 @@ from livekit.agents import AgentSession, llm
 from alexein_livekit import AlexeinMemory, AlexeinMemoryAgent
 from alexein_livekit._tools import GUIDE
 
-# An excerpt as search returns one: the caller's words, and the agent's reply after them.
 LOCKER = (
     "Context: messages (memory), 2 Oct 2026. user and assistant, in “gym”. "
     "**user** 18:02 · My locker code at the Alfama gym is 4417. "
@@ -71,8 +70,6 @@ async def test_recall_and_memory_search_work_in_any_script() -> None:
 
 
 async def test_the_last_call_is_recalled_even_where_words_do_not_match() -> None:
-    # "suggest a dinner" shares no word with "I'm vegetarian": a search by words finds nothing,
-    # and the call before this one says it.
     diet = (
         "Context: messages (memory), 2 Oct 2026. user and assistant, in “diet”. "
         "**user** 19:00 · By the way, I'm vegetarian. **assistant** 19:00 · Noted!"
@@ -84,7 +81,6 @@ async def test_the_last_call_is_recalled_even_where_words_do_not_match() -> None
         await session.run(user_input="Can you suggest a dinner for me tonight?")
     shown = next(t for r, t in fake.calls[-1] if r == "assistant" and "<memory>" in t)
     assert "they said: By the way, I'm vegetarian." in shown
-    # Once for the call, and earlier calls only: this call's own words are not handed back.
     assert len(service.latests) == 1 and service.latests[0]["filters"] == {
         "NOT": {"mentions": "session:call-2"}
     }
@@ -107,12 +103,11 @@ async def test_tools_does_nothing_by_itself() -> None:
     memory, fake = _memory(service, mode="tools"), FakeLLM(reply="Hello.")
     agent = AlexeinMemoryAgent(memory, instructions="Be brief.")
     assert _names(agent) == ["memory_add", "memory_open", "memory_search"]
-    assert str(agent.instructions).endswith(GUIDE)  # the model is told when to search and save
+    assert str(agent.instructions).endswith(GUIDE)
     async with AgentSession(llm=fake) as session:
         await session.start(agent)
         await session.run(user_input="What is my locker code at the gym?")
         assert await memory.flush(5) == 0
-    # No recall and no turn saved: only the one look, at bind, at what is known about them.
     assert [s["query"] for s in service.searches] == ["What should I know about this person?"]
     assert service.added == []
     assert not any("<memory>" in t for _, t in fake.calls[-1])
@@ -127,15 +122,11 @@ async def test_tools_saves_what_the_model_decides_to() -> None:
         await session.start(AlexeinMemoryAgent(memory, instructions="x"))
         await session.run(user_input="My favourite colour is teal.")
         assert await memory.flush(5) == 0
-    # The agent's own line in the call, so it keeps its time: "lives in Berlin" and, a call
-    # later, "moved to Lisbon" are then told apart by when, not shown as equally recent.
     assert [(i["kind"], i["role"], i["text"]) for i in service.added] == [
         ("message", "assistant", "Noted: Their favourite colour is teal.")
     ]
     assert service.added[0]["at"] and service.added[0]["session"] == "call-2"
-    assert (
-        "author" not in service.added[0]
-    )  # the agent wrote it down; the service refuses a bare self
+    assert "author" not in service.added[0]
     await memory.aclose()
 
 
@@ -168,7 +159,7 @@ async def test_a_refused_fact_is_never_reported_saved() -> None:
     memory = _memory(service, mode="tools")
     _search, _open, add = memory.tools()
     assert await add("Their favourite colour is teal.") == "I couldn't save that just now."
-    assert memory.noted == []  # nor kept as noted
+    assert memory.noted == []
     assert await add("They train on Tuesdays.") == "Saved."
     assert memory.noted == ["They train on Tuesdays."]
     assert [i["text"] for i in service.added] == ["Noted: They train on Tuesdays."]
@@ -179,7 +170,7 @@ async def test_a_fact_memory_is_too_slow_for_is_saved_behind_the_reply() -> None
     service = MemoryService(delay=3.0)
     memory = _memory(service, mode="tools")
     _search, _open, add = memory.tools()
-    assert await add("They train on Tuesdays.") == "Saved."  # within the 2 s it may wait
+    assert await add("They train on Tuesdays.") == "Saved."
     service.delay = 0
     assert await memory.flush(10) == 0
     assert [i["text"] for i in service.added].count("Noted: They train on Tuesdays.") >= 1
@@ -213,7 +204,7 @@ async def test_the_tools_wait_as_long_as_they_are_told_to() -> None:
         assert await tool(argument) == "I couldn't reach my memory just now."
         assert time.monotonic() - started < 1.0
     started = time.monotonic()
-    assert await add("Prefers aisle seats.") == "Saved."  # left to the writer, which retries
+    assert await add("Prefers aisle seats.") == "Saved."
     assert time.monotonic() - started < 1.0
     service.delay = 0
     assert await memory.flush(10) == 0

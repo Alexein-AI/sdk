@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// Every error class, what it holds, and errors.As / errors.Is over it.
-
 func TestEachStatusIsItsErrorType(t *testing.T) {
 	cases := []struct {
 		status int

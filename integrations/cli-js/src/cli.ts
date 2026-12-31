@@ -1,22 +1,3 @@
-/**
- * `@alexein/cli` (the `alexein-cli` command), in the manner of shadcn: what it writes is the
- * developer's own code from then on, readable and editable, and nothing in this package reaches
- * back into it. The memory itself comes from `@alexein/sdk`, which the written file imports.
- *
- *     npx @alexein/cli init langgraph          memory for a LangGraph.js project you have
- *     npx @alexein/cli init openai-agents      ... or an OpenAI Agents SDK one
- *     npx @alexein/cli init langchain          ... or a LangChain, Mastra or AI SDK one
- *     npx @alexein/cli create <framework> X    a new project with memory wired in
- *     npx @alexein/cli doctor                  whether a project is set up for memory
- *     npx @alexein/cli connect                 Alexein AI in the AI tools on this computer
- *     npx @alexein/cli connect --remove        ... and out of them again
- *     alexein search "where does dana live"    memory itself: search, add, forget, export ...
- *     alexein import mem0                      a Mem0 or Supermemory account, moved into memory
- *
- * Node's standard library and `@alexein/sdk` only. Never an installer of anything but the
- * packages the written files import, and never a writer of a key it was not given.
- */
-
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
@@ -102,14 +83,10 @@ ${summaries().join("\n")}
   alexein skill                  The guide for an AI agent to use these commands, to save as its
                                  skill: alexein skill > ~/.claude/skills/alexein/SKILL.md`;
 
-// `sdk` is for development only: it installs @alexein/sdk from a path or tarball instead of npm,
-// and `--help` leaves it out. Its note sits here, not beside it, so the bundle does not carry it.
 const FLAGS = {
   "nodes-only": { type: "boolean" },
   "tools-only": { type: "boolean" },
   check: { type: "boolean" },
-  // The old flag, for what searches do by default now (CHECK = false), so the help leaves it out;
-  // taken, so a script with it runs.
   fast: { type: "boolean" },
   key: { type: "string" },
   "base-url": { type: "string" },
@@ -122,8 +99,6 @@ const FLAGS = {
   yes: { type: "boolean", short: "y" },
   "no-install": { type: "boolean" },
   "dry-run": { type: "boolean" },
-  // Connect's tools before 0.9.0, comma-separated; they follow connect now. Kept working, left out
-  // of --help, while pages and prompts that still say it are changed.
   only: { type: "string" },
   "no-plugin": { type: "boolean" },
   list: { type: "boolean" },
@@ -134,8 +109,6 @@ const FLAGS = {
   help: { type: "boolean", short: "h" },
 } as const;
 
-/** The tools named after `connect` (`connect claude-code cursor`, commas too), or undefined for
- *  every one on this computer. */
 export function connectTools(positionals: string[]): string[] | undefined {
   const named = positionals
     .slice(1)
@@ -145,13 +118,10 @@ export function connectTools(positionals: string[]): string[] | undefined {
   return named.length ? named : undefined;
 }
 
-/** What was piped in; nothing at a terminal, where reading would wait for the key, echoed. */
 function readStdin(): string | undefined {
   return process.stdin.isTTY ? undefined : readFileSync(0, "utf8");
 }
 
-/** A setup command's exit code, after offering once to install `alexein` where it did its work,
- *  or else saying when the installed one is older than this. */
 async function offered(code: number, console: Console, offer: boolean): Promise<number> {
   if (code === 0 && offer) await offerInstall(console);
   else noteStale(console);

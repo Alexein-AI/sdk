@@ -73,7 +73,7 @@ class Check:
 def address(base_url: str | None) -> str:
     """Where the client sends requests: `base_url`, else the environment's, else its own
     default. Nothing is sent."""
-    with Memory("tm_unsent", base_url=base_url) as memory:  # the client is made with a key
+    with Memory("tm_unsent", base_url=base_url) as memory:
         return memory.base_url
 
 
@@ -94,7 +94,6 @@ def check(key: str, base_url: str | None, timeout: float = 10.0) -> Check:
     return Check(True, me.writes, described(me))
 
 
-# What a personal key's app user ids are, said where its check is: they look like a project's.
 PERSONAL = (
     "a personal key (one person's memory: each user id names a collection in it, not an app user)"
 )
@@ -113,7 +112,7 @@ def described(me: Me) -> str:
 
 
 def _probe(memory: Memory) -> Check:
-    with contextlib.suppress(NotFoundError):  # a working key, and nobody written for
+    with contextlib.suppress(NotFoundError):
         memory.user("alexein-key-check").search("key check")
     return Check(True, None, "works; whether it writes was not checked")
 

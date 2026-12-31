@@ -6,15 +6,10 @@ import (
 	"strconv"
 )
 
-// Reading the API's JSON without trusting its shape: each reader answers a value of the type
-// asked for, or the zero value, so a field the API leaves out or changes never fails a call.
-
-// fields is one JSON object, each value kept as it was sent.
 type fields map[string]json.RawMessage
 
 var emptyObject = json.RawMessage("{}")
 
-// fieldsOf reads an object; an empty one, and false, when raw is not one.
 func fieldsOf(raw []byte) (fields, bool) {
 	var f fields
 	if json.Unmarshal(raw, &f) != nil || f == nil {
@@ -23,7 +18,6 @@ func fieldsOf(raw []byte) (fields, bool) {
 	return f, true
 }
 
-// rawOf is raw itself when it is an object, else {}: what a result keeps as Raw.
 func rawOf(raw []byte) json.RawMessage {
 	if _, ok := fieldsOf(raw); !ok {
 		return emptyObject
@@ -31,7 +25,6 @@ func rawOf(raw []byte) json.RawMessage {
 	return json.RawMessage(bytes.Clone(raw))
 }
 
-// textOf is a string as itself, a number or a boolean as its JSON text, anything else "".
 func textOf(raw json.RawMessage) string {
 	var s string
 	if json.Unmarshal(raw, &s) == nil {
@@ -48,7 +41,6 @@ func textOf(raw json.RawMessage) string {
 	return ""
 }
 
-// present says whether the field was sent, and not as null.
 func (f fields) present(key string) bool {
 	raw, ok := f[key]
 	return ok && string(bytes.TrimSpace(raw)) != "null"
@@ -59,10 +51,8 @@ func (f fields) isString(key string) bool {
 	return json.Unmarshal(f[key], &s) == nil && f.present(key)
 }
 
-// text is the field as a string, or "" when there is none.
 func (f fields) text(key string) string { return textOf(f[key]) }
 
-// count is the field as a whole number, or 0 when there is none.
 func (f fields) count(key string) int {
 	if n := f.maybeCount(key); n != nil {
 		return *n
@@ -70,7 +60,6 @@ func (f fields) count(key string) int {
 	return 0
 }
 
-// maybeCount is the field as a whole number, or nil when it is absent or not a number.
 func (f fields) maybeCount(key string) *int {
 	raw, ok := f[key]
 	if !ok {
@@ -92,13 +81,11 @@ func (f fields) maybeCount(key string) *int {
 	return &whole
 }
 
-// boolean is true only when the field is true.
 func (f fields) boolean(key string) bool {
 	var b bool
 	return json.Unmarshal(f[key], &b) == nil && b
 }
 
-// maybeBool is the field when it is a boolean, else nil.
 func (f fields) maybeBool(key string) *bool {
 	var b bool
 	if !f.present(key) || json.Unmarshal(f[key], &b) != nil {
@@ -107,7 +94,6 @@ func (f fields) maybeBool(key string) *bool {
 	return &b
 }
 
-// list is the field's entries when it is an array, else nil.
 func (f fields) list(key string) []json.RawMessage {
 	var out []json.RawMessage
 	if !f.present(key) || json.Unmarshal(f[key], &out) != nil {
@@ -119,7 +105,6 @@ func (f fields) list(key string) []json.RawMessage {
 	return out
 }
 
-// strings is the field's entries as strings; empty when it is not an array.
 func (f fields) strings(key string) []string {
 	if out := f.maybeStrings(key); out != nil {
 		return out
@@ -127,7 +112,6 @@ func (f fields) strings(key string) []string {
 	return []string{}
 }
 
-// maybeStrings is the field's entries as strings, or nil when it is not an array.
 func (f fields) maybeStrings(key string) []string {
 	listed := f.list(key)
 	if listed == nil {
@@ -140,7 +124,6 @@ func (f fields) maybeStrings(key string) []string {
 	return out
 }
 
-// object is the field when it is an object, else nil.
 func (f fields) object(key string) json.RawMessage {
 	if _, ok := fieldsOf(f[key]); !ok {
 		return nil
@@ -148,7 +131,6 @@ func (f fields) object(key string) json.RawMessage {
 	return f[key]
 }
 
-// each reads every entry of an array field with read; empty when it is not an array.
 func each[T any](f fields, key string, read func(json.RawMessage) T) []T {
 	listed := f.list(key)
 	out := make([]T, 0, len(listed))

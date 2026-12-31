@@ -81,9 +81,6 @@ def asked(text: str = "Where do I live?", id: str = "h-1") -> Any:
     return {"messages": [HumanMessage(text, id=id)]}
 
 
-# ------------------------------------------------------------------- recall and remember --
-
-
 def test_a_turn_is_recalled_before_the_model_and_saved_after():
     mw, recorded = wired()
     model = scripted(AIMessage("You live in Lisbon.", id="ai-1"))
@@ -113,7 +110,7 @@ def test_what_memory_found_never_enters_the_messages_or_the_output():
     assert [type(m) for m in out["messages"]] == [HumanMessage, AIMessage]
     again = built.invoke(asked("And now?", "h-2"), **RUN)
     assert not any("<memory>" in m.text for m in again["messages"])
-    assert len(again["messages"]) == 4  # the checkpointed history, with no memory in it
+    assert len(again["messages"]) == 4
 
 
 def test_each_model_call_of_a_run_has_what_was_recalled_once():
@@ -187,7 +184,7 @@ def test_check_and_max_chars():
     model = scripted("Hi.")
     agent(mw, model).invoke(asked("hi"), **RUN)
     assert recorded.body(0) == {"query": "hi", "check": True}
-    assert system(model.seen[0]) == "Be brief."  # nothing fits in 30 characters
+    assert system(model.seen[0]) == "Be brief."
 
 
 @pytest.mark.parametrize(("fast", "sent"), [(False, {"check": True}), (True, {})])
@@ -195,9 +192,6 @@ def test_fast_the_old_name_is_still_taken(fast: bool, sent: dict[str, Any]):
     mw, recorded = wired(fast=fast)
     agent(mw, scripted("Hi.")).invoke(asked("hi"), **RUN)
     assert recorded.body(0) == {"query": "hi", **sent}
-
-
-# ----------------------------------------------------------------------------- whose --
 
 
 def test_the_user_id_comes_from_the_context_and_must_come():
@@ -216,9 +210,6 @@ def test_a_run_with_no_user_says_so_even_with_no_key():
         create_agent(scripted("Hi."), middleware=[mw]).invoke(asked())
 
 
-# ----------------------------------------------------------------------------- tools --
-
-
 def test_the_tools_and_whose_memory_they_read():
     mw, recorded = wired(write=True)
     assert [t.name for t in mw.tools] == ["memory_search", "memory_open", "memory_add"]
@@ -226,7 +217,7 @@ def test_the_tools_and_whose_memory_they_read():
     assert wired(tools=False)[0].tools == []
     for each in mw.tools:
         schema = cast("type[BaseModel]", each.tool_call_schema).model_json_schema()
-        assert list(schema["properties"]) in (["query"], ["ref"], ["text"])  # never the user
+        assert list(schema["properties"]) in (["query"], ["ref"], ["text"])
 
     calls = [
         {"name": "memory_search", "args": {"query": "home"}, "id": "c1"},
@@ -244,9 +235,6 @@ def test_the_tools_and_whose_memory_they_read():
     assert recorded.bodies("add")[0]["items"] == [
         {"kind": "note", "session": "t-1", "text": "Prefers trains."}
     ]
-
-
-# ------------------------------------------------------------------- memory being down --
 
 
 def test_a_turn_goes_ahead_when_memory_is_down(caplog: pytest.LogCaptureFixture):
@@ -291,9 +279,6 @@ def test_the_client_it_makes_says_langchain(monkeypatch: pytest.MonkeyPatch):
     assert mw.memory.check and user.id == "dana"
     client = mw.memory._sync  # pyright: ignore[reportPrivateUsage]
     assert client is not None and client.integration == "langchain" and client.fail_open
-
-
-# ------------------------------------------------------------------------------- async --
 
 
 @pytest.mark.anyio
@@ -342,7 +327,7 @@ def test_a_run_paused_for_an_approval_saves_once_it_finishes():
         checkpointer=InMemorySaver(),
     )
     built.invoke(asked("Book Porto."), **RUN)
-    assert recorded.routes() == ["search"]  # paused: nothing saved yet
+    assert recorded.routes() == ["search"]
     built.invoke(Command(resume={"decisions": [{"type": "approve"}]}), **RUN)
     assert recorded.routes() == ["search", "add"]
     assert [i["id"] for i in recorded.bodies("add")[0]["items"]] == ["h-1", "ai-2"]

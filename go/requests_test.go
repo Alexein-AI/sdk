@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// The request each method sends: its route, headers and body. Fields left unset are not sent.
-
 func TestHeaders(t *testing.T) {
 	user, rec := dana(t, nil, WithIntegration("my-app"))
 	if _, err := user.Search(bg, "q", nil); err != nil {
@@ -67,7 +65,6 @@ func TestEachMethodsRouteAndBody(t *testing.T) {
 		{func() error { _, err := user.Search(bg, "q", nil); return err }, "search", `{"query": "q"}`},
 		{func() error { _, err := user.Search(bg, "q", &SearchOptions{Check: Bool(false)}); return err },
 			"search", `{"query": "q", "check": false}`},
-		// Fast, the old name for Check the other way round: still taken, sent as Check.
 		{func() error { _, err := user.Search(bg, "q", &SearchOptions{Fast: Bool(false)}); return err },
 			"search", `{"query": "q", "check": true}`},
 		{func() error { _, err := user.Search(bg, "q", &SearchOptions{Fast: Bool(true)}); return err },

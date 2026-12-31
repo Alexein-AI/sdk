@@ -83,8 +83,6 @@ def async_memory(answer: Answer, **kwargs: Any) -> tuple[AsyncMemory, Recorded]:
     return AsyncMemory("tm_test", http_client=http, **kwargs), recorded
 
 
-# ---------------------------------------------------------------- what the API answers --
-
 EXCERPT = {
     "type": "excerpt",
     "ref": "mem_e1",
