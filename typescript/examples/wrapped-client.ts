@@ -1,24 +1,16 @@
-/**
- * A chat in the terminal whose model remembers you across runs, with no memory tools: the client
- * is wrapped, so memory is read before each reply and each exchange is saved.
- *
- * npm install @alexein/sdk openai
- * ALEXEIN_API_KEY=ax_... OPENAI_API_KEY=sk-... npx tsx examples/wrapped-client.ts
- */
-
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline/promises";
 
 import OpenAI from "openai";
 
-import { Memory } from "../src/index.js"; // "@alexein/sdk" in your project
-import { memoryOf, wrapOpenAI } from "../src/wrap/index.js"; // "@alexein/sdk/wrap"
+import { Memory } from "../src/index.js";
+import { memoryOf, wrapOpenAI } from "../src/wrap/index.js";
 
 const MODEL = "gpt-4.1-mini";
 
 const memory = new Memory({ failOpen: true, timeout: 10_000 });
 const gpt = wrapOpenAI(new OpenAI(), memory, {
-  userId: "example-user", // your id for the person, from your own sign-in
+  userId: "example-user",
   session: `chat-${randomUUID().slice(0, 8)}`,
 });
 
@@ -36,4 +28,4 @@ for (;;) {
   console.log(`gpt> ${text}`);
 }
 terminal.close();
-await memoryOf(gpt).flush(); // the last exchange's save, before the process ends
+await memoryOf(gpt).flush();

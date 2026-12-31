@@ -1,5 +1,3 @@
-/** Settings files with comments: a member set or taken out, every other byte kept. */
-
 import { describe, expect, it } from "vitest";
 
 import { dropIn, readJsonc, setIn } from "../src/jsonc.js";

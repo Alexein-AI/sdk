@@ -7,8 +7,6 @@ import (
 	"time"
 )
 
-// The settings: from the options, else the environment, else the defaults.
-
 func TestNoKeyIsAnErrorNamingTheVariable(t *testing.T) {
 	t.Setenv("ALEXEIN_API_KEY", "")
 	_, err := New()

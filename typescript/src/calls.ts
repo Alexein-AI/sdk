@@ -1,8 +1,3 @@
-/**
- * Each route as the request it is: path, body and how to read the answer. Written once here and
- * sent by the client; the same requests the Python client sends. Fields left unset are not sent.
- */
-
 import { type Json, compact } from "./json.js";
 import { type Memories, parseMemoriesResult } from "./reads.js";
 import * as reads from "./reads.js";
@@ -126,7 +121,6 @@ export const search = (query: string, o: SearchOptions): Call<SearchResult> =>
     provider: o.provider,
     source: o.source,
     kind: kinds(o.kind),
-    // Only `check` is sent: the old `fast` is turned into it.
     check: o.check ?? (o.fast === undefined ? undefined : !o.fast),
   });
 
@@ -197,7 +191,6 @@ export const item = (id: string): Call<pages.StoredItem | null> =>
 export const status = (ids: string[]): Call<writes.Statuses> =>
   post("status", writes.parseStatuses, { items: ids });
 
-/** A forget naming nothing is a RangeError before sending: it would erase nothing. */
 export function forget(named: ForgetOptions): Call<writes.Forgotten> {
   const body = compact({
     items: named.items?.length ? named.items : undefined,
@@ -213,7 +206,6 @@ export function forget(named: ForgetOptions): Call<writes.Forgotten> {
 export const correct = (ref: string, replacement: string | undefined): Call<writes.Correction> =>
   post("correct", writes.parseCorrection, { ref, replacement });
 
-/** Feedback with no search id is a RangeError before sending: a search that failed open has none. */
 export function feedback(
   searchId: string | null,
   verdict: Verdict,

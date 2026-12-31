@@ -14,23 +14,17 @@ import (
 	"time"
 )
 
-// A client whose every request is answered by a function on a local server, and the requests it
-// was sent. Retries record their pauses instead of sleeping them.
-
 type sent struct {
 	Method string
-	Path   string // without /v2: /memory/search, /me
+	Path   string
 	Header http.Header
-	Body   map[string]any // nil for a GET
+	Body   map[string]any
 }
 
-// route is the request's route: search, users/delete, me.
 func (s sent) route() string {
 	return strings.TrimPrefix(strings.TrimPrefix(s.Path, "/memory/"), "/")
 }
 
-// reply is what the server answers: a status, headers, and a body - JSON of Body, or Text as
-// it is. Hangup closes the connection with no answer.
 type reply struct {
 	Status int
 	Header map[string]string
@@ -43,7 +37,6 @@ func ok(body any) reply { return reply{Status: 200, Body: body} }
 
 func refuse(status int, body any) reply { return reply{Status: status, Body: body} }
 
-// fixture is a JSON document as a value to answer with.
 func fixture(doc string) json.RawMessage { return json.RawMessage(doc) }
 
 type recorder struct {
@@ -109,8 +102,6 @@ func (r *recorder) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	}
 }
 
-// newMemory is a client of a local server that answers each request with answer, and what the
-// server was sent. Without an answer, every request is answered {}.
 func newMemory(t *testing.T, answer func(sent) reply, opts ...Option) (*Client, *recorder) {
 	t.Helper()
 	if answer == nil {
@@ -133,7 +124,6 @@ func newMemory(t *testing.T, answer func(sent) reply, opts ...Option) (*Client, 
 	return client, rec
 }
 
-// dana is the app user "dana" of a client like newMemory's.
 func dana(t *testing.T, answer func(sent) reply, opts ...Option) (*User, *recorder) {
 	t.Helper()
 	client, rec := newMemory(t, answer, opts...)
@@ -144,7 +134,6 @@ func dana(t *testing.T, answer func(sent) reply, opts ...Option) (*User, *record
 	return user, rec
 }
 
-// answers answers each request with the next of replies, the last one again once they run out.
 func answers(replies ...reply) func(sent) reply {
 	var mu sync.Mutex
 	return func(sent) reply {
@@ -158,13 +147,11 @@ func answers(replies ...reply) func(sent) reply {
 	}
 }
 
-// logged is a logger that writes to a buffer, and the buffer.
 func logged() (*slog.Logger, *bytes.Buffer) {
 	var buf bytes.Buffer
 	return slog.New(slog.NewTextHandler(&buf, nil)), &buf
 }
 
-// asJSON is v as compact JSON, to compare request bodies and results with what was expected.
 func asJSON(t *testing.T, v any) string {
 	t.Helper()
 	b, err := json.Marshal(v)
@@ -178,7 +165,6 @@ func asJSON(t *testing.T, v any) string {
 	return out.String()
 }
 
-// sameJSON fails unless got and want are the same JSON, whatever their key order.
 func sameJSON(t *testing.T, got any, want string) {
 	t.Helper()
 	var g, w any

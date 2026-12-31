@@ -1,8 +1,3 @@
-/**
- * What can go wrong, one class per thing a caller would handle differently: the same classes as
- * the Python client's, so what is true of an error there is true here.
- */
-
 import { type Json, list, maybe, maybeCount, object, text } from "./json.js";
 
 /** One field a 422 named, and what it takes. */
@@ -124,7 +119,6 @@ function kindOf(
   return AlexeinError;
 }
 
-/** `[{field, message}]` from a 422's `errors`, or from a validator's `[{loc, msg}]`. */
 function fieldErrors(value: unknown): FieldError[] {
   return list(value).map((entry) => {
     const error = object(entry);
@@ -136,7 +130,6 @@ function fieldErrors(value: unknown): FieldError[] {
   });
 }
 
-/** The error an answer with this status and body is. */
 export function errorFor(status: number, body: Json, requestId: string | null): AlexeinError {
   const errors = fieldErrors(body.errors ?? (Array.isArray(body.detail) ? body.detail : []));
   const detail =
@@ -151,7 +144,6 @@ export function errorFor(status: number, body: Json, requestId: string | null): 
   );
 }
 
-/** What a request that got no answer became: a timeout, or a connection that failed. */
 export function unreached(error: unknown, requestId: string | null = null): AlexeinError {
   const name = error instanceof Error ? error.name : "";
   const said = error instanceof Error ? error.message : String(error);

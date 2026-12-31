@@ -1,15 +1,3 @@
-/**
- * The memory commands - `alexein search`, `add`, `latest`, `open`, `subject`, `summary`, `history`,
- * `status`, `forget` and `export` - each one route of the memory API through `@alexein/sdk`, and
- * `login`, `logout` and `whoami` for the key they use. Each prints what came back for a person to
- * read, or with `--json` the API's JSON as it came, for a script or an agent.
- *
- * The key is `--key`, else `ALEXEIN_API_KEY`, else the one `alexein login` kept. Whose memory is
- * `--user`, else `ALEXEIN_USER`, else the one `login --user` kept, else `me` for a personal key -
- * the person's own memory, as the console and every connected app name it. A project's key has no
- * such default: its app users are its project's, and a command names one.
- */
-
 import { chmodSync, closeSync, openSync, writeSync } from "node:fs";
 import { parseArgs } from "node:util";
 
@@ -27,7 +15,6 @@ import { described } from "./env.js";
 import { memories, outline } from "./outline.js";
 import { Console } from "./ui.js";
 
-/** A command given wrongly: exit 2, as a usage error is everywhere in this CLI. */
 export class Usage extends Error {}
 
 type Value = string | boolean | (string | boolean)[] | undefined;
@@ -37,17 +24,14 @@ interface Flag {
   type: "string" | "boolean";
   multiple?: boolean;
   short?: string;
-  /** How the value is shown in the help: `<date>`. */
   value?: string;
   help: string;
-  /** Taken, and left out of the help: what a command does anyway now. */
   hidden?: boolean;
 }
 
 interface Run {
   user: User;
   v: Values;
-  /** The words after the command. */
   args: string[];
   console: Console;
   json: boolean;
@@ -55,10 +39,8 @@ interface Run {
 }
 
 interface Command {
-  /** What follows the command in its usage line. */
   usage: string;
   about: string;
-  /** The words it takes: none, exactly one, or one or more. */
   takes: "none" | "one" | "some";
   flags: Record<string, Flag>;
   run(r: Run): Promise<number>;
@@ -106,7 +88,6 @@ export const COMMANDS: Record<string, Command> = {
         type: "boolean",
         help: "check each memory against the question: one paid model call",
       },
-      // The old flag: sends check false, which a search is by default.
       fast: { type: "boolean", help: "free and not checked: the default", hidden: true },
     },
     async run({ user, v, args, console, json }) {
@@ -116,7 +97,6 @@ export const COMMANDS: Record<string, Command> = {
         before: text(v.before),
         provider: text(v.provider),
         source: text(v.source),
-        // --check asks for the check; --fast, the old flag, says no; neither leaves it to the API.
         check: v.check ? true : v.fast ? false : undefined,
       });
       if (json) return print(console, found.raw);
@@ -292,7 +272,6 @@ export const COMMANDS: Record<string, Command> = {
   },
 };
 
-/** What every memory command takes besides its own flags. */
 const COMMON: Record<string, Flag> = {
   user: {
     type: "string",
@@ -343,10 +322,8 @@ const ACCOUNT: Record<string, { about: string; flags: Record<string, Flag> }> = 
   },
 };
 
-/** The commands this module answers. */
 export const NAMES = new Set([...Object.keys(COMMANDS), ...Object.keys(ACCOUNT)]);
 
-/** The lines for `--help`'s list of commands. */
 export function summaries(): string[] {
   const all = [
     ...Object.entries(COMMANDS).map(([name, c]) => [`${name} ${c.usage}`.trim(), c.about] as const),
@@ -389,14 +366,12 @@ function parse(argv: string[], flags: Record<string, Flag>) {
   }
 }
 
-/** The key the commands use, and where it came from: `--key`, the environment, or the login. */
 export interface Found {
   key: string;
   from: string;
   saved?: credentials.Saved;
 }
 
-/** `--key`, with `-` read from stdin; nothing piped to `-` is a command given wrongly. */
 function keyGiven(v: Values, stdin: () => string | undefined): string | undefined {
   try {
     return credentials.keyFrom(text(v.key), stdin);
@@ -419,14 +394,12 @@ export function findKey(
   throw new Error("no key: run alexein login, or set ALEXEIN_API_KEY");
 }
 
-/** The address: `--base-url`, else `ALEXEIN_API_URL`, else the login's with its key. */
 export function baseUrlFor(v: Values, shell: credentials.Shell, found: Found): string | undefined {
   return (
     text(v["base-url"]) || shell.env.ALEXEIN_API_URL?.trim() || found.saved?.base_url || undefined
   );
 }
 
-/** Whose memory, by the order the module's note gives; undefined for a project's key unnamed. */
 function userFor(v: Values, shell: credentials.Shell, found: Found, space: string | undefined) {
   return (
     text(v.user) ||
@@ -439,7 +412,6 @@ function userFor(v: Values, shell: credentials.Shell, found: Found, space: strin
 const client = (key: string, baseUrl: string | undefined) =>
   new Memory({ apiKey: key, baseUrl, integration: "cli" });
 
-/** What the memory commands share: how they end on an error. */
 export function failed(console: Console, error: unknown): number {
   if (error instanceof Usage) {
     console.fail(error.message);
@@ -457,13 +429,11 @@ export function failed(console: Console, error: unknown): number {
 }
 
 export interface Io {
-  /** The console to use; else one for the terminal, asking unless `--yes`. */
   console?: Console;
   stdin: () => string | undefined;
   shell?: credentials.Shell;
 }
 
-/** `alexein <name> ...` for a name in `NAMES`. 0 when it did what it was asked. */
 export async function memoryMain(name: string, argv: string[], io: Io): Promise<number> {
   const shell = io.shell ?? credentials.localShell();
   const account = ACCOUNT[name];

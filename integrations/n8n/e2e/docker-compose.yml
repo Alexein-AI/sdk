@@ -1,5 +1,3 @@
-# n8n with this package installed as a community node, for e2e/run.mjs. The package is the build
-# (package.json and dist/) copied to e2e/.package by run.mjs, mounted where `n8n-node dev` links it.
 name: alexein-n8n-e2e
 
 services:

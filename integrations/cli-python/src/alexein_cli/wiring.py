@@ -64,7 +64,6 @@ def _openai_agents(module: str) -> str:
     )
 
 
-# The last lines of every framework's but LangGraph's: where the key is, and the check.
 _KEY = [
     f"  The key is {env.KEY} in .env; load it (python-dotenv) before the",
     "  first run. `alexein-cli doctor` checks it all.",

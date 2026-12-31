@@ -19,7 +19,6 @@ func (u *User) send(ctx context.Context, r request) (json.RawMessage, error) {
 	return u.client.send(ctx, r, u.ID)
 }
 
-// call sends r and reads its answer with parse.
 func call[T any](ctx context.Context, u *User, r request, parse func(json.RawMessage) T) (T, error) {
 	raw, err := u.send(ctx, r)
 	if err != nil {
@@ -29,9 +28,6 @@ func call[T any](ctx context.Context, u *User, r request, parse func(json.RawMes
 	return parse(raw), nil
 }
 
-// rideOut is nil when this client fails open and err is an outage: then it logs it, and the
-// caller answers empty. Memory being down costs a reply its memory, not the reply. A call the
-// caller cancelled is not an outage: its error comes back, so the caller sees its own cancel.
 func (u *User) rideOut(err error, what string) error {
 	var failure *AlexeinError
 	if !u.client.FailOpen || errors.Is(err, context.Canceled) || !errors.As(err, &failure) ||
@@ -113,7 +109,6 @@ func (u *User) Search(ctx context.Context, query string, opts *SearchOptions) (*
 	return result, nil
 }
 
-// checked is Check, or what Fast, its old name, asked for: Fast false was Check true.
 func checked(check, fast *bool) *bool {
 	if check != nil || fast == nil {
 		return check

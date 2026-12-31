@@ -31,14 +31,11 @@ class Settings:
     mode: Mode = "auto"
     """"auto": recall before every reply and save every turn. "tools": the model decides."""
 
-    # -- recall, before each reply (auto mode)
     recall_check: bool = False
     """True checks each memory a recall finds against the question first, at one paid model call
     a recall: more precise and slower, though a reply still waits no longer than
     `recall_timeout`; raise `recall_timeout` with it, or a slower recall is left out of the
     reply."""
-    # 1.5 s: on api.alexein.ai a free search for a caller with history took about 0.7 s at the
-    # service and about 1 s end to end (2026-11-04), so 0.5 s left every reply without memory.
     recall_timeout: float = 1.5
     """The longest a reply waits for memory, in seconds, however many model calls it makes."""
     recall_max_chars: int = 2000
@@ -63,7 +60,6 @@ class Settings:
     """Let recall and memory_search find this call's own turns too. The model has them already,
     so by default they are left out, and only earlier calls are searched."""
 
-    # -- the model's tools
     tool_check: bool = False
     """memory_search checks each memory against the question, as with `recall_check`."""
     tool_timeout: float = 4.0
@@ -77,7 +73,6 @@ class Settings:
     """What a model given the tools is told about its memory, after your instructions. None says
     the mode's own (when to search and save); "" says nothing."""
 
-    # -- saving each turn (auto mode)
     capture_agent_turns: bool = True
     """Save the agent's replies as well as the caller's words. False keeps only the caller's."""
     capture_max_chars: int = 8000

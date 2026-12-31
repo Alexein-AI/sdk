@@ -17,12 +17,8 @@ from alexein_cli import env, scaffold
 from alexein_cli.render import render
 from alexein_cli.ui import Console
 
-# LangGraph's, as `init_chat_model` names it. The OpenAI Agents SDK has a default of its own,
-# which an agent gets when it names none.
 DEFAULT_MODEL = "anthropic:claude-sonnet-5-5"
 
-# The LangChain package each `init_chat_model` provider needs, and the key it reads. A provider
-# not named here still works; its package and key are the developer's to add.
 PROVIDERS = {
     "anthropic": ("langchain-anthropic", "ANTHROPIC_API_KEY"),
     "openai": ("langchain-openai", "OPENAI_API_KEY"),
@@ -77,8 +73,6 @@ def create(name: str, cwd: Path, model: str, options: scaffold.Options, console:
     return 0 if installed else 1
 
 
-# The file each framework's project is built around, beside `memory.py` and `chat.py`, and
-# what the project is, for its pyproject.toml.
 _MAIN = {"langgraph": "graph.py", "openai-agents": "agent.py"}
 _DESCRIBED = {"langgraph": "A LangGraph agent", "openai-agents": "An OpenAI Agents SDK agent"}
 
@@ -165,7 +159,6 @@ def _next(name: str, package: str, unset: list[str], *, langgraph: bool) -> str:
     steps = [(f"uv run -m {package}.chat --user dana", "talk to it")]
     steps += [("uv run langgraph dev", "or open it in LangGraph Studio")] if langgraph else []
     steps += [("uvx alexein-cli doctor", "check the setup")]
-    # The comments line up however long the package's name makes the first command.
     width = max(len(command) for command, _ in steps) + 3
     return "\n".join(
         [

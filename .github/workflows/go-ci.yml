@@ -20,14 +20,12 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        # The oldest Go the module declares, and the newest.
         go: ["1.22", "stable"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ matrix.go }}
-          # Standard library only: there is no go.sum to key a cache on.
           cache: false
       - name: gofmt
         run: |
@@ -35,7 +33,6 @@ jobs:
           if [ -n "$unformatted" ]; then echo "not gofmt-ed: $unformatted"; exit 1; fi
       - run: go vet ./...
       - run: go test -race ./...
-      # The standard library only, now and by accident.
       - name: no dependencies
         run: |
           others=$(go list -deps -test -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./... | grep -v '^github.com/Alexein-AI/sdk/go' || true)

@@ -102,7 +102,6 @@ def test_a_turn_is_recalled_before_the_model_and_saved_after():
 
 def test_a_turn_run_again_saves_under_the_same_ids():
     mem, recorded = wired()
-    # Without an id (langchain-core 1.9 gives each message one unless told not to).
     state = {"messages": [HumanMessage("Hi", id=None), AIMessage("Hello.", id=None)]}
     mem.remember(state, runtime=run({"user_id": "dana"}, thread_id="t-1"))  # type: ignore[arg-type]
     mem.remember(state, runtime=run({"user_id": "dana"}, thread_id="t-1"))  # type: ignore[arg-type]
@@ -114,7 +113,7 @@ def test_check_and_max_chars():
     mem, recorded = wired(check=True, max_chars=30)
     found = mem.recall({"messages": [HumanMessage("hi")]}, runtime=run({"user_id": "d"}))  # type: ignore[arg-type]
     assert recorded.body() == {"query": "hi", "check": True}
-    assert found == {"memory": ""}  # notes and the first memory are longer than 30
+    assert found == {"memory": ""}
 
 
 @pytest.mark.parametrize(
@@ -186,7 +185,7 @@ def test_tools_read_the_user_from_the_run_never_from_the_model():
     assert [t.name for t in mem.tools()] == ["memory_search", "memory_open"]
     for each in tools:
         schema = cast("type[BaseModel]", each.tool_call_schema).model_json_schema()
-        assert list(schema["properties"]) in (["query"], ["ref"], ["text"])  # never the run
+        assert list(schema["properties"]) in (["query"], ["ref"], ["text"])
 
     out = tools_graph(tools).invoke(
         {"messages": [HumanMessage("x")]},
@@ -228,9 +227,6 @@ def test_a_ref_memory_did_not_give_is_said_so():
     mem, _ = wired(lambda r: ok({"detail": "memory holds nothing by this ref"}, status=404))
     out = tools_graph(mem.tools()).invoke({"messages": []}, context={"user_id": "dana"})
     assert "nothing by that ref" in results(out)["c2"]
-
-
-# ----------------------------------------------------------------------- memory being down --
 
 
 def test_a_turn_goes_ahead_when_memory_is_down(caplog: pytest.LogCaptureFixture):
@@ -291,9 +287,6 @@ def test_requests_say_they_came_from_langgraph():
     mem, recorded = wired()
     mem.recall({"messages": [HumanMessage("hi")]}, runtime=run({"user_id": "d"}))  # type: ignore[arg-type]
     assert recorded.last.headers["user-agent"].endswith(" langgraph")
-
-
-# ------------------------------------------------------------------------------- async --
 
 
 @pytest.mark.anyio

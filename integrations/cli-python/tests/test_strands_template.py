@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportIncompatibleMethodOverride=false
-# Strands Agents is installed only with its group: these run with
-# `uv sync --no-default-groups --group dev --group strands`.
 """The `memory.py` that `alexein-cli init strands` writes, given to a Strands `Agent` - with a
 scripted model standing in for a provider - against a recorded memory API: its settings reach the
 client, and its hooks recall and remember for the user the invocation names."""

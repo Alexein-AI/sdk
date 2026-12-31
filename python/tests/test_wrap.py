@@ -24,9 +24,6 @@ USER = "Do I still live in Lisbon?"
 REPLY = "You live in Lisbon."
 
 
-# ---------------------------------------------------------------- the model's side --
-
-
 def _http(lib: ModuleType) -> Any:
     """The HTTP library a model client is built on: httpx, or httpx2 in newer releases."""
     base = lib._base_client
@@ -189,9 +186,6 @@ def response_events(*parts: str) -> list[Any]:
     return [{**e, "sequence_number": n} for n, e in enumerate(events)]
 
 
-# --------------------------------------------------------------- memory's side --
-
-
 def searched(**changes: Any) -> Callable[[httpx.Request], httpx.Response]:
     """Memory answering a search with SEARCHED (changed), and an add with ADDED."""
 
@@ -209,9 +203,6 @@ def adds(recorded: Any) -> list[Any]:
 
 def asked(text: str = USER) -> list[Any]:
     return [{"role": "user", "content": text}]
-
-
-# ------------------------------------------------------------------- Anthropic --
 
 
 def test_anthropic_memory_goes_into_the_system_prompt_and_the_turn_is_saved() -> None:
@@ -258,7 +249,6 @@ def test_a_list_system_prompt_gets_memory_as_a_block_of_its_own() -> None:
     assert system[1]["type"] == "text" and system[1]["text"].startswith(HEADER)
 
 
-# `fast=False`, the old way to ask for the check, still asks for it.
 @pytest.mark.parametrize("checked", [{"check": True}, {"fast": False}])
 def test_what_memory_judges_not_to_hold_the_answer_is_left_out(checked: dict[str, Any]) -> None:
     mem, recorded = memory(searched(answerable=False))
@@ -276,7 +266,7 @@ def test_what_memory_judges_not_to_hold_the_answer_is_left_out(checked: dict[str
 def test_a_slow_memory_is_not_waited_for_past_the_budget() -> None:
     def slow(request: httpx.Request) -> httpx.Response:
         if route(request) == "search":
-            threading.Event().wait(0.5)  # time.sleep is a no-op in these tests (conftest)
+            threading.Event().wait(0.5)
         return searched()(request)
 
     mem, _ = memory(slow)
@@ -545,9 +535,6 @@ async def test_an_async_client_waits_no_longer_than_the_budget() -> None:
     assert "system" not in model.bodies[0]
 
 
-# ---------------------------------------------------------------------- OpenAI --
-
-
 def test_chat_memory_follows_the_system_message() -> None:
     mem, recorded = memory(searched())
     model = Model(openai, lambda path, body: completion())
@@ -678,9 +665,6 @@ async def test_async_openai_streams() -> None:
     assert [i["text"] for i in adds(recorded)] == [USER, REPLY, USER, REPLY]
 
 
-# ----------------------------------------------------------------------- the block --
-
-
 def _found(memories: list[Any], **changes: Any) -> Any:
     from alexein import SearchResult
 
@@ -741,9 +725,6 @@ def test_no_look_alike_can_close_or_fake_the_fence() -> None:
         assert c in "()/ -+" or c.isalnum(), repr(c)
 
 
-# ----------------------------------------------------------------------- the gate --
-
-
 ACKS = [
     "thanks!",
     "ok, do it",
@@ -773,11 +754,9 @@ def test_a_thank_you_looks_nothing_up_and_adds_nothing() -> None:
 
     assert recorded.bodies("search") == []
     assert all("system" not in b for b in model.bodies)
-    assert len(adds(recorded)) == 2 * len(ACKS)  # the exchanges are still saved
+    assert len(adds(recorded)) == 2 * len(ACKS)
 
 
-# Questions as people ask them, and the memory that answers each: the answer is shown, though it
-# shares no word with the question.
 ANSWERS = [
     ("Where do I live?", "Dana moved to Lisbon for a job at Acme."),
     ("What's my favourite food?", "Dana loves sushi, especially salmon nigiri."),
@@ -809,7 +788,7 @@ def test_the_memory_that_answers_is_shown(question: str, answer: str) -> None:
 
 
 def test_what_memory_lists_after_the_excerpts_is_left_out() -> None:
-    after = {"type": "known", "text": "Dana likes jazz."}  # the rest of what memory holds
+    after = {"type": "known", "text": "Dana likes jazz."}
     memories = [{"type": "known", "text": "Dana lives in Lisbon."}, EXCERPT, after]
     mem, _ = memory(searched(memories=memories))
     model = Model(anthropic, lambda path, body: message())
@@ -842,8 +821,6 @@ def test_a_memory_is_shown_once_a_session_across_wrapped_clients() -> None:
     assert again is not None and again.chars == 0
 
 
-# Names in our keys' prefixes, kept: a key is exactly 43 characters after it, one a capital or a
-# digit, with no key character on either side.
 KEPT_NAMES = (
     "g.ax_row_dendrogram.set_visible(False)",
     "ax_histogram_of_the_residuals_against_fitted_values_by_group",
@@ -928,8 +905,7 @@ def test_a_backlog_of_saves_drops_the_oldest(monkeypatch: pytest.MonkeyPatch) ->
     memory_of(claude).flush(timeout=5)
 
     saved = [i["text"] for i in adds(recorded) if i["role"] == "user"]
-    assert len(saved) <= 2 + 3  # two being saved when the backlog filled, and the queue's three
-    # Kept, not last: two threads drain the queue, so the last saves can land in either order.
+    assert len(saved) <= 2 + 3
     assert "Turn 9 about Lisbon" in saved
 
 
@@ -979,4 +955,4 @@ def test_exit_waits_briefly_for_a_backlog() -> None:
     started = time.monotonic()
     subprocess.run([sys.executable, "-c", EXITING], check=True, timeout=30)
 
-    assert time.monotonic() - started < 8  # the saves hang for a minute; exit waits two seconds
+    assert time.monotonic() - started < 8

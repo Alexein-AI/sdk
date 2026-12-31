@@ -8,8 +8,6 @@ import re
 import unicodedata
 from typing import Any
 
-# Words a go-ahead, a thank-you or a greeting is made of. A message of these alone (and perhaps
-# one name: "Thanks Claude!") asks nothing memory could answer.
 ACK_WORDS = frozenset(
     """
     thanks thank thx ty you so much very many ok okay kk yes yeah yep yup no nope nah sure great
@@ -20,7 +18,6 @@ ACK_WORDS = frozenset(
     agree understood makes sense love is was that's
     """.split()  # noqa: SIM905 - a word list reads better as words
 )
-# The words such a message opens with, when it adds one name of its own ("Thanks Claude").
 ACK_OPENERS = frozenset(
     """
     thanks thank thx ty ok okay kk yes yeah yep yup no nope nah sure great cool nice perfect
@@ -72,10 +69,6 @@ def relevant(
     return kept
 
 
-# Every character a model may read as an angle bracket - the ASCII ones, their fullwidth, small,
-# vertical, mathematical, ornamental and quotation-mark forms - made a parenthesis, which no tag
-# is written with; and the ampersand that starts an entity. Format characters (zero-width,
-# bidi, tag characters) are dropped, and every other control or line break is a space.
 _OPENS = (
     "\u003c\u00ab\u2039\u02c2\u1438\u2329\u27e8\u27ea\u276c\u276e\u2770\u2991\u29fc"
     "\u3008\u300a\ufe3d\ufe3f\ufe64\uff1c\u226a"
@@ -97,7 +90,6 @@ def inert(text: str) -> str:
     return " ".join(kept.translate(_MARKUP).split())
 
 
-# Secrets, by their shape: never sent as a search. Simple patterns, as a backstop.
 _SECRET = "[secret]"
 _SECRETS: list[tuple[re.Pattern[str], str]] = [
     (
@@ -110,7 +102,6 @@ _SECRETS: list[tuple[re.Pattern[str], str]] = [
     (
         re.compile(
             r"\b(?:sk-(?:ant-|proj-)?[A-Za-z0-9_\-]{16,}"
-            # An Alexein key: the prefix, then exactly 43 characters, one a capital or a digit.
             r"|(?<![A-Za-z0-9_\-])(?:tm|ax)_(?=[A-Za-z0-9_\-]{0,42}[A-Z0-9])"
             r"[A-Za-z0-9_\-]{43}(?![A-Za-z0-9_\-])"
             r"|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
@@ -137,7 +128,6 @@ _SECRETS: list[tuple[re.Pattern[str], str]] = [
         r"\1" + _SECRET,
     ),
 ]
-# A run of digits as people write one: groups split by single spaces, dashes or dots.
 _DIGITS = re.compile(r"(?<![\w])\+?\d(?:[ .\-]?\d){6,}(?![\w])")
 
 
@@ -153,7 +143,6 @@ def _number(found: re.Match[str]) -> str:
     digits = re.sub(r"\D", "", found.group())
     if 13 <= len(digits) <= 19 and _luhn(digits):
         return "[card number]"
-    # Nine digits at least, or a leading +: a date (2026-10-01) has eight.
     if len(digits) <= 15 and (len(digits) >= 9 or found.group().startswith("+")):
         return "[phone number]"
     return found.group()

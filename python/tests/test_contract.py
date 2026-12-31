@@ -13,7 +13,7 @@ from conftest import answer, memory
 
 DOCUMENT = json.loads((Path(__file__).parents[2] / "contract" / "openapi.json").read_text())
 SCHEMAS = DOCUMENT["components"]["schemas"]
-PREFIX = "/v2"  # the document's server is `https://api.alexein.ai/v2`
+PREFIX = "/v2"
 
 
 def every_request() -> list[httpx.Request]:
@@ -124,13 +124,6 @@ def test_every_item_and_author_field_is_one_the_api_takes():
     assert set(item["author"]) <= set(SCHEMAS["Author"]["properties"])
 
 
-# Documented, and left out of the client on purpose. `events/lookup` (2026-11-04) is the console's:
-# it takes the ingestion service's own event ids, which a customer never holds, and answers in a
-# shape no other route has (`phase`, `queueComplete`, `occurredAt`). The TypeScript client leaves
-# out the same routes (`test/contract.test.ts`).
-# `search` and `profile` as a GET (2026-12-01) put their arguments in the address, for a quick
-# look with curl; the client sends the POST, which takes every field and keeps a question out of
-# the URL.
 NOT_OFFERED = {
     ("post", "/memory/events/lookup"),
     ("get", "/memory/search"),
@@ -148,7 +141,6 @@ def test_every_route_in_the_document_has_a_method():
 def test_the_document_is_the_version_this_client_speaks():
     from alexein import __version__
 
-    # A patch release (0.3.1) is the client's own; any 0.3.x speaks the API's 0.3.
     def minor(version: str) -> list[str]:
         return version.split(".")[:2]
 

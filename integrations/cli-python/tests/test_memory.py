@@ -111,9 +111,6 @@ def body(request: httpx.Request) -> Any:
     return json.loads(request.content or b"{}")
 
 
-# ------------------------------------------------------------------------ the memory commands --
-
-
 def test_search_prints_what_the_users_memory_holds(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -287,9 +284,6 @@ def test_says_when_there_is_no_key_and_when_the_service_does_not_know_it(
     assert code == 1 and "the service does not know this key" in said
 
 
-# ------------------------------------------------------------------ login, whoami, logout --
-
-
 def test_login_keeps_the_key_in_the_keychain_and_the_rest_in_the_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -372,7 +366,6 @@ def test_key_and_the_environment_come_before_the_login(
     run(["login", "--key", "tm_kept", "--user", "dana"], shell)
     _, said = run(["whoami"], shell)
     assert "from     ALEXEIN_API_KEY" in said
-    # The login's user goes with the login's key, not with another.
     assert "user     none: name one with --user or ALEXEIN_USER" in said
 
 

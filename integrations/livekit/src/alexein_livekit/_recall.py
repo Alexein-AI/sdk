@@ -30,20 +30,13 @@ from alexein_livekit._settings import HEADER, Settings
 
 log = logging.getLogger("alexein.livekit")
 
-# A short reply is searched with the agent's words before it (`_lines.SHORT`).
 _ASKED_CHARS = 300
 _QUERY_CHARS = 1000
 
-# Lookups held at once: one turn's question, and a few preemptive tries at it.
 _REUSED = 8
 
 _ABOUT = "What should I know about this person?"
-# The last excerpts (`recall_recent`), newest first, are shown after what the search matched: the
-# call before this one often holds what a question needs without naming it, such as the "I'm
-# vegetarian" behind "suggest a dinner", or an appointment that moved. Fetched once a call, so no
-# turn waits.
 
-# The marker on what recall adds to a prompt, so capture never saves it as something said.
 MARK = "alexein"
 
 
@@ -81,9 +74,6 @@ def question(
     return None
 
 
-# Every character a model may read as an angle bracket, and the ampersand that starts an entity:
-# with none of them left, no tag and no `&lt;` can be spelled, however it is hidden, and the rest
-# of the text (m², 10⁶, an emoji, a Persian word) is left exactly as it was said.
 _MARKUP = str.maketrans(
     {c: "‹" for c in "<＜﹤〈⟨"} | {c: "›" for c in ">＞﹥〉⟩"} | {"&": "＆"}  # noqa: RUF001
 )
@@ -105,13 +95,8 @@ def place(chat_ctx: llm.ChatContext, said: llm.ChatMessage, text: str) -> None:
     ident = f"{MARK}_{said.id}"
     if said not in items or any(item.id == ident for item in items):
         return
-    # By place, not by time: LiveKit 1.5 stamps the instructions within a millisecond of the
-    # user's words, and inserting by time put memory ahead of the system prompt. The time given
-    # keeps the list in order for whatever sorts it later.
     at = items.index(said)
     floor = items[at - 1].created_at if at else said.created_at - 1e-3
-    # As the assistant, as LiveKit's own retrieval example does: on several providers a system
-    # message after the first reaches the model as user-written <instructions>.
     recalled = llm.ChatMessage(
         id=ident,
         role="assistant",
@@ -128,7 +113,6 @@ class Recall:
     `recall_timeout` seconds after it started, by every model call of the turn together."""
 
     settings: Settings = field(default_factory=Settings)
-    # The call's session: what is saved under it is this call's, and left out of every lookup.
     session: str = ""
     last: RecallInfo | None = None
     _known: list[str] = field(default_factory=list[str])
@@ -161,7 +145,7 @@ class Recall:
         try:
             asyncio.get_running_loop()
         except RuntimeError:
-            return  # started by the first recall instead
+            return
         self._start_about()
 
     async def context(self, user: AsyncUser, query: str) -> str:
@@ -174,15 +158,14 @@ class Recall:
             left = max(0.0, started + self.settings.recall_timeout - now)
             found = await asyncio.wait_for(asyncio.shield(lookup), left)
         except TimeoutError:
-            # The lookup goes on: a preemptive retry or a tool's follow-up may still use it.
             self._done(now, 0, timed_out=True, reused=reused)
             return ""
         except asyncio.CancelledError:
             current = asyncio.current_task()
-            cancelling = getattr(current, "cancelling", lambda: 0)()  # Python 3.11 and newer
+            cancelling = getattr(current, "cancelling", lambda: 0)()
             if cancelling or not lookup.cancelled():
-                raise  # the reply itself was cancelled
-            return ""  # the call is closing, and took the lookup with it
+                raise
+            return ""
         text = wrap(found, self.settings.recall_header) if found else ""
         self._done(now, len(text), failed=found is None, reused=reused)
         return text
@@ -261,7 +244,7 @@ class Recall:
         """Never raises: a call goes on however memory fails, a proxy's HTML page included."""
         try:
             found = await user.search(query, check=check or None, **where)
-        except NotFoundError:  # nothing has been saved for this user yet (an older service)
+        except NotFoundError:
             return SearchResult.parse({"query": query})
         except Exception as error:
             self._warn(error)
@@ -269,8 +252,6 @@ class Recall:
         return None if found.failed else found
 
     def _warn(self, error: Exception) -> None:
-        # Once per kind of failure: an outage would otherwise log every turn of every call. The
-        # service's own words are left out, since they name the app user.
         kind = type(error).__name__
         if kind in self._warned:
             return

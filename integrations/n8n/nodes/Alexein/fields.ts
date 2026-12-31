@@ -1,12 +1,9 @@
 import type { INodeProperties } from 'n8n-workflow';
 
-// Each operation's value is the route it calls, /v2/memory/<value>, but for `openItems`
-// (open_items) and `deleteUser` (users/delete): `route()` in requests.ts.
 const show = (...operation: string[]) => ({
 	displayOptions: { show: { resource: ['memory'], operation } },
 });
 
-// A paged operation's fields when it returns one page: the page's length, and where it starts.
 const onePage = (operation: string) => ({
 	displayOptions: { show: { resource: ['memory'], operation: [operation], returnAll: [false] } },
 });
@@ -176,8 +173,6 @@ export const operations: INodeProperties[] = [
 	},
 ];
 
-// Narrowing a read by where a memory came from. `provider` and `source` are what a connected app
-// delivered; `kind` is an item's kind or a connected app's own.
 const origin: INodeProperties[] = [
 	{
 		displayName: 'Kind',
@@ -231,7 +226,6 @@ const before = (description: string): INodeProperties => ({
 	description,
 });
 
-// Return All, Limit and Cursor for a paged operation.
 function paged(operation: string, max: number): INodeProperties[] {
 	return [
 		{
@@ -263,7 +257,6 @@ function paged(operation: string, max: number): INodeProperties[] {
 }
 
 export const fields: INodeProperties[] = [
-	// Add
 	{
 		displayName: 'Text',
 		name: 'text',
@@ -386,7 +379,6 @@ export const fields: INodeProperties[] = [
 		],
 	},
 
-	// Search
 	{
 		displayName: 'Query',
 		name: 'query',
@@ -405,8 +397,6 @@ export const fields: INodeProperties[] = [
 		description:
 			'Whether to check each memory against the query first, at one paid model call. Off, the search is free.',
 	},
-	// The old name, before Check Each Memory: never shown, here only so n8n keeps the value a
-	// workflow saved with it (Fast off asked for the check), which `request` still reads.
 	{
 		displayName: 'Fast',
 		name: 'fast',
@@ -437,7 +427,6 @@ export const fields: INodeProperties[] = [
 		],
 	},
 
-	// Get History
 	{
 		displayName: 'Subject',
 		name: 'subject',
@@ -457,7 +446,6 @@ export const fields: INodeProperties[] = [
 		description: 'Only this attribute of the subject. Every attribute when empty.',
 	},
 
-	// Get Latest
 	{
 		displayName: 'Limit',
 		name: 'k',
@@ -490,7 +478,6 @@ export const fields: INodeProperties[] = [
 		],
 	},
 
-	// Find Phrase
 	{
 		displayName: 'Phrase',
 		name: 'pattern',
@@ -519,7 +506,6 @@ export const fields: INodeProperties[] = [
 		options: origin,
 	},
 
-	// Open, Get Surrounding Excerpts
 	{
 		displayName: 'Ref',
 		name: 'ref',
@@ -540,7 +526,6 @@ export const fields: INodeProperties[] = [
 		description: 'How many excerpts to get on each side',
 	},
 
-	// Get Open Items
 	{
 		displayName: 'Limit',
 		name: 'limit',
@@ -600,7 +585,6 @@ export const fields: INodeProperties[] = [
 		],
 	},
 
-	// List Facts, List Items, Export, List App Users
 	...paged('facts', 100),
 	...paged('items', 200),
 	{
@@ -615,7 +599,6 @@ export const fields: INodeProperties[] = [
 	...paged('export', 500),
 	...paged('users', 500),
 
-	// Get Item, Get Versions
 	{
 		displayName: 'Item ID',
 		name: 'itemId',
@@ -626,7 +609,6 @@ export const fields: INodeProperties[] = [
 		description: 'The ID the item was added with',
 	},
 
-	// Get Status
 	{
 		displayName: 'Item IDs',
 		name: 'ids',
@@ -638,7 +620,6 @@ export const fields: INodeProperties[] = [
 			'The IDs items were added with, or that Add answered, separated by commas. Up to 500.',
 	},
 
-	// Forget
 	{
 		displayName: 'Item IDs',
 		name: 'items',
@@ -665,7 +646,6 @@ export const fields: INodeProperties[] = [
 			"Refs to forget, separated by commas: a fact's forgets the messages it came from and all learned from them; an excerpt's, its whole conversation",
 	},
 
-	// Correct
 	{
 		displayName: 'Ref',
 		name: 'ref',

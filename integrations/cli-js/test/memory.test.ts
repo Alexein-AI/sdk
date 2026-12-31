@@ -1,9 +1,3 @@
-/**
- * The memory commands, `login`, `logout` and `whoami`: what each sends through the real
- * `@alexein/sdk` to a recorded API, what it prints, and where a login keeps its key - with the
- * keychain a stand-in over a scratch directory.
- */
-
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -35,13 +29,11 @@ const PROJECT = {
 };
 const PERSONAL = { kind: "key", writes: true, org: "org_1", org_name: "Dana", space: "personal" };
 
-/** The API as `recorded.ts` answers it, with `me` the key `who` describes. */
 const as =
   (who: object, more: Respond = answer): Respond =>
   (route, body) =>
     route === "me" ? Response.json(who) : more(route, body);
 
-/** A computer whose keychain is a map: `secret-tool` on Linux, `security` on macOS, or none. */
 class Computer implements Shell {
   readonly home = mkdtempSync(join(tmpdir(), "home-"));
   readonly env: NodeJS.ProcessEnv;
@@ -111,7 +103,7 @@ describe("the memory commands", () => {
     expect(code).toBe(0);
     expect(sent.map((s) => s.route)).toEqual(["search"]);
     expect(sent[0]!.body).toMatchObject({ query: "where does dana live" });
-    expect(sent[0]!.body).not.toHaveProperty("check"); // the API's default: free, not checked
+    expect(sent[0]!.body).not.toHaveProperty("check");
     expect(header(sent, "X-Alexein-User")).toEqual(["dana"]);
     expect(said).toContain("known\n  Dana lives in Lisbon.");
     expect(said).toContain(
@@ -377,7 +369,6 @@ describe("login, whoami and logout", () => {
     await run(["login", "--key", "tm_kept", "--user", "dana"], { shell });
     const who = await run(["whoami"], { shell });
     expect(who.said).toContain("from     ALEXEIN_API_KEY");
-    // The login's user goes with the login's key, not with another.
     expect(who.said).toContain("user     none: name one with --user or ALEXEIN_USER");
   });
 });

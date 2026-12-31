@@ -1,8 +1,3 @@
-/**
- * `failOpen`: memory being down costs a search its answer and an add its save, not the caller its
- * turn. A wrong key or a wrong request still throws, and so does every other method.
- */
-
 import { describe, expect, it } from "vitest";
 import {
   AuthenticationError,

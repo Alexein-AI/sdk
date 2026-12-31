@@ -1,5 +1,3 @@
-/** `connect`: which tools it finds, what it runs or writes for each, and what it leaves alone. */
-
 import {
   chmodSync,
   existsSync,
@@ -37,7 +35,6 @@ import { Console } from "../src/ui.js";
 const homes: string[] = [];
 afterEach(() => homes.splice(0).forEach((home) => rmSync(home, { recursive: true, force: true })));
 
-/** A computer with `commands` on PATH, each answering `list` with `listed`, over a scratch home. */
 class Computer implements Host {
   readonly home = mkdtempSync(join(tmpdir(), "home-"));
   platform: NodeJS.Platform = "linux";
@@ -65,7 +62,6 @@ class Computer implements Host {
       const out = this.listed[`${command} ${args[0]}`] ?? "";
       return { code: ["get", "inspect"].includes(args[1] ?? "") && !out ? 1 : 0, out };
     }
-    // A command fails by its name, or by the start of its line: `opencode plugin`.
     const fails = [...this.failing].some((f) => f === command || line.startsWith(`${f} `));
     return fails
       ? { code: 1, out: "something went wrong\nError: not signed in" }
@@ -93,7 +89,6 @@ class Computer implements Host {
   }
 }
 
-/** A computer whose failing commands print the line they were run with, as some tools do. */
 class Echoing extends Computer {
   override run(command: string, args: string[]) {
     const done = super.run(command, args);
@@ -175,7 +170,6 @@ describe("connect", () => {
     expect(existsSync(join(computer.home, ".cursor/mcp.json.bak"))).toBe(true);
     expect(said).toContain("added    Grok Build (~/.cursor/mcp.json)");
 
-    // Again: the copy kept is still the file as the person had it, not this run's.
     const first = readFileSync(join(computer.home, ".cursor/mcp.json.bak"), "utf8");
     await run(computer, { force: true });
     expect(readFileSync(join(computer.home, ".cursor/mcp.json.bak"), "utf8")).toBe(first);
@@ -212,7 +206,6 @@ describe("connect", () => {
   });
 
   it("puts Copilot's headers after its name and address", async () => {
-    // Copilot's --header, like Claude Code's, takes every value after it.
     const computer = new Computer(["copilot"]);
     await run(computer, { key: "tm_secret" });
     expect(computer.ran).toEqual([
@@ -460,13 +453,11 @@ describe("connect", () => {
       `node "${script}" run codex prompt`,
     );
     expect(written.hooks.SessionEnd[0].hooks[0].command).toBe(`node "${script}" run codex flush`);
-    // Codex allows SessionEnd at most 3 seconds.
     expect(written.hooks.SessionEnd[0].hooks[0].timeout).toBe(2);
     expect(existsSync(join(computer.home, ".codex/hooks.json.bak"))).toBe(true);
     expect(computer.ran).toEqual([`codex mcp add ${NAME} -- node ${script} run codex mcp`]);
     expect(said).toContain("added    Codex (Alexein's hooks and codex mcp add)");
 
-    // Again, with --force: the same hooks once, not twice, and the script as shipped.
     writeFileSync(script, "old");
     await run(computer, { force: true });
     const again = computer.json(".codex/hooks.json");
@@ -487,7 +478,6 @@ describe("connect", () => {
     );
     expect(skill).toMatch(/^---\nname: alexein-memory\ndescription: /);
 
-    // An older copy is replaced; a skill of their own under that name is left as it is.
     writeFileSync(codexSkill(computer), skill.replace("Save as you go", "Save"));
     await run(computer, { force: true });
     expect(readFileSync(codexSkill(computer), "utf8")).toBe(skill);
@@ -532,7 +522,6 @@ describe("connect", () => {
     );
     expect(existsSync(codexSkill(listed))).toBe(false);
 
-    // Hooks alone, the server already gone: found by its hooks, and they go.
     const hooksOnly = new Computer(["codex"]);
     await run(hooksOnly);
     const left = await run(hooksOnly, { remove: true });
@@ -636,8 +625,6 @@ describe("connect", () => {
     );
     expect(said).toMatch(/OpenClaw\s+send \/alexein sign-in to your agent/);
 
-    // At a terminal, OpenClaw's install runs there, for the person to review what it asks for;
-    // neither offers a sign-in of its own.
     const asked = new Computer(["openclaw"]);
     await run(asked, {}, ["y"]);
     expect(asked.attached).toEqual(["openclaw plugins install npm:@alexein/openclaw"]);
@@ -664,8 +651,6 @@ describe("connect", () => {
     ]);
     expect(said).toContain("added    OpenClaw (the Alexein AI plugin)");
 
-    // Where the plugin is in already, it is updated, even with --force, and the server listed is
-    // its own: there is none of connect's to take out.
     const again = new Computer(["openclaw"], {
       "openclaw plugins": "alexein  loaded",
       "openclaw mcp": "alexein (plugin)",
@@ -711,7 +696,6 @@ describe("connect", () => {
     );
     expect(said).toMatch(/OpenCode\s+run opencode mcp auth alexein/);
     expect(said).toContain("Sign in to OpenCode now?");
-    // OpenClaw's install ran in the terminal, so all there is to say is that it failed.
     expect(said).toContain("openclaw plugins failed");
     expect(said).toMatch(/OpenClaw\s+run openclaw mcp login alexein/);
   });
@@ -835,7 +819,6 @@ describe("connect, the agents added in 0.8", () => {
       /Grok Build terminal\s+start grok: the sign-in opens in your browser \(or run \/alexein:sign-in\)/,
     );
 
-    // The server an earlier connect added goes first: the plugin's has its name.
     const before = new Computer(["grok"], { "grok mcp": "alexein  http" });
     await run(before, { force: true });
     expect(before.ran).toEqual([
@@ -851,8 +834,6 @@ describe("connect, the agents added in 0.8", () => {
       `grok mcp add --transport http ${NAME} ${URL}`,
     ]);
 
-    // An installed plugin is updated, since Grok refuses to install it twice, and taken out again.
-    // An update that fails leaves it as it was, with no server beside it.
     const installed = new Computer(["grok"], { "grok plugin": "alexein-68617f37: alexein [git]" });
     await run(installed, { force: true });
     expect(installed.ran).toEqual([`grok plugin update ${NAME}`]);
@@ -1275,7 +1256,6 @@ describe("connect, beside the plugins and other runs", () => {
       "added    Claude Code (claude mcp add: the plugin did not install (fatal: unable to access 'https://github.com/Alexein-AI/claude-plugins.git/': Failed to connect to 127.0.0.1 port 9))",
     );
     expect(said).not.toContain("and the repository exists");
-    // The server alone signs in as a server does.
     expect(computer.attached).toEqual([`claude mcp login ${NAME}`]);
   });
 
@@ -1452,7 +1432,6 @@ describe("connect, beside the plugins and other runs", () => {
     expect(said).toContain("mcp.json is read-only; change it by hand");
   });
 
-  /** A computer whose tools all have Alexein's plugin installed by an earlier connect. */
   const plugged = () =>
     new Computer(["claude", "copilot", "agy", "opencode", "openclaw", "grok"], {
       "claude plugin": "  ❯ alexein@alexein\n    Version: 0.3.8",
@@ -1479,7 +1458,6 @@ describe("connect, beside the plugins and other runs", () => {
       "opencode plugin update @alexein/opencode",
       `grok plugin update ${NAME}`,
     ]);
-    // OpenClaw's update runs in the terminal, as its install does: it may ask to confirm.
     expect(computer.attached).toEqual([`openclaw plugins update ${NAME}`]);
     expect(said).toContain("updated  Claude Code (the Alexein AI plugin)");
     expect(said).toContain("updated  Grok Build terminal (the Alexein AI plugin)");
@@ -1487,7 +1465,6 @@ describe("connect, beside the plugins and other runs", () => {
       "skipped  Antigravity: its CLI has no command that updates a plugin: run agy plugin uninstall alexein-ai, then connect again",
     );
     expect(said).toContain("Start a new session in each tool updated");
-    // Signed in already: no sign-in lines.
     expect(said).not.toContain("Sign in to Alexein");
   });
 
@@ -1544,7 +1521,6 @@ describe("connect, beside the plugins and other runs", () => {
       },
     });
 
-    // On an update too, and in CLAUDE_CONFIG_DIR where it is set.
     const moved = plugged();
     moved.commands.splice(1);
     moved.env.CLAUDE_CONFIG_DIR = join(moved.home, "claude-config");
@@ -1555,7 +1531,6 @@ describe("connect, beside the plugins and other runs", () => {
       moved.json("claude-config/settings.json").extraKnownMarketplaces.alexein.autoUpdate,
     ).toBe(true);
 
-    // Turned off by the person: left off. Not declared there: nothing is written.
     const off = {
       extraKnownMarketplaces: {
         alexein: { ...declared.extraKnownMarketplaces.alexein, autoUpdate: false },

@@ -1,5 +1,3 @@
-/** Settings from options, the environment and defaults; base URLs; app user ids; the User-Agent. */
-
 import { describe, expect, it, vi } from "vitest";
 import {
   AlexeinError,
@@ -91,11 +89,11 @@ describe("an app user id", () => {
     "a",
     "A.b-c_d",
     "9lives",
-    "6f1c2b9e-3d4a-4e5f-8a7b-9c0d1e2f3a4b", // a UUID
+    "6f1c2b9e-3d4a-4e5f-8a7b-9c0d1e2f3a4b",
     "dana@example.com",
     "auth0|5f7c8ec7c33c6c004bbafe82",
     "dana smith",
-    "x".repeat(128), // the API's longest (2026-11-23: any id an app already has)
+    "x".repeat(128),
   ])("takes %j", (id) => {
     expect(memory().client.user(id).id).toBe(id);
   });

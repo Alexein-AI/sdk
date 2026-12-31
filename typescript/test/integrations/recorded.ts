@@ -1,5 +1,3 @@
-/** A memory API that answers as the real one does, and a client whose requests are recorded. */
-
 import { Memory } from "../../src/index.js";
 
 export interface Sent {
@@ -34,7 +32,6 @@ export const SEARCHED = {
 
 export const OPENED = { memory: SEARCHED.memories[2] };
 
-/** The route after `/v2/memory/`. */
 const routeOf = (url: string) => new URL(url).pathname.replace(/^\/v2\/(memory\/)?/, "");
 
 export function answer(route: string): Response {
@@ -47,7 +44,6 @@ export function answer(route: string): Response {
 export const down = () => Response.json({ detail: "briefly unavailable" }, { status: 503 });
 export const wrongKey = () => Response.json({ detail: "bad key" }, { status: 401 });
 
-/** A client answered by `respond`, as an integration makes its own: fail-open unless strict. */
 export function recorded(respond: Respond = answer, integration: string, failOpen = true) {
   const sent: Sent[] = [];
   const memory = new Memory({

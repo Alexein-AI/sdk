@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false
-# LangChain comes with the dev group; `--group langchain` holds it at 1.2.11 or newer, as
-# `alexein[langchain]` does.
 """The `memory.py` that `alexein-cli init langchain` writes, given to LangChain's own
 `create_agent` - with its fake chat model standing in for a provider - against a recorded memory
 API: its settings reach the client, and the middleware it makes recalls, remembers and offers the
@@ -76,7 +74,7 @@ def test_a_run_is_recalled_before_the_model_and_saved_after(
     assert out["messages"][-1].text == "You live in Lisbon."
     assert recorded.routes() == ["search", "add"]
     assert recorded.users() == {"dana"}
-    assert recorded.timeouts == [module.TIMEOUT]  # the client, made on first use
+    assert recorded.timeouts == [module.TIMEOUT]
     assert recorded.last.headers["user-agent"].endswith(" langchain")
     assert recorded.bodies("search") == [{"query": "Where do I live?"}]
     assert "- Dana lives in Lisbon." in system(model.seen[0])

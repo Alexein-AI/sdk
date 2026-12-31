@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false, reportUntypedBaseClass=false, reportIncompatibleMethodOverride=false, reportIncompatibleVariableOverride=false, reportGeneralTypeIssues=false, reportCallIssue=false
-# Pydantic AI and CrewAI are never installed together (pyproject.toml): where Pydantic AI is not,
-# its types are unknown, and these checks would fail on that alone.
 """Long-term memory for Pydantic AI: `pip install "alexein[pydantic-ai]"`. Needs Pydantic AI
 2.77 or newer (`pydantic-ai` or `pydantic-ai-slim`).
 
@@ -80,8 +78,6 @@ class MemoryDeps:
     session_id: str | None = None
 
 
-# The clients made on first use, one per event loop: an async client belongs to the loop it first
-# ran on, and `run_sync` from another thread runs on another loop.
 _made: weakref.WeakKeyDictionary[
     asyncio.AbstractEventLoop, dict[tuple[bool, float], AsyncMemory]
 ] = weakref.WeakKeyDictionary()
@@ -150,14 +146,14 @@ class AlexeinMemory(AbstractCapability[Any]):
     tools: bool = True
     write: bool = False
     id: str | None = "alexein_memory"
-    fast: InitVar[bool | None] = None  # the old name for `check`, the other way round: still taken
+    fast: InitVar[bool | None] = None
 
     def __post_init__(self, fast: bool | None) -> None:
         self.check = shared.checking(self.check, fast)
 
     @classmethod
     def get_serialization_name(cls) -> str | None:
-        return None  # takes a client, so not built from an agent spec
+        return None
 
     def _client(self) -> AsyncMemory:
         if self.client is not None:
@@ -186,22 +182,20 @@ class AlexeinMemory(AbstractCapability[Any]):
     async def _search(self, user: AsyncUser, query: str) -> SearchResult | None:
         try:
             found = await user.search(query[-shared.MAX_QUERY :], check=self.check or None)
-        except NotFoundError:  # nothing saved for this user yet
+        except NotFoundError:
             return None
         except AlexeinError as error:
             shared.ride_out(error, self.strict)
             return None
         return None if found.failed else found
 
-    # ----------------------------------------------------------------- recall and remember --
-
     async def before_run(self, ctx: RunContext[Any]) -> None:
         """Before the run: what memory holds for the prompt, put just before it, as data."""
         if not self.recall:
             return
-        user = self.user(ctx.deps)  # a run with no user stops here, before the model
+        user = self.user(ctx.deps)
         asked = _text(ctx.prompt).strip()
-        if not asked:  # resumed, or continued without a prompt: recalled when it was asked
+        if not asked:
             return
         found = await self._search(user, asked)
         text = found.context(self.max_chars) if found else ""
@@ -233,8 +227,6 @@ class AlexeinMemory(AbstractCapability[Any]):
             await user.add(items, session=session)
         except AlexeinError as error:
             shared.ride_out(error, self.strict)
-
-    # ------------------------------------------------------------------------------- tools --
 
     def get_toolset(self) -> FunctionToolset[Any] | None:
         return self.toolset(write=self.write) if self.tools else None

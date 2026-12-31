@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// add: what it takes, the items it sends, batches of 500, and idempotency keys.
-
 func TestAddOneText(t *testing.T) {
 	user, rec := dana(t, func(sent) reply { return ok(fixture(addedJSON)) })
 	got, err := user.Add(bg, "I moved to Lisbon.", nil)

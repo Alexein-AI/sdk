@@ -1,5 +1,3 @@
-/** The key: what `check` asks the API, what it makes of the answers, and where a key is found. */
-
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +13,6 @@ interface Asked {
   headers: Headers;
 }
 
-/** An API that answers `GET /v2/me` with `me`, and records what it is asked. */
 function service(me: () => Response): Asked[] {
   const asked: Asked[] = [];
   vi.stubGlobal("fetch", async (input: string | URL, init: RequestInit = {}) => {

@@ -58,7 +58,6 @@ def test_what_memory_search_answers_a_model():
     assert found_text(found, 4000) == (
         "- K.\n- F.\n- 2026-10-01: E.\n\nTo read one whole, memory_open:\n- mem_f1\n- mem_e1"
     )
-    # Only the refs of what fitted are offered.
     assert found_text(found, 9) == "- K.\n- F.\n\nTo read one whole, memory_open:\n- mem_f1"
     assert found_text(None, 4000) == "Nothing remembered about that."
     assert found_text(SearchResult.unavailable("q"), 4000).startswith("Memory is unavailable")
@@ -86,7 +85,7 @@ def test_an_integration_makes_its_client_on_first_use_with_the_timeout_given(mon
 
     monkeypatch.setattr(_integration, "made", spy)
     monkeypatch.delenv("ALEXEIN_API_KEY", raising=False)
-    memory = lg.AlexeinMemory(timeout=2.5, strict=True)  # no key needed to construct
+    memory = lg.AlexeinMemory(timeout=2.5, strict=True)
     assert made == []
     monkeypatch.setenv("ALEXEIN_API_KEY", "tm_test")
     assert memory.user({"user_id": "dana"}).id == "dana"

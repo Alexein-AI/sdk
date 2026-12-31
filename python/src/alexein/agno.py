@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false, reportUntypedBaseClass=false
-# Agno is installed only with its group (pyproject.toml): where it is not, its types are unknown,
-# and these checks would fail on that alone.
 """Long-term memory for Agno agents: `pip install "alexein[agno]"` (Agno 3).
 
 ```python
@@ -70,10 +68,8 @@ __all__ = [
 
 log = shared.log
 
-# How many runs' recalls are kept for the system messages built after `recall`.
 _KEPT = 1000
 
-# What a hook or a tool asks of a user's memory (`User` or `AsyncUser`), and makes of the answer.
 Ask = Callable[[Any], Any]
 Show = Callable[[Any], str]
 Instructions = str | list[str] | Callable[..., Any] | None
@@ -122,7 +118,6 @@ def _item(text: str, role: str, turn: str, author: str | None) -> Item:
     return item
 
 
-# A word joiner: invisible, and it keeps a `{name}` in what memory found from being a placeholder.
 _JOIN = "\u2060"
 
 
@@ -161,7 +156,7 @@ class AlexeinMemory:
         *,
         user_id: str | None = None,
         check: bool = False,
-        fast: bool | None = None,  # the old name for `check`, the other way round: still taken
+        fast: bool | None = None,
         max_chars: int = 4000,
         strict: bool = False,
         timeout: float = shared.TIMEOUT,
@@ -173,8 +168,6 @@ class AlexeinMemory:
         self.timeout = timeout
         self._sync = client if isinstance(client, Memory) else None
         self._async = client if isinstance(client, AsyncMemory) else None
-        # What `recall` found for each run, by run id, until its system message is built: a
-        # block for the instructions, or what went wrong, raised there to end the run.
         self._recalled: dict[str, str | Exception] = {}
         self._lock = threading.Lock()
         self._warned = False
@@ -190,7 +183,7 @@ class AlexeinMemory:
 
     def user(self, run_context: RunContext | None) -> User:
         """The app user a run is for: `user_id` if given, else the run's; never the model's."""
-        user_id = self._whose(run_context)  # first: a run with no user says so
+        user_id = self._whose(run_context)
         if self._sync is None:
             if self._async is not None:
                 raise TypeError(
@@ -206,8 +199,6 @@ class AlexeinMemory:
         if self._async is None:
             self._async = shared.made_async("agno", self.strict, self.timeout)
         return self._async.user(user_id)
-
-    # ---------------------------------------------------------------- recall and remember --
 
     def recall(self, run_input: RunInput, run_context: RunContext, agent: Agent) -> None:
         """Pre-hook (`pre_hooks=[memory.recall]`): what memory holds for the user's message,
@@ -300,8 +291,6 @@ class AlexeinMemory:
         with `write`. The user comes from the run, never from the model."""
         return AlexeinTools(self, write=write)
 
-    # ------------------------------------------------------------------------ inside --
-
     def _search(self, query: str) -> Ask:
         return lambda user: user.search(query[-shared.MAX_QUERY :], check=self.check or None)
 
@@ -312,7 +301,7 @@ class AlexeinMemory:
         user = self.user(run_context)
         try:
             return ask(user)
-        except NotFoundError:  # nothing saved for this user yet
+        except NotFoundError:
             return None
         except AlexeinError as error:
             shared.ride_out(error, self.strict)
@@ -330,7 +319,7 @@ class AlexeinMemory:
 
     def _keep(self, run_context: RunContext, found: str | Exception) -> None:
         with self._lock:
-            self._recalled.pop(run_context.run_id, None)  # to the end: the oldest go first
+            self._recalled.pop(run_context.run_id, None)
             self._recalled[run_context.run_id] = found
             while len(self._recalled) > _KEPT:
                 self._recalled.pop(next(iter(self._recalled)))
@@ -395,7 +384,6 @@ class AlexeinTools(Toolkit):
     def _made(
         self, write: bool
     ) -> tuple[list[Callable[..., Any]], list[tuple[Callable[..., Any], str]]]:
-        # `run_context` is filled in by Agno and never shown to the model.
         memory = self.memory
 
         def found(answer: SearchResult) -> str:
@@ -426,7 +414,6 @@ class AlexeinTools(Toolkit):
         async def amemory_add(text: str, run_context: RunContext) -> str:
             return await self._atool(run_context, note(text, run_context), saved)
 
-        # Agno reads a tool's description, and its argument's, from the docstring.
         def describe(
             tools: tuple[Callable[..., Any], ...], said: str, arg: str, about: str
         ) -> None:

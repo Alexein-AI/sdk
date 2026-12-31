@@ -1,5 +1,3 @@
-/** The version `--version` and `connect` print is the package's own. */
-
 import { readFileSync } from "node:fs";
 
 import { expect, it } from "vitest";

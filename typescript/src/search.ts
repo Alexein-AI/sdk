@@ -1,5 +1,3 @@
-/** What `search` answers, and the text of it to paste into a prompt. */
-
 import { type Json, list, maybe, object, strings, text } from "./json.js";
 import {
   type Excerpt,
@@ -10,16 +8,8 @@ import {
   refsOf,
 } from "./memories.js";
 
-/**
- * A line break and the spaces around it: an excerpt's text is its header, a blank line, then what
- * was said, often over several lines, and in a prompt each memory is one line.
- */
 const BREAK = /\s*[\r\n]\s*/g;
 
-/**
- * One memory as one line of a prompt: `- <text>`, an excerpt with a date `- <YYYY-MM-DD>: <text>`,
- * its line breaks made spaces.
- */
 function line(memory: MemoryEntry): string {
   const dated = memory.type === "excerpt" && memory.date ? `${memory.date.slice(0, 10)}: ` : "";
   return `- ${dated}${memory.text.trim().replace(BREAK, " ")}`;

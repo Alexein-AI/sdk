@@ -27,7 +27,6 @@ from alexein_cli.render import render
 from alexein_cli.scaffold import Options
 from alexein_cli.ui import Console
 
-# The key's real check, kept before the fixture below answers it here.
 real_check = env.check
 
 
@@ -69,9 +68,6 @@ def default_address() -> str:
     """Where the client sends requests when nothing names an address: its own default."""
     with Memory("tm_x") as client:
         return client.base_url
-
-
-# --------------------------------------------------------------------------------- doctor --
 
 
 def healthy(root: Path) -> Path:
@@ -308,9 +304,6 @@ def test_doctor_gives_the_same_checks_as_one_json_object(
     }
 
 
-# --------------------------------------------------------------------------------- create --
-
-
 class Recorder:
     def __init__(self, code: int = 0) -> None:
         self.ran: list[list[str]] = []
@@ -405,8 +398,6 @@ def test_every_created_file_is_clean(tmp_path: Path, check: bool) -> None:
             lint_clean(path)
 
 
-# ----------------------------------------- the created graph, run with a stand-in model --
-
 pytest.importorskip("langgraph")
 
 from langchain_core.language_models.fake_chat_models import (  # noqa: E402
@@ -424,7 +415,7 @@ def created(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
         monkeypatch.syspath_prepend(str(tmp_path / "my-agent" / "src"))
         for name in [m for m in sys.modules if m.startswith("my_agent")]:
             monkeypatch.delitem(sys.modules, name)
-        graph_module = importlib.import_module("my_agent.graph")  # needs no key
+        graph_module = importlib.import_module("my_agent.graph")
         monkeypatch.setenv(env.KEY, "tm_test")
         recorded = wire(monkeypatch, answer)
         model = GenericFakeChatModel(messages=iter(replies))
@@ -454,7 +445,7 @@ def test_the_created_graph_recalls_searches_and_remembers(created: Any, asynchro
     graph, recorded = created([SEARCH_CALL, AIMessage("Lisbon.", id="ai-1")])
     out = run(graph, asynchronous)
     assert out["messages"][-1].text == "Lisbon."
-    assert recorded.routes() == ["search", "search", "add"]  # recall, the tool, remember
+    assert recorded.routes() == ["search", "search", "add"]
     assert recorded.users() == {"dana"}
     assert json.loads(recorded.last.content)["items"][0]["session"] == "t-1"
 

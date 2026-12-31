@@ -12,8 +12,6 @@ import (
 	"time"
 )
 
-// Which failures are tried again, how long each wait is, and the timeout of each attempt.
-
 func TestRetryAfterIsWaitedOnA429(t *testing.T) {
 	user, rec := dana(t, answers(
 		reply{Status: 429, Header: map[string]string{"Retry-After": "2"}, Body: map[string]any{"detail": "slow"}},
@@ -109,12 +107,10 @@ func TestAnUnreachedServiceIsRetriedThenAConnectionError(t *testing.T) {
 	}
 }
 
-// hanging is a server that answers nothing until the request gives up, and how many it was sent.
 func hanging(t *testing.T) (*httptest.Server, *atomic.Int32) {
 	count := &atomic.Int32{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		count.Add(1)
-		// Read to the end first: only then does the server notice the client hang up.
 		_, _ = io.Copy(io.Discard, r.Body)
 		<-r.Context().Done()
 	}))

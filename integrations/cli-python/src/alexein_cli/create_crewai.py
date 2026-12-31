@@ -19,8 +19,6 @@ from alexein_cli.ui import Console
 
 DEFAULT_MODEL = "anthropic/claude-sonnet-5-5"
 
-# What each CrewAI provider needs: the `crewai` extra that brings its SDK, and the key it reads.
-# A provider not named here still works; its key is the developer's to add.
 PROVIDERS = {
     "anthropic": ("anthropic", "ANTHROPIC_API_KEY"),
     "claude": ("anthropic", "ANTHROPIC_API_KEY"),
@@ -81,7 +79,7 @@ def create(name: str, cwd: Path, model: str, options: scaffold.Options, console:
     console.step("made", str(root))
     installed = _install(root, packages, options, console)
     if installed and options.install:
-        crews.require_version(root, console)  # the newest CrewAI, maybe newer than tested
+        crews.require_version(root, console)
     scaffold.setup_key(root, options, console)
     key, _ = env.resolve(root)
     unset = [k for k in (provider_key,) if k] + ([] if key else [env.KEY])

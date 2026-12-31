@@ -13,8 +13,6 @@ from alexein_cli import env, project
 from alexein_cli.stop import Stop
 from alexein_cli.ui import Console
 
-# `alexein.crewai` subclasses CrewAI's `Memory`, which CrewAI does not document as a place to
-# extend: it was verified against 1.15, and a newer CrewAI is used with a warning, not refused.
 CREWAI_MINIMUM = "1.15"
 CREWAI_TESTED = "1.15"
 

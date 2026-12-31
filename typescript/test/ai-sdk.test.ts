@@ -1,5 +1,3 @@
-/** `@alexein/sdk/ai-sdk` inside the real AI SDK, with its mock model standing in for a real one. */
-
 import { generateText, simulateReadableStream, streamText, tool, wrapLanguageModel } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it, vi } from "vitest";

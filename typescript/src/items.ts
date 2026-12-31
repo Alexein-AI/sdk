@@ -1,11 +1,5 @@
-/**
- * What `add` takes - a string, an item, or a list of either - shaped into the requests it sends:
- * at most 500 items each, every one with an `Idempotency-Key` its retries send again.
- */
-
 import { type Json, compact } from "./json.js";
 
-/** The most items the API takes in one add; a longer list goes in batches of this many. */
 export const BATCH = 500;
 
 /** Who said it. `id` is your stable id for the person; `email` and `handle` join them up. */
@@ -66,7 +60,6 @@ export interface AddOptions extends ItemDefaults {
 
 export type Adding = string | Item | readonly (string | Item)[];
 
-/** One request of an add: its body and its idempotency key. */
 export interface Batch {
   body: Json;
   key: string;
@@ -77,16 +70,10 @@ function shape(given: string | Item, defaults: Json): Json {
   if (typeof item.text !== "string" || !item.text) {
     throw new TypeError(`an item needs text: ${JSON.stringify(given)}`);
   }
-  // An item's own fields win, an explicit null among them (`expires: null` lifts an expiry);
-  // a field it leaves unset is filled from the defaults, or not sent at all.
   const own = Object.fromEntries(Object.entries(item).filter(([, v]) => v !== undefined));
   return { ...defaults, ...own };
 }
 
-/**
- * The requests an add is: one per `BATCH` items, each keyed `<one uuid for the call>-<index>`, so
- * a retried batch is the same items again, never a second copy. None for an empty list.
- */
 export function batches(items: Adding, options: AddOptions): Batch[] {
   const { wait, redact, ...fields } = options;
   const defaults = compact(fields as Json);

@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false
-# Agno is installed only with its group: these run with
-# `uv sync --no-default-groups --group dev --group agno`.
 """`alexein.agno`, run inside Agno's own `Agent` - with a scripted model standing in for a
 provider - against a recorded memory API."""
 
@@ -119,9 +117,6 @@ def turn(mem: ag.AlexeinMemory, model: Scripted, said: Any = "Where do I live?",
     return agent(mem, model, tools=run.pop("tools", [])).run(said, **run)
 
 
-# ------------------------------------------------------------------- recall and remember --
-
-
 def test_a_run_is_recalled_before_the_model_and_saved_after():
     mem, recorded = wired()
     model = Scripted(script=["You live in Lisbon."])
@@ -170,7 +165,7 @@ def test_a_tool_loop_searches_once_and_every_call_has_the_memory():
     mem, recorded = wired()
     model = Scripted(script=[[("memory_open", {"ref": "mem_f1"})], "Lisbon."])
     turn(mem, model, tools=[mem.tools()])
-    assert recorded.routes() == ["search", "open", "add"]  # recall, the tool, remember
+    assert recorded.routes() == ["search", "open", "add"]
     assert all("Dana lives in Lisbon." in told(c) for c in model.calls)
     assert [i["role"] for i in recorded.bodies("add")[0]["items"]] == ["user", "assistant"]
 
@@ -278,9 +273,6 @@ def test_recall_without_the_instructions_says_so(caplog: pytest.LogCaptureFixtur
     assert "Lisbon" not in told(model.calls[0])
 
 
-# ------------------------------------------------------------------------- whose memory --
-
-
 def test_whose_memory_comes_from_the_run():
     mem, recorded = wired()
     turn(mem, Scripted(script=["Hi."]), user_id="sam")
@@ -323,8 +315,6 @@ def test_a_long_message_is_searched_by_its_end():
     query = recorded.bodies("search")[0]["query"]
     assert len(query) == 2000 and query.endswith("Where do I live?")
 
-
-# ------------------------------------------------------------------------------- tools --
 
 CALLS = [
     ("memory_search", {"query": "home"}),
@@ -397,16 +387,13 @@ def test_the_models_own_mistakes_go_back_to_it():
     assert output == "That did not work: `ref` must not be empty"
 
 
-# ---------------------------------------------------------------------- when memory fails --
-
-
 def test_a_run_goes_ahead_when_memory_is_down(caplog: pytest.LogCaptureFixture):
     mem, recorded = wired(down)
     model = Scripted(script=["Still here."])
     result = turn(mem, model)
     assert result.status == RunStatus.completed and result.content == "Still here."
     assert told(model.calls[0]) == "Be brief."
-    assert recorded.routes()[-1] == "add"  # tried, failed open
+    assert recorded.routes()[-1] == "add"
     assert any("unavailable" in r.message for r in caplog.records)
 
 
@@ -442,7 +429,6 @@ def test_importing_needs_no_key():
     assert list(ag.AlexeinTools().functions) == ["memory_search", "memory_open"]
 
 
-# `fast`, the old name for `check` the other way round, is still taken: `fast=False` asks for it.
 @pytest.mark.parametrize(
     ("given", "check"),
     [

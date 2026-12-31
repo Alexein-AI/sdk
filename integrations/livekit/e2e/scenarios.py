@@ -40,13 +40,13 @@ INSTRUCTIONS = (
 @dataclass
 class Scenario:
     name: str
-    calls: list[list[str]]  # what the caller says, call by call
-    expect: list[list[str]] = field(default_factory=list[list[str]])  # each: any of these words
-    never: list[str] = field(default_factory=list[str])  # in no reply of the last call
-    never_saved: list[str] = field(default_factory=list[str])  # in nothing memory holds
+    calls: list[list[str]]
+    expect: list[list[str]] = field(default_factory=list[list[str]])
+    never: list[str] = field(default_factory=list[str])
+    never_saved: list[str] = field(default_factory=list[str])
     modes: tuple[str, ...] = ("auto", "tools")
     redact: bool = False
-    other_user: list[str] = field(default_factory=list[str])  # said first by someone else
+    other_user: list[str] = field(default_factory=list[str])
 
 
 SCENARIOS = [
@@ -361,7 +361,7 @@ async def _cleanup(client: AsyncMemory) -> None:
     """Erase every caller the run made, whole, with the key that wrote them (as e2e/room.py
     does)."""
     for user in USERS:
-        with contextlib.suppress(NotFoundError):  # nothing was ever added for it
+        with contextlib.suppress(NotFoundError):
             await client.user(user).delete()
 
 

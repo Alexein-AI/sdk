@@ -1,5 +1,3 @@
-/** `@alexein/cli init`: what it checks before writing, where it writes, what it installs, and the key. */
-
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -301,7 +299,7 @@ describe("running it again", () => {
     const p = project().npm();
     await p.init();
     const first = text(p, "memory.ts");
-    p.npm({ "@langchain/langgraph": "1", "@alexein/sdk": "^0.3.0" }); // as npm left it
+    p.npm({ "@langchain/langgraph": "1", "@alexein/sdk": "^0.3.0" });
     p.ran.length = 0;
     expect((await p.init({ force: true }))[0]).toBe(0);
     expect(text(p, "memory.ts")).toBe(first);

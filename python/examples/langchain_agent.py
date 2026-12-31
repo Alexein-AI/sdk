@@ -19,7 +19,6 @@ agent = create_agent(
 )
 
 if __name__ == "__main__":
-    # Two conversations: the second remembers what the first was told.
     for thread, said in (
         ("example-1", "I moved to Lisbon last month."),
         ("example-2", "Where do I live now?"),

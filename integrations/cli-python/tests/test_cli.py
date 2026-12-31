@@ -17,7 +17,6 @@ from alexein_cli import __version__, env, main
 from alexein_cli.scaffold import MINIMUMS, Options, init, write
 from alexein_cli.ui import Console
 
-# What `init langgraph` adds: the client with LangGraph's extra, which brings LangGraph.
 ADDED = "alexein[langgraph]>=0.3.13"
 
 
@@ -94,9 +93,6 @@ def quiet(**fields: Any) -> Console:
     return Console(out=lambda _: None, **fields)
 
 
-# ------------------------------------------------------------------------- where it writes --
-
-
 def test_writes_beside_the_graph_langgraph_json_names(project: Project) -> None:
     project.uv().graphs(agent="./app/graph.py:graph")
 
@@ -142,9 +138,6 @@ def test_dir_and_file_put_it_where_asked(project: Project) -> None:
     assert (project.root / "agents" / "shared" / "recall.py").exists()
 
 
-# ------------------------------------------------------------------------ several graphs --
-
-
 def test_several_graphs_and_nobody_to_ask_stops_naming_them(project: Project) -> None:
     project.uv().graphs(a="./a/g.py:graph", b="./b/g.py:graph")
 
@@ -171,9 +164,6 @@ def test_at_a_terminal_the_graph_is_asked_for(project: Project) -> None:
     project.uv().graphs(a="./a/g.py:graph", b="./b/g.py:graph")
     project.init(console=quiet(interactive=True, answers=["2"]))
     assert (project.root / "b" / "memory.py").exists()
-
-
-# ---------------------------------------------------------- a LangGraph project, new enough --
 
 
 def bare(project: Project) -> None:
@@ -230,10 +220,7 @@ def test_an_old_langgraph_installed_stops_with_the_upgrade(project: Project) -> 
 
 def test_new_enough_versions_go_ahead(project: Project) -> None:
     project.uv().installed(langgraph="1.2.16", langchain="1.4.7", alexein="0.2.0")
-    assert project.init()[0] == 0  # the client is upgraded by the install, not checked first
-
-
-# ----------------------------------------------------------------------------- installing --
+    assert project.init()[0] == 0
 
 
 def test_poetry_is_asked_to_add(project: Project) -> None:
@@ -315,9 +302,6 @@ def test_a_failed_install_still_writes_and_says_so(project: Project) -> None:
     assert "failed; run it yourself" in said(console)
 
 
-# ------------------------------------------------------------------------------------ key --
-
-
 def test_skipped_the_key_is_an_empty_line_once(project: Project) -> None:
     project.uv()
     (project.root / ".env").write_text("OPENAI_API_KEY=sk-1")
@@ -392,9 +376,6 @@ def test_an_unignored_env_is_warned_about(project: Project) -> None:
     assert ".env is not in .gitignore" not in said(console)
 
 
-# ------------------------------------------------------------------------------- refusals --
-
-
 def test_an_existing_file_is_not_replaced_without_force(project: Project) -> None:
     project.uv()
     (project.root / "memory.py").write_text("# mine")
@@ -420,9 +401,6 @@ def test_an_unknown_framework_names_the_known_one(project: Project) -> None:
 def test_file_must_be_python(project: Project) -> None:
     project.uv()
     assert project.init(filename="memory.txt")[0] == 2
-
-
-# ------------------------------------------------------------------------- the file --
 
 
 def lint_clean(path: Path) -> None:
@@ -493,9 +471,6 @@ def test_the_old_presets_are_gone(
     monkeypatch.chdir(project.root)
     with pytest.raises(SystemExit):
         main(["init", "langgraph", "--yes", flag], quiet())
-
-
-# -------------------------------------------------------------------------------- dry run --
 
 
 def test_a_dry_run_checks_everything_and_changes_nothing(project: Project) -> None:

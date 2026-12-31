@@ -18,7 +18,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal, cast
 
-# A directory holding any of these is a Python project's root.
 _MARKERS = ("pyproject.toml", "langgraph.json", "requirements.txt", "setup.py", "setup.cfg")
 
 
@@ -53,8 +52,6 @@ class Pyproject:
     crewai: dict[str, str] = field(default_factory=dict[str, str])
 
 
-# Line by line, from when Python 3.10, which has no tomllib, was supported; these two shapes are all
-# that is read, and both are one line in any pyproject a tool writes.
 _TABLE = re.compile(r"^\[([A-Za-z0-9_.-]+)\]\s*$")
 _NAME = re.compile(r"""^name\s*=\s*["']([^"']+)["']""")
 _SETTING = re.compile(r"""^([A-Za-z_][\w-]*)\s*=\s*["']([^"']*)["']""")
@@ -161,10 +158,7 @@ def target_dir(root: Path, graph: Path | None = None) -> Path:
     return root
 
 
-# Directories that hold other people's code, never the project's own.
 _SKIPPED = {".venv", "venv", "env", ".git", "node_modules", "site-packages", "__pycache__", ".tox"}
-# What each framework's package is imported as, and the distributions that declare it: a project
-# may depend on `pydantic-ai` or on `pydantic-ai-slim`, which it brings.
 _IMPORTED_AS = {
     "langgraph": "langgraph",
     "openai-agents": "agents",
@@ -208,8 +202,6 @@ def shadows_agents(root: Path) -> bool:
     return any((root / where).exists() for where in ("agents", "agents.py", "src/agents"))
 
 
-# What builds each framework's agent - the code memory is wired in beside - and how that is
-# named to the developer.
 _BUILDS = {
     "openai-agents": re.compile(r"\bAgent\s*[\[(]"),
     "langchain": re.compile(r"\bcreate_agent\s*\("),

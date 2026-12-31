@@ -1,8 +1,3 @@
-/**
- * The memories search, grep, latest, around and open answer: known lines, facts and excerpts,
- * told apart by `type`. Each keeps the JSON it was read from as `raw`.
- */
-
 import { type Json, maybe, object, strings, text } from "./json.js";
 
 /** A line memory takes to be true now. */
@@ -88,12 +83,10 @@ export function parseExcerpt(value: unknown): Excerpt {
   };
 }
 
-/** One memory by its `type`; undefined for a type this version does not know (see `raw`). */
 export function parseMemory(value: unknown): MemoryEntry | undefined {
   const raw = object(value);
   if (raw.type === "known") return parseKnown(raw);
   if (raw.type === "fact") return parseFact(raw);
-  // A line from grep or latest carries no `type`: everything such a list holds is an excerpt.
   if (raw.type === "excerpt" || raw.type === undefined) return parseExcerpt(raw);
   return undefined;
 }
@@ -107,7 +100,6 @@ export function parseMemories(value: unknown): MemoryEntry[] {
   return out;
 }
 
-/** The refs of these memories, in order; known lines have none. */
 export function refsOf(memories: readonly MemoryEntry[]): string[] {
   return memories.flatMap((m) => (m.type === "known" || !m.ref ? [] : [m.ref]));
 }

@@ -1,8 +1,3 @@
-/**
- * `@alexein/sdk/langgraph` in real LangGraph.js graphs - nodes and a ToolNode - against a recorded
- * memory API.
- */
-
 import { AIMessage, HumanMessage } from "@langchain/core/messages";
 import { END, START, StateGraph } from "@langchain/langgraph";
 import { describe, expect, it, vi } from "vitest";
@@ -205,7 +200,7 @@ describe("memory being down", () => {
     const { m } = load(down);
     const out = await toolsGraph(m).invoke({ messages: [new HumanMessage("x")] }, RUN);
     expect(Object.values(toolResults(out))).toEqual(Array(3).fill(UNAVAILABLE));
-    expect(warn).toHaveBeenCalledOnce(); // memory_open's; search and add fail open in the client
+    expect(warn).toHaveBeenCalledOnce();
   });
 
   it("throws on a wrong key even so", async () => {

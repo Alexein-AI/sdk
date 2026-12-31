@@ -45,7 +45,6 @@ CASES: list[tuple[Any, str, Any]] = [
     ),
     (lambda u: u.search("q", kind=("issue",)), "search", {"query": "q", "kind": ["issue"]}),
     (lambda u: u.search("q", check=False), "search", {"query": "q", "check": False}),
-    # `fast`, the old name for `check` the other way round: still taken, never sent.
     (lambda u: u.search("q", fast=False), "search", {"query": "q", "check": True}),
     (lambda u: u.search("q", fast=True), "search", {"query": "q", "check": False}),
     (lambda u: u.search("q", check=False, fast=False), "search", {"query": "q", "check": False}),
@@ -207,7 +206,6 @@ def test_add_sends_items_with_the_keyword_fields_filled_in():
     assert body == {
         "items": [
             {**shared, "text": "I moved to Lisbon."},
-            # An item's own fields win, and a null it sets is sent: it clears that field.
             {
                 **shared,
                 "text": "Vegetarian.",
@@ -283,9 +281,6 @@ def test_me_and_users_name_no_app_user():
     assert all("x-alexein-user" not in r.headers for r in recorded.requests)
 
 
-# --------------------------------------------------------------------------- settings --
-
-
 @pytest.mark.parametrize(
     "given",
     [
@@ -339,12 +334,12 @@ def test_an_integration_is_one_word_on_the_user_agent():
         "d",
         "user_42",
         "a.b-c_d",
-        "6f1c2b9e-3d4a-4e5f-8a7b-9c0d1e2f3a4b",  # a UUID
+        "6f1c2b9e-3d4a-4e5f-8a7b-9c0d1e2f3a4b",
         "dana@example.com",
         "auth0|5f7c8ec7c33c6c004bbafe82",
         "dana smith",
         "-dana",
-        "x" * 128,  # the API's longest (2026-11-23: any id an app already has)
+        "x" * 128,
     ],
 )
 def test_a_usable_user_id_is_taken(user_id: str):

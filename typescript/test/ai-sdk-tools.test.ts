@@ -1,8 +1,3 @@
-/**
- * `alexeinTools` from `@alexein/sdk/ai-sdk` inside the real AI SDK, its mock model calling them,
- * against a recorded memory API.
- */
-
 import { generateText, isStepCount } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it, vi } from "vitest";
@@ -25,7 +20,6 @@ const USAGE = {
   outputTokens: { total: 5, text: 5, reasoning: undefined },
 };
 
-/** A model that calls every tool once, then answers. */
 function everyTool() {
   return new MockLanguageModelV4({
     doGenerate: [
@@ -54,7 +48,6 @@ function everyTool() {
   });
 }
 
-/** One call in which the model uses every tool: what each answered, as the model was given it. */
 async function outputs(
   memory: Memory | undefined,
   options: { write?: boolean; strict?: boolean } = {},
@@ -64,7 +57,7 @@ async function outputs(
     ? alexeinTools(memory, { userId: "dana", session: "conv-7", write: true, ...options })
     : alexeinTools({ userId: "dana", session: "conv-7", write: true, ...options });
   const { text } = await generateText({ model, tools, prompt: "x", stopWhen: isStepCount(3) });
-  expect(text).toBe("Done."); // the call goes on, whatever the tools answered
+  expect(text).toBe("Done.");
   const results = model.doGenerateCalls[1]!.prompt.flatMap((m) =>
     m.role === "tool" ? m.content : [],
   ) as any[];
@@ -98,7 +91,7 @@ describe("alexeinTools", () => {
   it("are read-only unless asked to write", async () => {
     const { memory } = recorded(answer, "ai-sdk");
     const said = await outputs(memory, { write: false });
-    expect(said.c3).toMatchObject({ type: "error-text" }); // no such tool
+    expect(said.c3).toMatchObject({ type: "error-text" });
   });
 
   it("refuse an app user id the API would not take, before anything is sent", () => {

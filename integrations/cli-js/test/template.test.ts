@@ -1,10 +1,3 @@
-/**
- * The `memory.ts` that `npx @alexein/cli init langgraph` writes, imported as written - its client
- * made from its own settings - and run inside real LangGraph.js graphs, through the real
- * `@alexein/sdk`, against a recorded memory API. And checked as a developer's project would check
- * it: strict TypeScript, and prettier at its defaults.
- */
-
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,10 +26,8 @@ import {
   writeMemoryFile,
 } from "./recorded.js";
 
-/** This file's own corner, so files running in parallel never remove each other's. */
 const GENERATED = ALL_GENERATED + "template/";
 
-/** The file as `init` writes it, imported fresh, its requests answered by `respond`. */
 const load = (respond: Respond = answer, written: Written = {}) =>
   loadMemoryFile(GENERATED, "langgraph/memory.ts.tmpl", respond, written);
 
@@ -49,7 +40,6 @@ const CALLS = [
   { name: "memory_add", args: { text: "Prefers trains." }, id: "c3" },
 ];
 
-/** recall, the model, remember: the graph the file's comment shows. */
 function turnGraph(m: Module, agent: (state: any) => Promise<{ messages: BaseMessage[] }>) {
   return new StateGraph(m.MemoryAnnotation, m.MemoryContext)
     .addNode("recall", m.memory.recall)
@@ -62,7 +52,6 @@ function turnGraph(m: Module, agent: (state: any) => Promise<{ messages: BaseMes
     .compile();
 }
 
-/** A model that calls every tool once, through LangGraph's own ToolNode. */
 function toolsGraph(m: Module) {
   return new StateGraph(MessagesAnnotation, m.MemoryContext)
     .addNode("agent", async () => ({
@@ -208,7 +197,6 @@ describe("the written file in a graph", () => {
   });
 
   it("searches a long message by its end", async () => {
-    // The API takes a question of at most 2,000 characters; a pasted email is longer.
     const { module: m, sent } = await load();
     await m.memory.recall(said("x".repeat(2500) + " Where do I live?"), RUN);
     const query: string = bodies(sent, "search")[0]!.query;
@@ -303,7 +291,6 @@ describe("presets", () => {
   });
 });
 
-/** Every preset, in a project of its own, through `tsc --strict` and `prettier --check`. */
 describe("clean as written", () => {
   const PRESETS: [string, string[]][] = [
     ["both", ["nodes", "tools"]],
@@ -331,8 +318,6 @@ describe("clean as written", () => {
       }),
     );
     execFileSync("npx", ["tsc", "-p", join(dir, "tsconfig.json")], { stdio: "pipe" });
-    // --ignore-path: this package's own .prettierignore skips test/.generated, which would pass
-    // the check without making it.
     execFileSync(
       "npx",
       ["prettier", "--no-config", "--ignore-path", "/dev/null", "--check", path],

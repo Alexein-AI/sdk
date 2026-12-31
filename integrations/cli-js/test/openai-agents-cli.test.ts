@@ -1,9 +1,3 @@
-/**
- * `@alexein/cli init openai-agents`, `create openai-agents` and `doctor` on what they make: where
- * the file goes, what is checked and installed, and the created agent run as written, with a
- * scripted model, through the real `@alexein/sdk`, against a recorded memory API.
- */
-
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -21,7 +15,6 @@ import { GENERATED as ALL_GENERATED, Project, quiet, said } from "./helpers.js";
 import { bodies, routes, serve, users, writeMemoryFile } from "./recorded.js";
 import { VERSION } from "../src/version.js";
 
-/** This file's own corner, so files running in parallel never remove each other's. */
 const GENERATED = ALL_GENERATED + "openai-agents-cli/";
 const AGENT =
   'import { Agent, run } from "@openai/agents";\n\nconst a = new Agent({ name: "S" });\n';
@@ -41,8 +34,6 @@ function project(deps: Record<string, string> = { "@openai/agents": "^0.21.0" })
 
 const init = (p: Project, given: Parameters<Project["init"]>[0] = {}) =>
   p.init({ framework: "openai-agents", ...given });
-
-// ------------------------------------------------------------------------- where it goes --
 
 describe("init openai-agents: where it writes", () => {
   it("writes beside the file that builds the agent", async () => {
@@ -109,8 +100,6 @@ describe("init openai-agents: where it writes", () => {
   });
 });
 
-// --------------------------------------------------------------- the SDK, new enough --
-
 describe("init openai-agents: the SDK there, new enough", () => {
   it("stops in a project without it, unless told", async () => {
     const p = project({});
@@ -150,8 +139,6 @@ describe("init openai-agents: the SDK there, new enough", () => {
   });
 });
 
-// ------------------------------------------------------------------------------ doctor --
-
 describe("doctor, for an OpenAI Agents SDK memory file", () => {
   it("checks the SDK and not LangGraph", async () => {
     const p = project({ "@openai/agents": "^0.21.0", "@alexein/sdk": "^0.3.0", zod: "^4.0.0" })
@@ -176,8 +163,6 @@ describe("doctor, for an OpenAI Agents SDK memory file", () => {
     expect(text).not.toContain("langgraph");
   });
 });
-
-// ------------------------------------------------------------------------------ create --
 
 function made(given: { model?: string; inside?: string } & Record<string, unknown> = {}) {
   const { model = "", inside, ...rest } = given;
@@ -241,7 +226,6 @@ describe("create openai-agents", () => {
   });
 });
 
-/** The created files, in a project inside the package, through strict TypeScript and prettier. */
 describe("created files are clean", () => {
   const PRESETS: [string, Record<string, unknown>][] = [
     ["both", {}],
@@ -261,7 +245,6 @@ describe("created files are clean", () => {
 });
 
 describe("the created agent, run", () => {
-  /** The created agent, imported as written, its memory answered by the recorded API. */
   async function turn(preset: Record<string, unknown>, model: Scripted, input: string) {
     const { root } = await made({ ...preset, inside: GENERATED });
     const sent = serve();
@@ -278,7 +261,7 @@ describe("the created agent, run", () => {
     ]);
     const { result, sent } = await turn({}, model, "Where do I live?");
     expect(result.finalOutput).toBe("Lisbon.");
-    expect(routes(sent)).toEqual(["search", "search", "add"]); // recall, the tool, remember
+    expect(routes(sent)).toEqual(["search", "search", "add"]);
     expect(users(sent)).toEqual(new Set(["dana"]));
     expect(model.calls[0]!.systemInstructions).toContain("Dana lives in Lisbon.");
     expect(bodies(sent, "add")[0]!.items.map((i: any) => [i.role, i.session])).toEqual([

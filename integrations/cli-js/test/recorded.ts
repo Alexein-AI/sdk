@@ -1,12 +1,3 @@
-/**
- * A memory API that answers as the real one does, reached through a stubbed global `fetch`, and a
- * memory file as `init` writes it, imported fresh.
- *
- * The written file's `memory` makes its client on first use, from `ALEXEIN_API_KEY` and the global
- * `fetch`; a test stubs both before importing it, and the file runs exactly as written, through the
- * real `@alexein/sdk`, with every request it sends recorded.
- */
-
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -20,7 +11,6 @@ export const KEY = "tm_test";
 export const BASE = "https://memory.test";
 
 export interface Sent {
-  /** The route after `/v2/memory/`, or `me`. */
   route: string;
   headers: Record<string, string>;
   body: Record<string, any>;
@@ -55,7 +45,6 @@ export function answer(route: string): Response {
   return Response.json({});
 }
 
-/** An outage that asks to be tried again at once, so the client's retries cost no time. */
 export const down = () =>
   Response.json(
     { detail: "briefly unavailable" },
@@ -64,7 +53,6 @@ export const down = () =>
 export const wrongKey = () => Response.json({ detail: "bad key" }, { status: 401 });
 export const nobody = () => Response.json({ detail: "no memory for this user" }, { status: 404 });
 
-/** Stub the key, the address and `fetch`; what is sent is recorded, and answered by `respond`. */
 export function serve(respond: Respond = answer): Sent[] {
   const sent: Sent[] = [];
   vi.stubEnv("ALEXEIN_API_KEY", KEY);
@@ -86,14 +74,11 @@ export const users = (sent: Sent[]) => new Set(sent.map((s) => s.headers["X-Alex
 let counter = 0;
 
 export interface Written {
-  /** What the preset keeps: `nodes`, `tools` or both. */
   parts?: string[];
   check?: boolean;
-  /** Changes to the file as written, as its developer would make them: `[from, to]`. */
   edits?: [string, string][];
 }
 
-/** The file at `templates/<template>` as `init` writes it, in a directory of its own in `dir`. */
 export function writeMemoryFile(
   dir: string,
   template: string,
@@ -111,7 +96,6 @@ export function writeMemoryFile(
   return path;
 }
 
-/** The written file, imported fresh against `respond`: its exports, and what it sends. */
 export async function loadMemoryFile(
   dir: string,
   template: string,

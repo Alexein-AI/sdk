@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false, reportUntypedBaseClass=false, reportAttributeAccessIssue=false
-# Google ADK runs in its own test environment (see pyproject.toml): these run with
-# `uv run --no-default-groups --group dev --group google-adk pytest`.
 """`alexein.google_adk`, run inside ADK's own `Runner` - with a scripted model standing in for
 Gemini - against a recorded memory API."""
 
@@ -128,9 +126,6 @@ def outputs(request: LlmRequest) -> dict[str, Any]:
     return found
 
 
-# ------------------------------------------------------------------- recall and remember --
-
-
 async def test_a_turn_is_recalled_before_the_model_and_saved_after():
     mem, recorded = wired()
     model = Scripted(script=[says("You live in Lisbon.")])
@@ -144,7 +139,7 @@ async def test_a_turn_is_recalled_before_the_model_and_saved_after():
     assert told(call).startswith("Be brief.")
     assert "What you remember about this user" in told(call)
     assert "- Dana lives in Lisbon." in told(call)
-    assert "Lisbon" not in sent(call)  # in the instructions, never the conversation
+    assert "Lisbon" not in sent(call)
     items = recorded.bodies("add")[0]["items"]
     assert [(i["role"], i["text"], i.get("author")) for i in items] == [
         ("user", "Where do I live?", None),
@@ -158,7 +153,7 @@ async def test_a_tool_loop_searches_once_and_every_call_has_the_memory():
     mem, recorded = wired()
     model = Scripted(script=[calls(("memory_open", {"ref": "mem_f1"})), says("Lisbon.")])
     await Turns(mem, model, tools=mem.tools()).run()
-    assert recorded.routes() == ["search", "open", "add"]  # recall, the tool, remember
+    assert recorded.routes() == ["search", "open", "add"]
     assert len(model.calls) == 2
     assert all("Dana lives in Lisbon." in told(c) for c in model.calls)
     items = recorded.bodies("add")[0]["items"]
@@ -175,11 +170,11 @@ async def test_after_a_transfer_the_next_agent_has_the_memory_too():
         name="expert",
         model=expert_model,
         before_model_callback=mem.recall,
-        after_agent_callback=mem.remember,  # the agent that answers saves the turn
+        after_agent_callback=mem.remember,
     )
     triage_model = Scripted(script=[calls(("transfer_to_agent", {"agent_name": "expert"}))])
     await Turns(mem, triage_model, sub_agents=[expert]).run()
-    assert recorded.routes() == ["search", "add"]  # the turn's search, reused; saved once
+    assert recorded.routes() == ["search", "add"]
     assert "Dana lives in Lisbon." in told(expert_model.calls[0])
     (_, reply) = recorded.bodies("add")[0]["items"]
     assert (reply["text"], reply["author"]) == ("Lisbon, as you said.", "expert")
@@ -203,9 +198,9 @@ async def test_adding_a_session_again_saves_nothing_twice_and_keeps_its_ids():
     session = await turns.sessions.get_session(app_name="app", user_id="dana", session_id="conv-7")
     assert session is not None
     await mem.add_session_to_memory(session)
-    assert recorded.routes() == ["search", "add"]  # nothing new
+    assert recorded.routes() == ["search", "add"]
 
-    other, again = wired()  # another process, which saved nothing of it
+    other, again = wired()
     await other.add_session_to_memory(session)
     ids = [
         [i["id"] for i in b["items"]] for b in (recorded.bodies("add")[0], again.bodies("add")[0])
@@ -255,9 +250,6 @@ async def test_a_long_message_is_searched_by_its_end():
     assert len(query) == 2000 and query.endswith("Where do I live?")
 
 
-# ------------------------------------------------------- ADK's own memory tools, unchanged --
-
-
 async def test_adks_load_memory_reads_the_users_memory():
     mem, recorded = wired()
     model = Scripted(script=[calls(("load_memory", {"query": "home"})), says("Lisbon.")])
@@ -279,7 +271,6 @@ async def test_adks_preload_memory_puts_the_users_memory_before_the_model():
     model = Scripted(script=[says("Lisbon.")])
     await Turns(mem, model, tools=[preload_memory], before_model_callback=None).run()
     assert recorded.bodies("search")[0] == {"query": "Where do I live?"}
-    # In the conversation since ADK 2.6 or so, in the instructions before.
     assert "Dana lives in Lisbon." in told(model.calls[0]) + sent(model.calls[0])
 
 
@@ -319,8 +310,6 @@ async def test_delete_memory_forgets_by_ref():
     assert recorded.routes() == ["forget"] and recorded.body()["refs"] == ["mem_f1"]
     assert recorded.last.headers["x-alexein-user"] == "dana"
 
-
-# ------------------------------------------------------------------------------- tools --
 
 EVERY_TOOL = calls(
     ("memory_search", {"query": "home"}),
@@ -376,16 +365,13 @@ async def test_the_models_own_mistakes_go_back_to_it():
     assert answered(events) == "Sorry."
 
 
-# ---------------------------------------------------------------------- when memory fails --
-
-
 async def test_a_turn_goes_ahead_when_memory_is_down(caplog: pytest.LogCaptureFixture):
     mem, recorded = wired(down)
     model = Scripted(script=[says("Still here.")])
     events = await Turns(mem, model).run()
     assert answered(events) == "Still here."
     assert "remember" not in told(model.calls[0])
-    assert recorded.routes()[-1] == "add"  # tried, failed open
+    assert recorded.routes()[-1] == "add"
     assert any("unavailable" in r.message for r in caplog.records)
 
 
@@ -431,7 +417,6 @@ async def test_the_module_level_defaults_need_no_key_to_import():
         ga.AlexeinMemoryService().user("")
 
 
-# `fast`, the old name for `check` the other way round, is still taken: `fast=False` asks for it.
 @pytest.mark.parametrize(
     ("given", "check"),
     [

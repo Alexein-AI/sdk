@@ -1,8 +1,3 @@
-/**
- * `connect` run several times at once on one home, each in a process of its own, as a dotfiles
- * script or a person starting it twice would: none of them may drop the person's other servers.
- */
-
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,8 +11,6 @@ const SRC = fileURLToPath(new URL("../src/", import.meta.url));
 let scratch: string;
 let runner: string;
 
-/** `connect` bundled, and a runner that adds Alexein to Cursor and takes it out again, `times`
- *  times over, on the home it is given. */
 beforeAll(() => {
   scratch = mkdtempSync(join(tmpdir(), "race-"));
   const bundle = join(scratch, "connect.mjs");
@@ -68,6 +61,5 @@ it("keeps the person's other servers when several runs edit one file at once", a
     const kept = JSON.parse(readFileSync(path, "utf8"));
     expect(kept.mcpServers.other).toEqual({ url: "https://x.test/mcp" });
   }
-  // Nothing left behind: no lock, no half-written copy.
   expect(readdirSync(join(home, ".cursor")).sort()).toEqual(["mcp.json", "mcp.json.bak"]);
 }, 60_000);

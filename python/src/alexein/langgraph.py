@@ -60,7 +60,6 @@ __all__ = [
     "remember",
 ]
 
-# What a node or a tool asks of a user's memory (`User` or `AsyncUser`), and makes of the answer.
 Ask = Callable[[Any], Any]
 Show = Callable[[Any], str]
 
@@ -147,8 +146,6 @@ class AlexeinMemory:
     either way. `timeout` is the seconds each attempt of the client made on first use may
     take."""
 
-    # The User-Agent token of the client made on first use, and what to do when an AsyncMemory
-    # is run synchronously: `alexein.langchain` builds on this class and says its own.
     _integration = "langgraph"
     _async_hint = (
         "this AlexeinMemory holds an AsyncMemory: add arecall and aremember as nodes and run "
@@ -160,7 +157,7 @@ class AlexeinMemory:
         client: Memory | AsyncMemory | None = None,
         *,
         check: bool = False,
-        fast: bool | None = None,  # the old name for `check`, the other way round: still taken
+        fast: bool | None = None,
         max_chars: int = 4000,
         strict: bool = False,
         timeout: float = shared.TIMEOUT,
@@ -175,7 +172,7 @@ class AlexeinMemory:
 
     def user(self, context: Any, config: RunnableConfig | None = None) -> User:
         """The app user a run is for, from its context or config."""
-        user_id = _user_id(context, config)  # first: a run with no user says so
+        user_id = _user_id(context, config)
         if self._sync is None:
             if self._async is not None:
                 raise TypeError(self._async_hint)
@@ -188,8 +185,6 @@ class AlexeinMemory:
         if self._async is None:
             self._async = shared.made_async(self._integration, self.strict, self.timeout)
         return self._async.user(user_id)
-
-    # ------------------------------------------------------------------------ nodes --
 
     def recall(self, state: MemoryState, *, runtime: Runtime[Any]) -> dict[str, Any]:
         """Node: what memory holds for the user's latest message, into `state["memory"]`."""
@@ -241,7 +236,7 @@ class AlexeinMemory:
         user = self.user(runtime.context)
         try:
             return ask(user)
-        except NotFoundError:  # nothing saved for this user yet
+        except NotFoundError:
             return None
         except AlexeinError as error:
             shared.ride_out(error, self.strict)
@@ -256,8 +251,6 @@ class AlexeinMemory:
         except AlexeinError as error:
             shared.ride_out(error, self.strict)
             return None
-
-    # ------------------------------------------------------------------------ tools --
 
     def tools(self, write: bool = False) -> list[BaseTool]:
         """`memory_search` and `memory_open` for a model to call, and `memory_add` with `write`.
@@ -283,7 +276,6 @@ class AlexeinMemory:
             return shared.told(error, self.strict)
 
     def _made_tools(self, write: bool) -> list[BaseTool]:
-        # `runtime` is filled in by LangGraph and never shown to the model.
         def found(answer: SearchResult) -> str:
             return shared.found_text(answer, self.max_chars)
 

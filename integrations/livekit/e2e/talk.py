@@ -30,7 +30,7 @@ from typing import Any
 
 from aiohttp import web
 from livekit import api
-from voice import (  # e2e/voice.py, beside this file
+from voice import (
     LK_KEY,
     LK_SECRET,
     LK_URL,
@@ -139,7 +139,7 @@ def main() -> int:
         await web.TCPSite(runner, "localhost", args.port).start()
         show(f"open http://localhost:{args.port}  (identity {args.identity}, mode {args.mode})")
         stop = asyncio.Event()
-        for sig in (signal.SIGINT, signal.SIGTERM):  # Ctrl-C ends the demo, and the worker with it
+        for sig in (signal.SIGINT, signal.SIGTERM):
             asyncio.get_running_loop().add_signal_handler(sig, stop.set)
         printer = asyncio.create_task(follow(events))
         await stop.wait()
@@ -152,8 +152,6 @@ def main() -> int:
     except Exception as e:
         show(f"stopped: {type(e).__name__}: {e}")
     finally:
-        # one Ctrl-C often arrives twice (from the terminal and forwarded by `uv run`): the
-        # first stops the server, and the worker is stopped whatever comes after
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         show(f"worker stopped (exit {stop_worker(worker)})")
     return 0
@@ -162,4 +160,4 @@ def main() -> int:
 if __name__ == "__main__":
     rc = main()
     sys.stdout.flush()
-    os._exit(rc)  # skip teardown: livekit.rtc's FfiHandle.__del__ asserts after the FFI is gone
+    os._exit(rc)

@@ -1,14 +1,3 @@
-/**
- * `@alexein/cli init <framework>`: write a short `memory.ts` into a project - the settings and one
- * configured `AlexeinMemory`, on `@alexein/sdk` - as code its developer owns.
- *
- * The steps, in order, each of which can stop the command before anything is written: find the
- * project, make sure it uses the framework (or that adding it is wanted), make sure what is
- * installed is new enough, and pick where the file goes: beside the graph, or the agent. Then:
- * write the file, add `@alexein/sdk` and the packages its integration needs, and set up the key -
- * which can be skipped, and added later.
- */
-
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -20,15 +9,8 @@ import type { Console } from "./ui.js";
 import { VERSION } from "./version.js";
 import { nextSteps } from "./wiring.js";
 
-/** The client, whose integrations the written file imports. */
 export const SDK = "@alexein/sdk";
 
-/**
- * What each framework's file needs, at least: `@alexein/sdk` 0.3.12, the first whose integrations
- * take `check`, which every file passes; and the peer dependencies those import - LangGraph.js 1
- * and LangChain core 1; the OpenAI Agents SDK 0.21 and zod 4, which it asks for; LangChain 1.2.28;
- * Mastra 1.11; the AI SDK 7.
- */
 export const MINIMUMS: Record<string, Record<string, string>> = {
   langgraph: {
     [SDK]: "0.3.12",
@@ -47,7 +29,6 @@ export const MINIMUMS: Record<string, Record<string, string>> = {
   mastra: { [SDK]: "0.3.12", "@mastra/core": "1.11", zod: "3.25" },
   "ai-sdk": { [SDK]: "0.3.12", ai: "7.0", zod: "3.25" },
 };
-/** How each is named to the developer. */
 export const NAMES: Record<string, string> = {
   langgraph: "LangGraph",
   "openai-agents": "the OpenAI Agents SDK",
@@ -55,11 +36,7 @@ export const NAMES: Record<string, string> = {
   mastra: "Mastra",
   "ai-sdk": "the AI SDK",
 };
-/** The frameworks `create` makes a new project for; `init` takes every one above. */
 export const CREATED = ["langgraph", "openai-agents"];
-/**
- * What needs a key that writes, in each framework's words: the turn saved, and `memory_add`.
- */
 const SAVING: Record<string, string> = {
   langgraph: "memory.remember and memory_add need one that writes",
   "openai-agents": "memory.remember and memory_add need one that writes",
@@ -79,10 +56,6 @@ export const runCommand: Runner = (command, cwd) =>
     shell: process.platform === "win32",
   }).status ?? 1;
 
-/**
- * Everything `init` can be told. `parts` are what the wiring uses - the nodes, the tools, or
- * both; `sdk` installs `@alexein/sdk` from somewhere other than npm (a path or a tarball).
- */
 export interface Options {
   framework: string;
   directory?: string;
@@ -91,7 +64,6 @@ export interface Options {
   force: boolean;
   install: boolean;
   parts: readonly Part[];
-  /** `CHECK` in the written file: each memory a search finds checked against the question. */
   checked: boolean;
   key?: string;
   baseUrl?: string;
@@ -118,7 +90,6 @@ export function options(given: Partial<Options> = {}): Options {
   };
 }
 
-/** Why `init` stopped before writing anything, with the exit code to stop with. */
 export class Stop extends Error {
   constructor(
     why: string,
@@ -128,7 +99,6 @@ export class Stop extends Error {
   }
 }
 
-/** Run `init`; the exit code: 0 done, 1 stopped or the install failed, 2 a bad command. */
 export async function init(cwd: string, o: Options, console: Console): Promise<number> {
   let root: string, target: string;
   try {
@@ -202,7 +172,6 @@ async function requireFramework(root: string, framework: string, console: Consol
   }
 }
 
-/** How to start a project for the framework instead, where `create` makes one. */
 function orCreate(framework: string, what: string): string {
   if (!CREATED.includes(framework)) return "";
   return `, or start ${what} with \`npx @alexein/cli create ${framework} <name>\``;
@@ -245,7 +214,6 @@ async function graphDir(root: string, o: Options, console: Console): Promise<str
   return found[chosen]!;
 }
 
-/** Beside the code that builds the framework's agent; with none found, `src/` or the root. */
 async function agentDir(root: string, framework: string, console: Console): Promise<string> {
   const found = project.agentDirs(root, framework);
   const built = project.BUILT[framework]!;
@@ -265,10 +233,6 @@ async function agentDir(root: string, framework: string, console: Console): Prom
   return found[named.indexOf(chosen)]!;
 }
 
-/**
- * The template parts a preset keeps: `nodes` and `tools` as asked, and which of the two it is -
- * `both`, `nodes_only` or `tools_only` - for what differs between them.
- */
 export function preset(o: { parts: readonly string[] }): string[] {
   const nodes = o.parts.includes("nodes");
   const tools = o.parts.includes("tools");
@@ -292,7 +256,6 @@ export function write(target: string, o: Options): string {
   return written;
 }
 
-/** What still has to be added for the file to import, each with its minimum. */
 export function requirements(root: string, o: Options): string[] {
   return Object.entries(MINIMUMS[o.framework]!)
     .filter(([name]) => !project.declares(root, name))
@@ -322,7 +285,6 @@ function plan(root: string, written: string, o: Options, console: Console): void
   console.line("Dry run: nothing was changed.");
 }
 
-/** Add what the project does not depend on yet, with its own tool; true unless that failed. */
 export function install(root: string, o: Options, console: Console): boolean {
   const packages = requirements(root, o);
   if (!packages.length) {
@@ -343,10 +305,6 @@ export function install(root: string, o: Options, console: Console): boolean {
   return true;
 }
 
-/**
- * Put the key (and address) in `.env` and check it. Skippable: without one, an empty
- * `ALEXEIN_API_KEY=` is left to fill in, and `npx @alexein/cli doctor` checks it later.
- */
 export async function setupKey(root: string, o: Options, console: Console): Promise<void> {
   const dotenv = join(root, ".env");
   if (o.baseUrl)

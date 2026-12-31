@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false, reportUntypedBaseClass=false, reportUntypedFunctionDecorator=false
-# Strands Agents is installed only with its group (pyproject.toml): where it is not, its types are
-# unknown, and these checks would fail on that alone.
 """Long-term memory for Strands Agents: `pip install "alexein[strands]"` (strands-agents
 1.62 or newer).
 
@@ -54,7 +52,6 @@ from alexein._user import User
 
 __all__ = ["AlexeinHooks", "memory_hooks", "memory_tools"]
 
-# What a hook or a tool asks of a user's memory, and makes of the answer.
 Ask = Callable[[User], Any]
 Show = Callable[[Any], str]
 
@@ -104,7 +101,7 @@ class AlexeinHooks(HookProvider):
         user_id: str | None = None,
         session_id: str | None = None,
         check: bool = False,
-        fast: bool | None = None,  # the old name for `check`, the other way round: still taken
+        fast: bool | None = None,
         max_chars: int = 4000,
         strict: bool = False,
         timeout: float = shared.TIMEOUT,
@@ -116,8 +113,6 @@ class AlexeinHooks(HookProvider):
         self.strict = strict
         self.timeout = timeout
         self._client = client
-        # Where this provider keeps an invocation's recall and turn: in the invocation's own
-        # state, so two agents, or two providers on one agent, never share them.
         self._key = f"alexein:{id(self)}"
         self._wired: weakref.WeakSet[Any] = weakref.WeakSet()
         self._tools: dict[bool, list[AgentTool]] = {}
@@ -147,14 +142,12 @@ class AlexeinHooks(HookProvider):
         found = self.session_id or getattr(agent, "session_id", None)
         return str(found) if found else None
 
-    # ---------------------------------------------------------------- recall and remember --
-
     async def recall(self, event: BeforeInvocationEvent) -> None:
         """Before an invocation: search what memory holds for the user's message, for every
         model call of the invocation to see."""
         self._wire(event.agent)
         asked = _asked(event.messages) or _asked(event.agent.messages)
-        user = self.user(event.agent, event.invocation_state)  # a run with no user stops here
+        user = self.user(event.agent, event.invocation_state)
         found = await self._ask(user, self._search(asked)) if asked else None
         event.invocation_state[self._key] = {
             "asked": asked if _asked(event.messages) else "",
@@ -210,13 +203,11 @@ class AlexeinHooks(HookProvider):
         """`ask` off the event loop, riding out an outage unless strict."""
         try:
             return await asyncio.to_thread(ask, user)
-        except NotFoundError:  # nothing saved for this user yet
+        except NotFoundError:
             return None
         except AlexeinError as error:
             shared.ride_out(error, self.strict)
             return None
-
-    # ------------------------------------------------------------------------ tools --
 
     def tools(self, write: bool = False) -> list[AgentTool]:
         """`memory_search` and `memory_open` for the model to call, and `memory_add` with
@@ -234,7 +225,6 @@ class AlexeinHooks(HookProvider):
             return shared.told(error, self.strict)
 
     def _made_tools(self, write: bool) -> list[AgentTool]:
-        # `tool_context` is filled in by Strands and never shown to the model.
         def found(answer: SearchResult) -> str:
             return shared.found_text(answer, self.max_chars)
 
@@ -252,7 +242,6 @@ class AlexeinHooks(HookProvider):
             note: Ask = lambda user: user.add(text, kind="note", session=session)  # noqa: E731
             return self._tool(tool_context, note, saved)
 
-        # Strands reads a tool's description, and its argument's, from the docstring.
         def made(func: Callable[..., str], said: str, arg: str, about: str) -> AgentTool:
             func.__doc__ = f"{said}\n\nArgs:\n    {arg}: {about}\n"
             return tool(context=True)(func)
@@ -277,8 +266,6 @@ def _state(agent: Any) -> Any:
     return state if state is not None and hasattr(state, "get") else {}
 
 
-# One provider for every agent - it holds no user of its own - reading the user from each
-# agent's or invocation's state.
 memory_hooks = AlexeinHooks()
 
 

@@ -41,7 +41,6 @@ async def _say(session: AgentSession, text: str) -> None:
 
 async def _hand_off(session: AgentSession, agent: Agent) -> None:
     session.update_agent(agent)
-    # The switch runs as a task; a turn sent before it ends would meet the closing agent.
     switching = session._update_activity_atask  # pyright: ignore[reportPrivateUsage]
     assert switching is not None
     await switching
@@ -57,10 +56,9 @@ async def test_a_reply_is_given_what_earlier_calls_said() -> None:
         await _say(session, "Where do I live now?")
     role, shown = _before_user(fake.calls[-1])
     assert role == "assistant" and "<memory>" in shown and LISBON in shown
-    assert fake.calls[-1][0] == ("system", "Be brief.")  # never ahead of the instructions
+    assert fake.calls[-1][0] == ("system", "Be brief.")
     scoped = [s for s in service.searches if s.get("filters")]
     assert len(scoped) == 1 and "check" not in scoped[0]
-    # Earlier calls only: this call's own turns, its session, are left out.
     assert scoped[0]["filters"] == {"NOT": {"mentions": "session:call-2"}}
     assert set(service.users) == {"dana"}
     await memory.aclose()
@@ -86,7 +84,6 @@ async def test_every_turn_is_saved_in_order_once_and_memory_never_piles_up() -> 
     assert len(set(ids)) == 4 and all(i.startswith("lk:call-2:") for i in ids)
     assert all(i["session"] == "call-2" and i["kind"] == "message" for i in service.added)
     assert [i.get("author") for i in service.added] == [{"self": True}, None] * 2
-    # What recall showed the model is neither saved nor kept in the agent's history.
     assert not any("<memory>" in text for _, text in service.texts())
     assert not any("<memory>" in text for text in history)
     assert len(_memory_shown(fake.calls[-1])) == 1
@@ -120,7 +117,7 @@ async def test_memory_down_the_call_goes_on_and_its_turns_wait_then_land_once() 
         await _say(session, "Where do I live now?")
         assert _memory_shown(fake.calls[-1]) == []
         assert memory.last_recall is not None and memory.last_recall.failed
-        assert await memory.flush(0.3) == 2  # both turns still waiting
+        assert await memory.flush(0.3) == 2
         service.status = None
         assert await memory.flush(10) == 0
     assert [role for role, _ in service.texts()] == ["user", "assistant"]
@@ -137,10 +134,10 @@ async def test_a_wrong_key_loses_the_turns_but_never_a_reply(
             await session.start(AlexeinMemoryAgent(memory, instructions="x", memory_tools=False))
             await _say(session, "What did we decide about the trip?")
             await _say(session, "And what about the hotel booking?")
-            assert await memory.flush(2) == 0  # refused, so dropped, not retried forever
+            assert await memory.flush(2) == 0
     refused = [r for r in caplog.records if "refused" in r.getMessage()]
     recall = [r for r in caplog.records if "recall failed" in r.getMessage()]
-    assert len(refused) == 1 and len(recall) == 1  # once per call, not once per turn
+    assert len(refused) == 1 and len(recall) == 1
     await memory.aclose()
 
 
@@ -246,7 +243,7 @@ async def test_closing_never_waits_long_for_a_hung_memory() -> None:
         await _say(session, "Where do I live now?")
     started = time.monotonic()
     await memory.aclose()
-    await memory.aclose()  # twice is fine
+    await memory.aclose()
     assert time.monotonic() - started < 1.5
 
 

@@ -23,12 +23,8 @@ const (
 	keysPage = "https://app.alexein.ai/console/keys"
 )
 
-// integrationToken is one short lowercase word, added to the User-Agent: "langgraph".
 var integrationToken = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,31}$`)
 
-// userID is an app user id as the API takes it (any id an app already has, up to 128 characters
-// with no control character and no space at either end), checked before a round trip. ASCII
-// only: the X-Alexein-User header carries no other text faithfully.
 var userID = regexp.MustCompile(`^[!-~](?:[ -~]{0,126}[!-~])?$`)
 
 // Option sets one of the client's settings. Each has a default; see [New].
@@ -93,8 +89,7 @@ type Client struct {
 	logger    *slog.Logger
 	http      *http.Client
 	ownHTTP   bool
-	// sleep waits between attempts; tests replace it.
-	sleep func(context.Context, time.Duration) error
+	sleep     func(context.Context, time.Duration) error
 }
 
 // New makes a client. With no options it reads ALEXEIN_API_KEY (required) and ALEXEIN_API_URL
@@ -156,14 +151,11 @@ func New(opts ...Option) (*Client, error) {
 	}, nil
 }
 
-// normalizeBaseURL is the host a base URL names: http://localhost:8210/v2/ is
-// http://localhost:8210.
 func normalizeBaseURL(url string) string {
 	url = strings.TrimRight(strings.TrimSpace(url), "/")
 	return strings.TrimRight(strings.TrimSuffix(url, "/v2"), "/")
 }
 
-// checkUserID is nil for a usable app user id, else an error saying what one is.
 func checkUserID(id string) error {
 	if !userID.MatchString(id) {
 		return invalid("not a usable app user id: %q (up to 128 characters, no control "+

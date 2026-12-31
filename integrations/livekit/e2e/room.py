@@ -42,7 +42,7 @@ from livekit import api, rtc
 
 from alexein_livekit import participant_id
 
-warnings.filterwarnings("ignore", message="The HMAC key")  # the 6-byte dev secret
+warnings.filterwarnings("ignore", message="The HMAC key")
 HERE = Path(__file__).resolve().parent
 LK_URL = os.environ.get("LIVEKIT_URL", "ws://localhost:7880")
 LK_KEY = os.environ.get("LIVEKIT_API_KEY", "devkey")
@@ -82,9 +82,6 @@ def read_env(path: str, *names: str) -> dict[str, str]:
     return found
 
 
-# ------------------------------------------------------------------------- the user's side --
-
-
 class Call:
     """One participant in one room: dispatches the agent, joins, says things, reads replies."""
 
@@ -111,7 +108,6 @@ class Call:
             url=LK_URL.replace("ws", "http", 1), api_key=LK_KEY, api_secret=LK_SECRET
         )
         try:
-            # departure_timeout 5 s: the job ends soon after we leave (server default is 20 s)
             await lk.room.create_room(
                 api.CreateRoomRequest(name=self.room_name, empty_timeout=30, departure_timeout=5)
             )
@@ -178,9 +174,6 @@ class Call:
         await self.room.disconnect()
 
 
-# ------------------------------------------------------------------------ the agent's side --
-
-
 class Events:
     def __init__(self, path: Path) -> None:
         self.path = path
@@ -227,17 +220,11 @@ def memory_text(block: str) -> str:
     return m.group(1) if m else ""
 
 
-# ------------------------------------------------------------------------------- the test --
-
-
 async def scenario(ev: Events, memory: AsyncMemory, user: str, kiosk: str) -> dict[str, Any]:
-    # Bound by participant, a caller's memory is its own namespace (participant_id), apart from
-    # the ids a backend writes; call 3's backend names that same id in the job's metadata.
     uid, kiosk_id = participant_id(user), participant_id(kiosk)
     timings: dict[str, Any] = {}
     tag = uuid.uuid4().hex[:6]
 
-    # ---- call 1: a new user, bound from the participant, says a fact
     r1 = f"e2e-call1-{tag}"
     say(f"call 1: room {r1}, identity {user}, no metadata")
     async with Call(r1, user) as c1:
@@ -268,12 +255,10 @@ async def scenario(ev: Events, memory: AsyncMemory, user: str, kiosk: str) -> di
     )
     timings["fact_searchable_s"] = round(since_said, 2)
 
-    # ---- call 2: same identity, new room and job; recall shows call 1, never call 2
     r2 = f"e2e-call2-{tag}"
     say(f"call 2: room {r2}, identity {user}, no metadata")
     async with Call(r2, user) as c2:
         await c2.say(CALL2_MARKER)
-        # let call 2's own turn land in memory first, so leaving it out is the package's doing
         marker = await found_in_memory(memory, uid, "favourite colour", CALL2_TOKEN)
         check(
             marker is not None,
@@ -309,10 +294,7 @@ async def scenario(ev: Events, memory: AsyncMemory, user: str, kiosk: str) -> di
             not any(t == FACT for _, t in ctx if "<memory>" not in t),
             "the fact reached call 2 only through memory, not as a turn of the call",
         )
-    # assert that what is saved for call 2 is the call's turns and not the recalled block
-    # (checked below via the call-1/2 searches; memory text is marked and skipped by capture)
 
-    # ---- call 3: the metadata path; the participant is someone else's device
     r3 = f"e2e-call3-{tag}"
     say(f"call 3: room {r3}, identity {kiosk}, metadata alexein_user_id={uid}")
     async with Call(r3, kiosk, {"alexein_user_id": uid}) as c3:
@@ -338,13 +320,12 @@ async def scenario(ev: Events, memory: AsyncMemory, user: str, kiosk: str) -> di
         "call 3 <memory> holds the fact",
     )
     await ev.wait(lambda: ev.all(r3, "flushed"), 15, "call 3 flush on session close")
-    try:  # an app user nothing was added for has no memory: its reads but search answer 404
+    try:
         kiosk_empty = not len(await memory.user(kiosk_id).latest(k=1))
     except NotFoundError:
         kiosk_empty = True
     check(kiosk_empty, f"nothing saved under the kiosk identity {kiosk}")
 
-    # ---- what was saved: one session per call, the turns as said, never what recall added
     async def saved() -> Any:
         u = memory.user(uid)
         try:
@@ -371,7 +352,6 @@ async def scenario(ev: Events, memory: AsyncMemory, user: str, kiosk: str) -> di
     )
     check((await u.grep(FACT_TOKEN)).total == 1, "the fact is saved once, from call 1 only")
 
-    # ---- every job shut down with memory closed (from_job registers memory.aclose)
     rooms = [r1, r2, r3]
     shut = await ev.wait(
         lambda: (lambda s: s if len(s) == 3 else None)(
@@ -398,7 +378,7 @@ async def cleanup(memory: AsyncMemory, users: list[str]) -> None:
         try:
             erased = (await memory.user(u).delete()).deleted
         except NotFoundError:
-            erased = False  # nothing was ever added for it
+            erased = False
         say(f"cleanup: app user {u} erased: {erased}")
 
 
@@ -432,7 +412,7 @@ def main() -> int:
             "PYTHONUNBUFFERED": "1",
             "PYTHONDONTWRITEBYTECODE": "1",
         }
-    )  # no .pyc into tests/ from importing fakes
+    )
     say(f"logs in {out}")
     t0 = time.perf_counter()
     worker = subprocess.Popen(
@@ -462,7 +442,7 @@ def main() -> int:
     async def run() -> None:
         nonlocal timings
         ev = Events(events)
-        deadline = time.monotonic() + 120  # a first run after install can take ~80 s to import
+        deadline = time.monotonic() + 120
         while "registered worker" not in (out / "worker.log").read_text(errors="replace"):
             if worker.poll() is not None or time.monotonic() > deadline:
                 raise AssertionError(
@@ -480,7 +460,7 @@ def main() -> int:
 
     try:
         asyncio.run(run())
-    except Exception as e:  # any failure is a FAIL with a reason, never a bare traceback
+    except Exception as e:
         FAILURES.append(f"{type(e).__name__}: {e}")
         say(f"FAIL: {type(e).__name__}: {e}")
     finally:
@@ -522,6 +502,4 @@ if __name__ == "__main__":
     rc = main()
     sys.stdout.flush()
     sys.stderr.flush()
-    # skip interpreter teardown: livekit.rtc's FfiHandle.__del__ asserts noisily (and harmlessly)
-    # when Room handles are collected after the FFI server has gone
     os._exit(rc)

@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false, reportUntypedFunctionDecorator=false
-# The OpenAI Agents SDK and CrewAI are never installed together (pyproject.toml): where the SDK is
-# not, its types are unknown, and these checks would fail on that alone.
 """Long-term memory for the OpenAI Agents SDK: `pip install "alexein[openai-agents]"`.
 
 ```python
@@ -66,7 +64,6 @@ from alexein._types import Item
 
 __all__ = ["AlexeinMemory", "MemoryContext", "memory_tools", "recall", "remember"]
 
-# How many runs' recalls are kept for the model calls after a turn's first.
 _KEPT = 1000
 
 
@@ -148,7 +145,7 @@ class AlexeinMemory:
         client: AsyncMemory | None = None,
         *,
         check: bool = False,
-        fast: bool | None = None,  # the old name for `check`, the other way round: still taken
+        fast: bool | None = None,
         max_chars: int = 4000,
         strict: bool = False,
         timeout: float = shared.TIMEOUT,
@@ -158,9 +155,6 @@ class AlexeinMemory:
         self.strict = strict
         self.timeout = timeout
         self._client = client
-        # What `recall` found for each run - its context object - and user, for the model calls
-        # after a turn's first (a tool loop, a handoff), whose input no longer ends with the
-        # user's message. Per run, so two turns in flight for one user keep their own.
         self._recalled: dict[tuple[int, str], str] = {}
         self._tools: dict[bool, list[Tool]] = {}
 
@@ -179,7 +173,7 @@ class AlexeinMemory:
     async def _search(self, user: AsyncUser, query: str) -> SearchResult | None:
         try:
             found = await user.search(query[-shared.MAX_QUERY :], check=self.check or None)
-        except NotFoundError:  # nothing saved for this user yet
+        except NotFoundError:
             return None
         except AlexeinError as error:
             shared.ride_out(error, self.strict)
@@ -194,13 +188,12 @@ class AlexeinMemory:
         run = (id(data.context), user.id)
         asked = _asked(model.input)
         if asked is None and run not in self._recalled:
-            # A run resumed after an approval, or in another process: nothing kept for it.
             said = [_text(i).strip() for i in model.input if _role(i) == "user"]
             asked = said[-1] if said else None
         if asked is not None:
             found = await self._search(user, asked) if asked else None
             text = found.context(self.max_chars) if found else ""
-            self._recalled.pop(run, None)  # to the end, so the oldest are dropped first
+            self._recalled.pop(run, None)
             self._recalled[run] = shared.prompt(text)
             while len(self._recalled) > _KEPT:
                 self._recalled.pop(next(iter(self._recalled)))
@@ -243,7 +236,6 @@ class AlexeinMemory:
         return self._tools[write]
 
     def _made_tools(self, write: bool) -> list[Tool]:
-        # The context is filled in by the Runner and never shown to the model.
         def tool(description: str) -> Any:
             return function_tool(
                 description_override=description, failure_error_function=self._failed

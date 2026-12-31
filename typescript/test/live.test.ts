@@ -1,22 +1,9 @@
-/**
- * The quickstart against a running service, end to end. Skipped unless ALEXEIN_API_KEY is set;
- * ALEXEIN_API_URL defaults to a local stack, http://localhost:8210.
- *
- * Free: searches are not checked, so no model is asked, and the app user made here is erased at the
- * end. The questions share words with what they look for, so a service with no embedding model
- * finds it too.
- */
-
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Memory } from "../src/index.js";
 
 const key = process.env.ALEXEIN_API_KEY;
 
-/**
- * Wait until every id is searchable. `wait: true` waits only briefly (the API's word), and a busy
- * service answers before its items land; a minute is what this test allows them.
- */
 async function stored(user: ReturnType<Memory["user"]>, ids: string[]): Promise<void> {
   const deadline = Date.now() + 60_000;
   for (;;) {
@@ -32,9 +19,6 @@ async function stored(user: ReturnType<Memory["user"]>, ids: string[]): Promise<
 
 describe.skipIf(!key)("a running service", () => {
   it("runs the README's example: the answer on its first run, and once on the next", async () => {
-    // It printed an empty line (2026-11-23): its add not yet searchable, its words not naming
-    // Dana; run again, the sentence twice, its add having no id. Run twice as written for a
-    // fresh app user, with an unchecked search so it stays free.
     process.env.ALEXEIN_API_URL ||= "http://localhost:8210";
     const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
     const example = /```ts\n([\s\S]*?)```/.exec(readme)?.[1] ?? "";

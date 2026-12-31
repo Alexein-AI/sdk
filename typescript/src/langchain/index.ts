@@ -49,12 +49,10 @@ export interface AlexeinMiddlewareOptions extends IntegrationOptions {
   write?: boolean;
 }
 
-/** `@alexein/sdk/langgraph`'s memory, as an agent's middleware runs it. */
 class AgentMemory extends AlexeinMemory {
   protected static override readonly integration: string = "langchain";
 }
 
-/** A system message with `block` after what it says (one more part, if it is in parts). */
 function withBlock(given: SystemMessage, block: string): SystemMessage {
   if (!given.text) return new SystemMessage(block);
   const text = `\n\n${block}`;
@@ -77,7 +75,6 @@ export function alexeinMiddleware(
   const memory = new AgentMemory(isClient(client) ? client : undefined, settings);
   const tools = settings.tools === false ? [] : memory.tools({ write: settings.write ?? false });
 
-  // An outage, or a client that does not fail open, is ridden out unless strict.
   const riding = async <T>(work: () => Promise<T>, otherwise: T): Promise<T> => {
     try {
       return await work();
@@ -89,13 +86,12 @@ export function alexeinMiddleware(
 
   return createMiddleware({
     name: "AlexeinMiddleware",
-    // Underscored: private to the middleware, never in the agent's input or output.
     stateSchema: z.object({ _alexeinMemory: z.string().optional() }),
     contextSchema: MemoryContext,
     tools,
     beforeAgent: async (state, runtime) => {
       const run = runtime as RunConfig;
-      userIdOf(run); // first: a run with no user says so, whatever else is missing
+      userIdOf(run);
       const found = await riding(async () => (await memory.recall(state, run)).memory, "");
       return { _alexeinMemory: found };
     },

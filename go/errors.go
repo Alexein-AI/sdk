@@ -120,7 +120,6 @@ type APITimeoutError struct{ *APIConnectionError }
 
 func (e *APITimeoutError) Unwrap() error { return e.APIConnectionError }
 
-// errorFor is the error an answer with this status and body is.
 func errorFor(status int, body []byte, requestID string) error {
 	f, isObject := fieldsOf(body)
 	var detail string
@@ -130,7 +129,7 @@ func errorFor(status int, body []byte, requestID string) error {
 	} else {
 		listed := f.list("errors")
 		if listed == nil && !f.isString("detail") {
-			listed = f.list("detail") // a validator's [{loc, msg}], from a proxy or an older service
+			listed = f.list("detail")
 		}
 		errs = fieldErrors(listed)
 		if f.isString("detail") {
@@ -178,7 +177,6 @@ func errorFor(status int, body []byte, requestID string) error {
 	return base
 }
 
-// fieldErrors reads [{field, message}], or a validator's [{loc, msg}].
 func fieldErrors(given []json.RawMessage) []FieldError {
 	out := make([]FieldError, 0, len(given))
 	for _, raw := range given {
@@ -200,7 +198,6 @@ func fieldErrors(given []json.RawMessage) []FieldError {
 	return out
 }
 
-// unreachedError is a request that got no answer: a timeout, or a connection that failed.
 func unreachedError(timedOut bool, cause error, requestID string) error {
 	if timedOut {
 		said := "Alexein did not answer in time: " + cause.Error()

@@ -1,11 +1,3 @@
-/**
- * The `memory.ts` that `npx @alexein/cli init openai-agents` writes, imported as written - its
- * client made from its own settings - and run inside the OpenAI Agents SDK's own runner, with a
- * scripted model standing in for OpenAI, through the real `@alexein/sdk`, against a recorded memory
- * API. And checked as a developer's project would check it: strict TypeScript, and prettier at its
- * defaults.
- */
-
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,7 +26,6 @@ import {
   writeMemoryFile,
 } from "./recorded.js";
 
-/** This file's own corner, so files running in parallel never remove each other's. */
 const GENERATED = ALL_GENERATED + "openai-agents-template/";
 
 beforeAll(() => {
@@ -43,7 +34,6 @@ beforeAll(() => {
 });
 afterAll(() => rmSync(GENERATED, { recursive: true, force: true }));
 
-/** The file as `init` writes it, imported fresh, its requests answered by `respond`. */
 const load = (respond: Respond = answer, written: Written = {}) =>
   loadMemoryFile(GENERATED, "openai_agents/memory.ts.tmpl", respond, written);
 type Module = Record<string, any>;
@@ -51,7 +41,6 @@ type Module = Record<string, any>;
 const CONTEXT = { userId: "dana", sessionId: "conv-7" };
 const UNAVAILABLE = "Memory is unavailable right now; carry on without it.";
 
-/** One turn of a plain agent: run with `memory.recall`, then `memory.remember`. */
 async function turn(m: Module, model: Scripted, input = "Where do I live?", extra = {}) {
   const agent = new Agent({ name: "Assistant", instructions: "Be brief.", model, ...extra });
   const result = await run(agent, input, {
@@ -134,7 +123,7 @@ describe("the written file in a run", () => {
 
     await turn(m, model, "Where do I live?", { tools: m.memory.tools() });
 
-    expect(routes(sent)).toEqual(["search", "open", "add"]); // recall, the tool, remember
+    expect(routes(sent)).toEqual(["search", "open", "add"]);
     for (const call of model.calls) expect(call.systemInstructions).toContain("Lisbon");
   });
 
@@ -245,7 +234,6 @@ describe("the written file in a run", () => {
   });
 });
 
-/** A model that calls every tool once, then stops: what each call returned. */
 async function toolOutputs(m: Module, context: unknown = CONTEXT) {
   const model = new Scripted([
     [
@@ -339,7 +327,6 @@ describe("presets", () => {
   });
 });
 
-/** Every preset, in a project of its own, through `tsc --strict` and `prettier --check`. */
 describe("clean as written", () => {
   const PRESETS: [string, string[]][] = [
     ["both", ["nodes", "tools"]],

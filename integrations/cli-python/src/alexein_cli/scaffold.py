@@ -26,14 +26,8 @@ from alexein_cli.stop import Stop
 from alexein_cli.ui import Console
 from alexein_cli.wiring import next_steps
 
-# The client the written file imports: 0.3.13, the first whose integrations take `check`.
 CLIENT = "alexein"
 CLIENT_MINIMUM = "0.3.13"
-# What each framework's file needs installed, at least - the client, and the framework as the
-# client's extra for it requires it. LangGraph's: 1.2, whose runtime carries the thread a node
-# runs in (the session what is saved belongs to). The OpenAI Agents SDK's: 0.24. CrewAI's:
-# nothing beyond CrewAI, which the crew has already and `crews.py` checks. The others: what the
-# client's extra for each asks for.
 MINIMUMS = {
     "langgraph": {CLIENT: CLIENT_MINIMUM, "langgraph": "1.2", "langchain": "1.0"},
     "openai-agents": {CLIENT: CLIENT_MINIMUM, "openai-agents": "0.24"},
@@ -46,11 +40,8 @@ MINIMUMS = {
     "strands": {CLIENT: CLIENT_MINIMUM, "strands-agents": "1.62"},
     "agent-framework": {CLIENT: CLIENT_MINIMUM, "agent-framework-core": "1.15"},
 }
-# The client's extra for each framework - its own name - and the module the written file
-# imports from it.
 EXTRAS = {framework: framework for framework in MINIMUMS}
 MODULES = {framework: f"alexein.{framework.replace('-', '_')}" for framework in MINIMUMS}
-# How each is named to the developer.
 NAMES = {
     "langgraph": "LangGraph",
     "openai-agents": "the OpenAI Agents SDK",
@@ -64,7 +55,6 @@ NAMES = {
     "agent-framework": "Microsoft Agent Framework",
 }
 
-# The frameworks `create` makes a new project for; `init` takes every one above.
 CREATED = ("langgraph", "openai-agents", "crewai")
 
 Runner = Callable[[Sequence[str], Path], int]
@@ -371,7 +361,6 @@ def _check_key(key: str, base_url: str | None, options: Options, console: Consol
         console.step("warning", f"this key only reads: {SAVING[options.framework]}")
 
 
-# What needs a key that writes, in each framework's words.
 SAVING = {
     "langgraph": "memory.remember and the memory_add tool need one that writes",
     "openai-agents": "memory.remember and the memory_add tool need one that writes",

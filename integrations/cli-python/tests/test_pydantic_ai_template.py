@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false
-# Pydantic AI and CrewAI are never installed together (see pyproject.toml): these run with
-# `uv sync --no-default-groups --group dev --group pydantic-ai`.
 """The `memory.py` that `alexein-cli init pydantic-ai` writes, given to Pydantic AI's own agent -
 with its function model standing in for a provider - against a recorded memory API: its settings
 reach the client, and the capability it makes recalls, remembers and offers the tools."""

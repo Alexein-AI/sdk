@@ -1,8 +1,3 @@
-/**
- * `@alexein/sdk/openai-agents`: its tools in a run, memory being down, and the module-level
- * defaults.
- */
-
 import { Agent, run, setTracingDisabled } from "@openai/agents";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -61,7 +56,7 @@ describe("memory being down", () => {
     const result = await turn(m, model);
     expect(result.finalOutput).toBe("Still here.");
     expect(model.calls[0]!.systemInstructions).toBe("Be brief.");
-    expect(routes(sent).at(-1)).toBe("add"); // tried, failed open
+    expect(routes(sent).at(-1)).toBe("add");
   });
 
   it("tells the model through the tools", async () => {

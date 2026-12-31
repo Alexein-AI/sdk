@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// Failing open: an outage does not fail Search or Add, and nothing else.
-
 func TestFailingOpenRidesOutAnOutageOfSearchAndAdd(t *testing.T) {
 	for _, outage := range []reply{refuse(503, map[string]any{"detail": "down"}), refuse(500, nil),
 		refuse(429, nil), {Hangup: true}} {
@@ -93,7 +91,6 @@ func TestAnAddFailingPartWayKeepsWhatWasSaved(t *testing.T) {
 	}
 }
 
-// rec2 is the Idempotency-Key's batch index, when it is not the first.
 func rec2(s sent) string {
 	key := s.Header.Get("Idempotency-Key")
 	if strings.HasSuffix(key, "-0") {

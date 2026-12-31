@@ -97,7 +97,7 @@ class AsyncUser:
         source: str | None = None,
         kind: Kinds | None = None,
         check: bool | None = None,
-        fast: bool | None = None,  # the old name for `check`, the other way round: still taken
+        fast: bool | None = None,
     ) -> SearchResult:
         """What memory holds for a question. `check=True` checks each memory against the question
         first and says whether memory holds the answer (`answerable`), at one paid model call.

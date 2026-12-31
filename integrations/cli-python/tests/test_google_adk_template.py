@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUntypedBaseClass=false, reportIncompatibleMethodOverride=false
-# Google ADK is installed only with its group: these run with
-# `uv sync --no-default-groups --group dev --group google-adk`.
 """The `memory.py` that `alexein-cli init google-adk` writes, wired into ADK's own `Runner` - with
 a scripted model standing in for Gemini - against a recorded memory API: its settings reach the
 client, and the memory service it makes recalls, remembers and offers the tools for the user the

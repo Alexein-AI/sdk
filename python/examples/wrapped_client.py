@@ -21,7 +21,7 @@ memory = Memory(fail_open=True, timeout=10)
 claude = wrap_anthropic(
     Anthropic(),
     memory,
-    user_id="example-user",  # your id for the person, from your own sign-in
+    user_id="example-user",
     session=f"chat-{uuid.uuid4().hex[:8]}",
 )
 
@@ -38,4 +38,4 @@ try:
 except (EOFError, KeyboardInterrupt):
     pass
 finally:
-    memory_of(claude).flush()  # the last exchange's save, before the process ends
+    memory_of(claude).flush()

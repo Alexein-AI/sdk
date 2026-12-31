@@ -6,9 +6,6 @@ import (
 	"testing"
 )
 
-// The result each answer becomes. Every result keeps the JSON it was read from as Raw.
-
-// answered is a user whose every request is answered with doc.
 func answered(t *testing.T, doc string) *User {
 	t.Helper()
 	user, _ := dana(t, func(sent) reply { return ok(fixture(doc)) })

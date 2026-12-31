@@ -50,7 +50,6 @@ from alexein_cli.jsonc import drop_in, read_jsonc, set_in
 from alexein_cli.ui import Console
 
 URL = "https://api.alexein.ai/v1/mcp"
-# The server's name in every tool. A plugin's server is named by the plugin.
 NAME = "alexein"
 DOCS = "https://docs.alexein.ai/mcp"
 
@@ -158,11 +157,8 @@ class ConnectOptions:
     force: bool = False
     listing: bool = False
     dry_run: bool = False
-    # Take out what `connect` added, instead of adding it.
     remove: bool = False
-    # With `listing`: the same, as JSON.
     as_json: bool = False
-    # The memory server's address, when it is not Alexein's (`ALEXEIN_MCP_URL`).
     url: str | None = None
 
 
@@ -177,18 +173,12 @@ class Plan:
 
     how: str
     steps: list[Step]
-    # Run in the terminal when there is one, for what the tool asks the person to review.
     attach: bool = False
-    # What is added instead when the steps fail: the server alone, when a plugin did not install.
     fallback: Plan | None = None
-    # Said after why the steps failed, where there is no fallback: what to do instead.
     hint: str | None = None
-    # The settings file, and the marketplace in it, whose entry gets `autoUpdate` once the steps
-    # succeed, so later releases of the plugin arrive by themselves.
     auto_update: tuple[Path, str] | None = None
 
 
-# Said when a plugin does not install and nothing is added in its place.
 NO_PLUGIN = "run connect again with --no-plugin to add the server alone"
 
 
@@ -196,55 +186,27 @@ NO_PLUGIN = "run connect again with --no-plugin to add the server alone"
 class Client:
     id: str
     name: str
-    # Whether it is on this computer.
     found: Callable[[Host], bool]
-    # Whether Alexein is in it already, under any name.
     present: Callable[[Host], bool]
-    # The commands that add it: with the plugin when there is one and plugins are on.
     plan: Callable[[Host, ConnectOptions], Plan | None]
-    # Where the person signs in, when not from the terminal: as said, or for these options.
     sign_in: str | Callable[[ConnectOptions], str]
-    # Edits a settings file instead of running a command.
     write: Callable[[Host, ConnectOptions], Path] | None = None
-    # The commands that take out what `plan` added, of what is here; None when none is.
     removal: Callable[[Host], Plan | None] | None = None
-    # Takes the `alexein` entry out of a settings file; None when it has none by that name.
     unwrite: Callable[[Host], Path | None] | None = None
-    # Why it cannot be added here (a version too old), or None.
     refused: Callable[[Host], str | None] | None = None
-    # A sign-in run from the terminal, when the tool has one for what `plan` added.
     login: Callable[[ConnectOptions], Step | None] | None = None
-    # The settings file `write` edits, for `--dry-run` to name.
     file: Callable[[Host], Path] | None = None
-    # Other ids connect takes for it, named after it: an older one, kept working.
     aliases: tuple[str, ...] = ()
-    # Files put in place, or taken out, before `plan` runs, or after `write` has edited the
-    # settings (Muse Code's skill); what it changed.
     install: Callable[[Host, ConnectOptions], Path | None] | None = None
-    # What `install` would change, for `--dry-run` to say; None for nothing.
     installs: Callable[[Host, ConnectOptions], str | None] | None = None
-    # Files taken out after `removal` or `unwrite` runs; what it changed, or None for nothing.
     uninstall: Callable[[Host], Path | str | None] | None = None
-    # What `uninstall` takes out, for `--dry-run` to say.
     uninstalls: str | None = None
-    # Whether some of what `plan` adds is here, though not all (`@alexein/cli`'s Codex hooks
-    # without their server): `--remove` takes it out.
     partly: Callable[[Host], bool] | None = None
-    # Why `connect` adds nothing here though nothing failed (Alexein's plugin is there already,
-    # which it would double), or None.
     kept: Callable[[Host, ConnectOptions], str | None] | None = None
-    # What `--remove` leaves of Alexein, said after it (a plugin it did not install), or None.
     leaves: Callable[[Host], str | None] | None = None
-    # What says where its `alexein` server points: its entry, or the tool's listing. With
-    # ALEXEIN_MCP_URL, Alexein counts as there only where this holds that address.
     where: Callable[[Host], str] | None = None
-    # The file the tool's own command writes a key into: made readable by its owner alone after.
     key_file: Callable[[Host], Path] | None = None
-    # Where its own page says how to add a key by hand, when `plan` adds nothing with one.
     key_docs: str | None = None
-    # Where Alexein is there already: what `connect` runs again to bring it up to date (the
-    # plugin's own update; or no steps, for the files `install` puts in place), or, where the
-    # tool has no command that updates a plugin, what to do by hand. None for nothing to update.
     update: Callable[[Host, ConnectOptions], Plan | str | None] | None = None
 
     def signs_in(self, o: ConnectOptions) -> str:
@@ -300,8 +262,6 @@ def keep_copy(path: Path) -> None:
         shutil.copy(path, f"{path}.bak")
 
 
-# How long a run waits for another to finish with a file, and when a lock left behind (by a run
-# that was killed) no longer counts, in seconds.
 LOCK_WAIT = 10.0
 LOCK_STALE = 30.0
 
@@ -323,7 +283,7 @@ def _locked(path: Path) -> Generator[None]:
             if time.time() - lock.stat().st_mtime > LOCK_STALE:
                 lock.unlink(missing_ok=True)
         except OSError:
-            pass  # Gone already: try again.
+            pass
         if time.monotonic() > until:
             raise ValueError(f"{path} is being changed by another run; try again")
         time.sleep(0.02)
@@ -362,7 +322,6 @@ def _replace(path: Path, text: str, mode: int, fresh: bool) -> None:
             file.write(text)
             file.flush()
             os.fsync(file.fileno())
-        # A file that was there keeps its own mode, whatever the umask would make of it.
         if not fresh:
             os.chmod(temp, mode)
         os.replace(temp, path)
@@ -403,9 +362,6 @@ def update(
             if copy:
                 keep_copy(path)
         mode = 0o600 if secret else (target.stat().st_mode & 0o7777 if there else 0o644)
-        # A file with another name (a hard link, as some dotfiles managers make) is written where
-        # it is, under the lock, so every name keeps it: a rename would leave the others the old
-        # text.
         if there and target.stat().st_nlink > 1:
             _write_in_place(target, after)
             os.chmod(target, mode)
@@ -468,7 +424,6 @@ def _auto_updated(at: tuple[Path, str]) -> bool:
             lambda text: set_in(text, ["extraKnownMarketplaces", marketplace, "autoUpdate"], True),
         )
     except (OSError, ValueError):
-        # A file it cannot change: the plugin is in, and updates by hand.
         return False
     return True
 
@@ -488,7 +443,6 @@ def _claude_plan(host: Host, o: ConnectOptions) -> Plan:
     if re.search(r"Scope: User", host.run("claude", ["mcp", "get", NAME]).out):
         before.append(("claude", ["mcp", "remove", "--scope", "user", NAME]))
     add = ["mcp", "add", "--transport", "http", "--scope", "user"]
-    # After the name and address: Claude Code's --header takes every value after it.
     server: Step = ("claude", [*add, NAME, _at(o), *header_flags("--header", o.key)])
     if _with_plugin(o):
         return Plan(
@@ -534,7 +488,6 @@ def _vscode_plan(_host: Host, o: ConnectOptions) -> Plan:
     server: dict[str, Any] = {"name": NAME, "type": "http", "url": _at(o)}
     if o.key:
         server["headers"] = headers(o.key)
-    # Compact, as JSON.stringify writes it: the argument `code` reads.
     entry = json.dumps(server, separators=(",", ":"), ensure_ascii=False)
     return Plan("code --add-mcp", [("code", ["--add-mcp", entry])])
 
@@ -550,7 +503,6 @@ def _copilot_plan(host: Host, o: ConnectOptions) -> Plan:
             hint=NO_PLUGIN,
             auto_update=(copilot_settings(host), "alexein-ai"),
         )
-    # After the name and address, as for Claude Code: --header takes every value after it.
     add = ["mcp", "add", "--transport", "http", NAME, _at(o), *header_flags("--header", o.key)]
     return Plan("copilot mcp add", [("copilot", add)])
 
@@ -732,8 +684,6 @@ def _openclaw_removal(host: Host) -> Plan:
     return Plan("openclaw mcp unset", [("openclaw", ["mcp", "unset", NAME])])
 
 
-# ------------------------------------------------------------------------ the memory skill --
-
 SKILL_NAME = "alexein-memory"
 
 
@@ -781,9 +731,6 @@ def drop_skill(host: Host, but: str) -> Path | None:
         return None
     shutil.rmtree(target.parent, ignore_errors=True)
     return target.parent
-
-
-# ----------------------------------------------------------------------------------- Codex --
 
 
 def codex_hooks(host: Host) -> Path:
@@ -885,8 +832,6 @@ class CodexHas:
 def codex_has(host: Host) -> CodexHas:
     listed = host.run("codex", ["mcp", "list"]).out
     return CodexHas(
-        # Named `alexein-ai`, maybe after the plugin's own prefix; not `alexein-ai-dev`, a server
-        # of the person's own.
         plugin=re.search(r"^\s*(?:\S*[:@/])?alexein-ai(\s|$)", listed, re.MULTILINE) is not None,
         server=re.search(r"^\s*alexein(\s|$)", listed, re.MULTILINE) is not None,
         hooks=has_codex_hooks(host),
@@ -898,7 +843,6 @@ def _codex_connected(has: CodexHas) -> bool:
     return has.server or has.hooks
 
 
-# Why `connect` adds nothing to Codex: the plugin is there, which `connect` would only double.
 CODEX_PLUGIN = (
     "has the Alexein AI plugin, which connect adds nothing beside (connect codex --remove "
     "takes out what connect added before, and keeps the plugin)"
@@ -917,9 +861,6 @@ def _codex_uninstall(host: Host) -> str | None:
     return ", ".join(taken) or None
 
 
-# ----------------------------------------------------------------------- OpenCode, OpenClaw --
-
-# The plugins `connect` installs where plugins are on and no key is given.
 OPENCODE_PLUGIN = "@alexein/opencode"
 OPENCLAW_PLUGIN = "npm:@alexein/openclaw"
 
@@ -943,9 +884,6 @@ def _openclaw_plugged(host: Host) -> bool:
 
 def _entry(o: ConnectOptions, **fields: str) -> dict[str, Any]:
     return {"url": _at(o), **fields, **({"headers": headers(o.key)} if o.key else {})}
-
-
-# ----------------------------------------------------- settings files that may hold comments --
 
 
 def read_commented(path: Path) -> dict[str, Any] | None:
@@ -1067,7 +1005,6 @@ def _keyed(o: ConnectOptions) -> dict[str, Any]:
     return {"headers": headers(o.key)} if o.key else {}
 
 
-# Grok Build's terminal app runs the Claude Code plugin as it is.
 GROK_PLUGIN = "Alexein-AI/claude-plugins#plugins/alexein"
 
 
@@ -1138,7 +1075,6 @@ def _muse_write(host: Host, o: ConnectOptions) -> Path:
         entry = {"transport": "streamable_http", "url": _at(o), **_keyed(o)}
         added = set_in(text, ["mcp_servers", NAME], entry)
         held = read_jsonc(text)
-        # Its settings need a schema version: the first one, where they have none.
         if isinstance(held, dict) and "schema_version" in held:
             return added
         return set_in(added, ["schema_version"], 1)
@@ -1175,8 +1111,6 @@ CLIENTS: list[Client] = [
         present=_claude_present,
         plan=_claude_plan,
         update=_claude_update,
-        # The plugin signs itself in, once, for its hooks and the memory tools (claude-plugins
-        # 0.3.0): there is no sign-in to run for it.
         login=lambda o: None if _with_plugin(o) else ("claude", ["mcp", "login", NAME]),
         sign_in=lambda o: (
             "start a new session: its first start opens the sign-in (or run /alexein:sign-in)"
@@ -1194,7 +1128,6 @@ CLIENTS: list[Client] = [
         plan=lambda _host, _o: None,
         write=lambda host, o: set_commented(cursor_settings(host), ["mcpServers"], _entry(o), o),
         file=cursor_settings,
-        # Grok Build's desktop app, as Cursor is now: its servers are managed from Customize.
         sign_in="open Customize in the sidebar and sign in to alexein there",
         unwrite=lambda host: drop_commented(cursor_settings(host), ["mcpServers"]),
     ),
@@ -1206,8 +1139,6 @@ CLIENTS: list[Client] = [
         present=lambda host: has_commented(vscode_settings(host), ["servers"]),
         plan=_vscode_plan,
         sign_in="run MCP: List Servers, start alexein and allow the sign-in",
-        # `code` adds a server but has no command that takes one out: its file is edited instead,
-        # in its text, as it may hold comments.
         unwrite=lambda host: drop_commented(vscode_settings(host), ["servers"]),
     ),
     Client(
@@ -1230,8 +1161,6 @@ CLIENTS: list[Client] = [
         where=lambda host: host.run("codex", ["mcp", "list"]).out,
         name="Codex",
         found=lambda host: host.has("codex"),
-        # The plugin, or the server: `@alexein/cli`'s hooks alone (its run cut short, or its
-        # server taken out) are taken out by `--remove`.
         present=lambda host: (has := codex_has(host)).plugin or has.server,
         partly=lambda host: not (has := codex_has(host)).plugin and has.hooks,
         kept=lambda host, _o: CODEX_PLUGIN if codex_has(host).plugin else None,
@@ -1239,7 +1168,6 @@ CLIENTS: list[Client] = [
         key_docs=f"{DOCS}/codex#with-a-personal-key-for-scripts-and-ci",
         install=lambda host, o: None if o.key else place_skill(host),
         installs=lambda _host, o: None if o.key else "Alexein's memory skill in ~/.agents/skills",
-        # The memory skill this version ships, put in by `install`.
         update=lambda host, o: (
             None if o.key or codex_has(host).plugin else Plan("Alexein's memory skill", [])
         ),
@@ -1309,7 +1237,6 @@ CLIENTS: list[Client] = [
         ),
         plan=_opencode_plan,
         update=_opencode_update,
-        # OpenCode 1 asks its `mcp add` questions at the terminal instead of taking the flags.
         refused=lambda host: (
             "needs OpenCode 2 or newer: update it, then run connect again"
             if re.match(r"v?[01]\.", host.run("opencode", ["--version"]).out.strip())
@@ -1324,7 +1251,6 @@ CLIENTS: list[Client] = [
             else "run opencode mcp auth alexein"
         ),
         removal=_opencode_removal,
-        # OpenCode has no command that takes a server out: its global settings are edited instead.
         unwrite=_drop_opencode_server,
     ),
     Client(
@@ -1346,7 +1272,6 @@ CLIENTS: list[Client] = [
         removal=_openclaw_removal,
     ),
     Client(
-        # Grok Build's terminal app, where the Cursor CLI went: user scope is its default.
         id="grok",
         where=lambda host: host.run("grok", ["mcp", "list"]).out,
         name="Grok Build terminal",
@@ -1388,7 +1313,6 @@ CLIENTS: list[Client] = [
         unwrite=lambda host: drop_commented(kiro_settings(host), ["mcpServers"]),
     ),
     Client(
-        # Zed's settings hold comments: the entry is written into the text, the rest kept.
         id="zed",
         where=lambda host: _entry_of(zed_settings(host), ["context_servers"]),
         name="Zed",
@@ -1432,8 +1356,6 @@ CLIENTS: list[Client] = [
         unwrite=lambda host: drop_commented(muse_settings(host), ["mcp_servers"]),
     ),
     Client(
-        # `amp mcp add` documents neither the file it writes nor a command to take a server out:
-        # the entry goes in Amp's user settings, which it documents.
         id="amp",
         where=lambda host: _entry_of(amp_settings(host), ["amp.mcpServers"]),
         name="Amp",
@@ -1459,7 +1381,6 @@ CLIENTS: list[Client] = [
         removal=lambda _host: Plan("droid mcp remove", [("droid", ["mcp", "remove", NAME])]),
     ),
     Client(
-        # Kilo documents its settings, not a command that adds a server to them.
         id="kilo",
         where=lambda host: _entry_of(kilo_settings(host), ["mcp"]),
         name="Kilo Code",
@@ -1472,7 +1393,6 @@ CLIENTS: list[Client] = [
         unwrite=lambda host: drop_commented(kilo_settings(host), ["mcp"]),
     ),
     Client(
-        # Junie documents its settings, not a command that adds a server to them.
         id="junie",
         where=lambda host: _entry_of(junie_settings(host), ["mcpServers"]),
         name="Junie",
@@ -1501,7 +1421,6 @@ CLIENTS: list[Client] = [
         plan=_qwen_plan,
         sign_in="open /mcp in Qwen Code and sign in to alexein",
         file=qwen_settings,
-        # `qwen mcp remove` documents no scope: the user settings `plan` writes are edited instead.
         unwrite=lambda host: drop_commented(qwen_settings(host), ["mcpServers"]),
     ),
 ]
@@ -1512,18 +1431,14 @@ def canonical(name: str) -> str | None:
     return next((c.id for c in CLIENTS if name == c.id or name in c.aliases), None)
 
 
-# The tool names' column, for the sign-in lines.
 WIDTH = max(len(c.name) for c in CLIENTS) + 2
 
-# The chat apps, which are added from the app itself.
 ELSEWHERE = "claude.ai, Claude Desktop and ChatGPT: add Alexein from the app"
 
 
 def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> int:
     """0 when every tool asked for was set up or already had Alexein; 1 when any failed."""
     host = host or LocalHost()
-    # Another server address, for testing against another deployment: the servers alone go to
-    # it, as a plugin's server is at Alexein's own address.
     elsewhere = (host.env.get("ALEXEIN_MCP_URL") or "").strip()
     if elsewhere and not _usable_url(elsewhere):
         console.fail(
@@ -1540,8 +1455,6 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
     only = [canonical(name) for name in o.only]
     asked = [c for c in CLIENTS if not only or c.id in only]
     found = [c for c in asked if c.found(host)]
-    # With ALEXEIN_MCP_URL, Alexein counts as there only where it points at that address: an
-    # entry at Alexein's own is moved, not left for a tester to use unknowingly.
     moved: set[str] = set()
 
     def has(c: Client) -> bool:
@@ -1587,7 +1500,6 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
         partly = [c for c in found if c.id not in present and c.partly and c.partly(host)]
         return _remove([c for c in found if c.id in present or c in partly], o, console, host)
 
-    # Where Alexein is there, what brings it up to date: that runs instead of adding it again.
     updates: dict[str, Plan | str] = {}
     for c in found:
         update = c.update(host, o) if c.update and c.id in present else None
@@ -1614,7 +1526,6 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
 
     failed = 0
     updated = 0
-    # Each tool to sign in to, with the options it was in the end added with.
     sign_ins: list[tuple[Client, ConnectOptions]] = []
 
     def steps(plan: Plan) -> None:
@@ -1623,7 +1534,6 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
                 done = Ran(host.attach(command, args), "")
             else:
                 done = host.run(command, args)
-            # A marketplace already added, or a plugin already at its newest, is fine.
             settled = "marketplace" in args or args[1:2] == ["update"]
             already = settled and re.search("already", done.out, re.I)
             if done.code != 0 and not already:
@@ -1685,7 +1595,6 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
                     how = plan.how
                     if plan.auto_update and _auto_updated(plan.auto_update):
                         how = f"{how}, auto-update on"
-                    # The tool wrote the key itself, in a file others may read.
                     key_file = c.key_file(host) if o.key and c.key_file else None
                     if key_file is not None and key_file.exists():
                         os.chmod(key_file, 0o600)
@@ -1694,7 +1603,6 @@ def connect(o: ConnectOptions, console: Console, host: Host | None = None) -> in
                         raise RuntimeError(
                             f"{error}; {plan.hint}" if plan.hint else str(error)
                         ) from error
-                    # The plugin did not install: the server alone instead, as with --no-plugin.
                     try:
                         steps(plan.fallback)
                     except RuntimeError as alone:
@@ -1850,7 +1758,6 @@ def _reason(out: str) -> str:
     return next(named, lines[-1] if lines else "")
 
 
-# An Alexein key's shape: `ax_` or `tm_`, then exactly 43 characters, one a capital or a digit.
 _KEY = re.compile(r"(?:ax|tm)_(?=[A-Za-z0-9_-]{0,42}[A-Z0-9])[A-Za-z0-9_-]{43}")
 
 

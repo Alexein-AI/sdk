@@ -42,7 +42,6 @@ DOCS = "/docs/integrations/langgraph"
 NPM = "http://localhost:4873/"
 PYPI = "http://localhost:8070/simple/"
 
-# What the service says to a key it did not issue, through the CLIs' key check and the SDKs.
 UNKNOWN_KEY = "the service does not know this key"
 REJECTED = "401: a bearer this service issued is required"
 
@@ -57,7 +56,7 @@ class Step:
     code: int = 0
     output: str = ""
     seconds: float = 0.0
-    result: str = "FAIL"  # PASS, FAIL or SKIP
+    result: str = "FAIL"
     note: str = ""
     checks: list[str] = field(default_factory=list)
     failed: list[str] = field(default_factory=list)
@@ -70,15 +69,11 @@ class Step:
 class Run:
     def __init__(self, args: argparse.Namespace, key: str, versions: dict[str, str]) -> None:
         self.args = args
-        # "valid", "rejected" (the service answered 401) or "none" (no --key).
         self.key = key
         self.versions = versions
         self.steps: list[Step] = []
         self.work = Path(tempfile.mkdtemp(prefix="alexein-rehearsal-"))
         self.env = dict(os.environ)
-        # Nothing of this shell's reaches the steps: no key or address of Alexein's, no registry,
-        # no virtual environment, and no model provider's key, so a stand-in can never be
-        # bypassed into a real, paid call.
         for name in list(self.env):
             if name.startswith(("ALEXEIN_", "TWIN_MEMORY_", "UV_", "npm_config_", "VIRTUAL_ENV")) or (
                 name in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "MODEL")
@@ -98,8 +93,6 @@ class Run:
             OTEL_SDK_DISABLED="true",
         )
 
-    # -- what a step expects, by the key it was given ---------------------------------------
-
     def by_key(self, *, valid: object, rejected: object, none: object) -> object:
         return {"valid": valid, "rejected": rejected, "none": none}[self.key]
 
@@ -115,8 +108,6 @@ class Run:
             rejected=(f"warning  the key did not check out: {UNKNOWN_KEY}",),
             none=("added    ALEXEIN_API_KEY= to .env: fill it in later",),
         )
-
-    # -- steps ------------------------------------------------------------------------------
 
     def _shown(self, text: str) -> str:
         for secret, name in ((self.args.key, "$KEY"), (self.args.read_key, "$READ_KEY")):
@@ -217,10 +208,6 @@ def _read(path: Path) -> str:
         return ""
 
 
-# -------------------------------------------------------------------- python: langgraph --
-
-# The graph `create langgraph` made, imported with no key anywhere: the file says importing needs
-# none. Its model is made on first use, so none is made here either.
 IMPORTS_PY = """
 from py_bot import graph as g
 
@@ -300,7 +287,6 @@ def agent(state: MessagesState) -> dict:
 graph = StateGraph(MessagesState).add_node("agent", agent).add_edge(START, "agent").add_edge("agent", END).compile()
 '''
 
-# The wiring `init langgraph` prints, typed in: the nodes around a model node, and the tools.
 WIRED_PY = '''
 from langchain_core.messages import AIMessage
 from langgraph.graph import END, START, StateGraph
@@ -474,8 +460,6 @@ def python(run: Run) -> None:
         plain,
         contains=("wrote    ./", "ran      uv add 'alexein[langgraph]>=0.3.13'"),
     )
-    # Where it went is uv's layout's to decide (`uv init` makes a src/ package since 0.12): the
-    # module is the one the printed wiring imports.
     named = re.search(r"from ([\w.]+) import MemoryContext", step.output)
     module = named.group(1) if named else "memory"
     run.step(
@@ -497,8 +481,6 @@ def python(run: Run) -> None:
         contains=("Alexein unavailable", "reply: 'Happy to help anyway.'"),
     )
 
-
-# -------------------------------------------------------------- python: openai-agents --
 
 AGENT_PY = '''
 from agents import Agent
@@ -608,8 +590,6 @@ def python_openai_agents(run: Run) -> None:
     )
 
 
-# ------------------------------------------------------------------- typescript: langgraph --
-
 IMPORTS_TS = '''
 // The graph `create langgraph` made, imported with no key anywhere.
 import { graph } from "./src/graph.js";
@@ -680,7 +660,6 @@ export const graph = new StateGraph(State)
   .compile();
 '''
 
-# The wiring `init langgraph` prints, typed in.
 WIRED_TS = '''
 import { AIMessage } from "@langchain/core/messages";
 import { END, START, StateGraph } from "@langchain/langgraph";
@@ -835,8 +814,6 @@ def typescript(run: Run) -> None:
     )
 
 
-# ---------------------------------------------------------------- typescript: openai-agents --
-
 AGENT_TS = '''
 import { Agent } from "@openai/agents";
 
@@ -935,8 +912,6 @@ def typescript_openai_agents(run: Run) -> None:
     )
 
 
-# ------------------------------------------------------------------------------------- crewai --
-
 STAND_PY = """
 import os
 os.environ.setdefault("CREWAI_DISABLE_TELEMETRY", "true")
@@ -1003,8 +978,6 @@ c.MODEL = Stand(model="stand-in")
 print("reply:", main.ask("rehearsal-outage", "Hi"))
 """
 
-# Answers to `crewai create crew`'s questions for a JSON crew: one agent, one task, no memory of
-# CrewAI's own.
 JSON_CREW_ANSWERS = (
     "Personal assistant\\nHelp the user\\nYou work for one person.\\n\\nn\\nn\\nn\\n"
     "The user says: {question}\\nA short reply.\\nn\\nn\\n"
@@ -1105,12 +1078,8 @@ def crewai(run: Run) -> None:
     )
 
 
-# ---------------------------------------------------------------------------------- setup --
-
 
 def _get(url: str, bearer: str | None = None) -> tuple[int, str]:
-    # A User-Agent of its own: Cloudflare in front of api.alexein.ai refuses urllib's default (403,
-    # "error code: 1010"), as it would any client that does not say what it is.
     headers = {"User-Agent": "alexein-release-rehearsal"}
     if bearer:
         headers["Authorization"] = f"Bearer {bearer}"
@@ -1145,8 +1114,6 @@ def key_state(args: argparse.Namespace) -> str:
         return "rejected"
     raise SystemExit(f"the memory API at {args.base_url} answered GET /v2/me with {status}: {body[:200]}")
 
-
-# ------------------------------------------------------------------------------------- report --
 
 
 def landed(run: Run) -> dict:
@@ -1260,7 +1227,7 @@ def main() -> int:
         out.mkdir(parents=True)
         try:
             seen = landed(run)
-        except Exception as error:  # the report matters more than this part of it
+        except Exception as error:
             seen = {"error": str(error)}
         report(run, out, seen)
         print(f"report: {out / 'report.md'}")

@@ -1,5 +1,3 @@
-# alexein for Python (python/). Checked against the pinned API contract (contract/), so a change
-# to either runs it.
 name: python
 
 on:
@@ -28,8 +26,6 @@ jobs:
       fail-fast: false
       matrix:
         python: ["3.11", "3.12", "3.13"]
-        # CrewAI and the OpenAI Agents SDK need different majors of openai, and Pydantic AI a newer
-        # pydantic than CrewAI: each framework's tests run in an environment of their own.
         group: ["crewai", "openai-agents", "langchain", "google-adk", "pydantic-ai", "llama-index",
                 "agno", "strands", "agent-framework"]
     steps:

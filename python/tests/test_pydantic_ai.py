@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false
-# Pydantic AI and CrewAI are never installed together (see pyproject.toml): these run with
-# `uv sync --no-default-groups --group dev --group pydantic-ai`.
 """`alexein.pydantic_ai`, run inside Pydantic AI's own agent - with its function model standing
 in for a provider - against a recorded memory API."""
 
@@ -42,7 +40,7 @@ from alexein._integration import UNAVAILABLE
 
 pytestmark = pytest.mark.anyio
 
-Reply = list[Any]  # one model response: text, or tool calls
+Reply = list[Any]
 
 
 def down(request: httpx.Request) -> httpx.Response:
@@ -106,9 +104,6 @@ def agent(mem: pa.AlexeinMemory, model: Any, **kwargs: Any) -> Agent[Any, Any]:
 DANA = pa.MemoryDeps(user_id="dana", session_id="conv-7")
 
 
-# ------------------------------------------------------------------- recall and remember --
-
-
 async def test_a_run_is_recalled_before_the_model_and_saved_after():
     mem, recorded = wired()
     model = Scripted(["You live in Lisbon."])
@@ -122,7 +117,6 @@ async def test_a_run_is_recalled_before_the_model_and_saved_after():
     (seen,) = model.calls
     text = said(seen)
     assert "What you remember about this user" in text
-    # As data, just before the user's words.
     assert text.index("- Dana lives in Lisbon.") < text.index("Where do I live?")
     assert "<memory>" in text and "Lisbon" not in (model.infos[0].instructions or "")
     items = recorded.bodies("add")[0]["items"]
@@ -151,7 +145,7 @@ async def test_a_tool_loop_searches_once_and_every_call_has_the_memory():
     mem, recorded = wired()
     model = Scripted([call("memory_open", {"ref": "mem_f1"}, "c1")], ["Lisbon."])
     await agent(mem, model.model()).run("Where do I live?", deps=DANA)
-    assert recorded.routes() == ["search", "open", "add"]  # recall, the tool, remember
+    assert recorded.routes() == ["search", "open", "add"]
     assert all("Dana lives in Lisbon." in said(c) for c in model.calls)
     assert [i["role"] for i in recorded.bodies("add")[0]["items"]] == ["user", "assistant"]
 
@@ -160,7 +154,7 @@ async def test_a_conversation_continued_recalls_each_prompt_and_keeps_its_sessio
     mem, recorded = wired()
     model = Scripted(["Hello."], ["Lisbon."])
     ai = agent(mem, model.model())
-    deps = pa.MemoryDeps("dana")  # no session: the conversation is the session
+    deps = pa.MemoryDeps("dana")
     first = await ai.run("Hi", deps=deps)
     second = await ai.run("Where do I live?", deps=deps, message_history=first.all_messages())
     assert [b["query"] for b in recorded.bodies("search")] == ["Hi", "Where do I live?"]
@@ -277,7 +271,7 @@ async def test_a_run_paused_for_an_approval_saves_nothing_and_its_resumption_sav
 
     approved = DeferredToolResults(approvals={"c1": True})
     await ai.run(deps=DANA, message_history=paused.all_messages(), deferred_tool_results=approved)
-    assert recorded.routes() == ["search", "add"]  # resumed: recalled when it was asked
+    assert recorded.routes() == ["search", "add"]
     items = recorded.bodies("add")[0]["items"]
     assert [(i["role"], i["text"]) for i in items] == [
         ("user", "Email Sam"),
@@ -291,8 +285,6 @@ async def test_a_second_memory_given_to_a_run_takes_the_agents_place():
     await agent(mem, Scripted(["Hi."]).model()).run("Hi", deps=DANA, capabilities=[other])
     assert recorded.requests == [] and theirs.routes() == ["search", "add"]
 
-
-# ------------------------------------------------------------------------------- tools --
 
 CALLS = [
     call("memory_search", {"query": "home"}, "c1"),
@@ -374,15 +366,12 @@ async def test_a_tool_run_with_no_user_raises():
     assert recorded.requests == []
 
 
-# ---------------------------------------------------------------------- when memory fails --
-
-
 async def test_a_run_goes_ahead_when_memory_is_down(caplog: pytest.LogCaptureFixture):
     mem, recorded = wired(down)
     model = Scripted(["Still here."])
     result = await agent(mem, model.model()).run("Where do I live?", deps=DANA)
     assert result.output == "Still here." and "<memory>" not in said(model.calls[0])
-    assert recorded.routes()[-1] == "add"  # tried, failed open
+    assert recorded.routes()[-1] == "add"
     assert any("unavailable" in r.message for r in caplog.records)
 
 
@@ -439,12 +428,10 @@ def test_making_one_needs_no_key_and_its_client_is_made_on_first_use(
 
     anyio.run(users)
     assert made == [("pydantic-ai", True, 2.5)]
-    # Each event loop has its own: `run_sync` from another thread runs on another.
     anyio.run(users)
     assert len(made) == 2
 
 
-# `fast`, the old name for `check` the other way round, is still taken: `fast=False` asks for it.
 @pytest.mark.parametrize(
     ("given", "check"),
     [

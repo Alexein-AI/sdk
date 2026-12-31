@@ -22,10 +22,6 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Typing :: Typed",
 ]
-# The client, for the key's check; everything else is the standard library, and httpx, which the
-# client is built on, to read Mem0 and Supermemory for `import`: 0.28 or newer, which sends JSON as
-# compact UTF-8, as `import` measures a request. The CLI never imports a framework: the files it
-# writes do, through the client's extras.
 dependencies = ["alexein>=0.3.13", "httpx>=0.28"]
 
 [project.scripts]
@@ -39,20 +35,12 @@ Repository = "https://github.com/Alexein-AI/sdk"
 Changelog = "https://github.com/Alexein-AI/sdk/blob/main/integrations/cli-python/CHANGELOG.md"
 
 [dependency-groups]
-# The frameworks only to run the written files in tests; the CLI never imports them. CrewAI 1.15
-# needs openai<3 and the OpenAI Agents SDK since 0.21 needs openai>=3, so the two are groups that
-# never share an environment: CI runs the tests once with each (`--group crewai`, `--group
-# openai-agents`). The SDK's 0.24 for its scripted model, `agents.testing`.
-# python-dotenv, which the projects `create` makes load .env with: the framework groups bring it
-# to some environments, not all.
 dev = [
     "pytest>=8", "anyio>=4", "ruff>=0.6", "pyright>=1.1.380", "langgraph>=1", "langchain>=1",
     "python-dotenv>=1",
 ]
 crewai = ["crewai>=1.15,<1.16"]
 openai-agents = ["openai-agents>=0.24"]
-# The frameworks the client's later integrations are for, each in an environment of its own, as
-# the client's tests run them. Pydantic AI needs a newer pydantic than CrewAI 1.15.
 langchain = ["langchain>=1.2.11", "langgraph>=1.2"]
 google-adk = ["google-adk>=1.26"]
 pydantic-ai = ["pydantic-ai-slim>=2.77"]
@@ -68,8 +56,6 @@ conflicts = [
     [{ group = "crewai" }, { group = "pydantic-ai" }],
 ]
 
-# The client from this repository while developing, so the CLI is tested against the alexein
-# it ships beside. A published build depends on alexein from PyPI, as `dependencies` says.
 [tool.uv.sources]
 alexein = { path = "../../python", editable = true }
 
@@ -80,8 +66,6 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/alexein_cli"]
 
-# The source distribution holds what the wheel is built from and the pages a user reads: no
-# tests, lock file or CONTRIBUTING.md. pyproject.toml and PKG-INFO are always added.
 [tool.hatch.build.targets.sdist]
 include = ["/src/alexein_cli", "/README.md", "/CHANGELOG.md", "/LICENSE"]
 
@@ -102,5 +86,4 @@ strict = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# The frameworks' own deprecations are theirs, not this package's.
 filterwarnings = ["ignore::DeprecationWarning"]

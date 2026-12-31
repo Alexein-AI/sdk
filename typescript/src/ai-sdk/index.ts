@@ -50,14 +50,12 @@ export {
 
 type Prompt = LanguageModelV4CallOptions["prompt"];
 
-/** The finish reason as each specification version gives it: a string, or `{ unified }`. */
 function finishedWith(reason: unknown): string | undefined {
   if (typeof reason === "string") return reason;
   const unified = (reason as { unified?: unknown } | null)?.unified;
   return typeof unified === "string" ? unified : undefined;
 }
 
-/** Memory after the system prompt's last leading message, or as the first message. */
 function withMemory(prompt: Prompt, text: string): Prompt {
   let lead = 0;
   while (lead < prompt.length && prompt[lead]?.role === "system") lead++;

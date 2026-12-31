@@ -1,8 +1,3 @@
-/**
- * The paged answers - facts, items, export, users - and the items, app users and key they hold.
- * `next` is the cursor of the page after, null on the last; the `iter*` methods follow it.
- */
-
 import type { Author } from "./items.js";
 import {
   type Json,
@@ -66,7 +61,6 @@ export function parseStoredItem(value: unknown): StoredItem {
   };
 }
 
-/** `item(id)`'s answer: the item, or null when memory holds none by that id. */
 export function parseFound(value: unknown): StoredItem | null {
   const raw = object(value);
   return raw.found === false || !raw.item ? null : parseStoredItem(raw.item);
@@ -181,7 +175,6 @@ export function parseMe(value: unknown): Me {
   };
 }
 
-/** Every entry of every page, following `next` until it is null. */
 export async function* paged<P extends { next: string | null }, E>(
   page: (cursor: string | undefined) => Promise<P>,
   entries: (page: P) => E[],

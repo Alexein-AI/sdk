@@ -26,7 +26,6 @@ from alexein_cli.env import described
 from alexein_cli.outline import memories, outline
 from alexein_cli.ui import Console
 
-# `add_parser` of the CLI's subcommands.
 AddParser = Callable[..., argparse.ArgumentParser]
 Stdin = Callable[[], str | None]
 
@@ -60,9 +59,6 @@ def _count(given: str) -> int:
     return n
 
 
-# ------------------------------------------------------------------------------ the commands --
-
-
 def _search(user: User, args: argparse.Namespace, console: Console, _stdin: Stdin) -> int:
     found = user.search(
         " ".join(args.question),
@@ -70,8 +66,6 @@ def _search(user: User, args: argparse.Namespace, console: Console, _stdin: Stdi
         before=args.before,
         provider=args.provider,
         source=args.source,
-        # --check asks for the check and --fast, the old flag, says not to; with neither,
-        # `check` is not sent.
         check=True if args.check else (False if args.fast else None),
     )
     if args.json:
@@ -199,9 +193,6 @@ RUNS: dict[str, Run] = {
 NAMES = {*RUNS, "login", "logout", "whoami"}
 
 
-# ---------------------------------------------------------------------------- their parsers --
-
-
 def _common(parser: argparse.ArgumentParser) -> None:
     """What every memory command takes besides its own flags."""
     parser.add_argument(
@@ -246,7 +237,7 @@ def register(add: AddParser) -> None:
         action="store_true",
         help="check each memory against the question: one paid model call",
     )
-    checked.add_argument("--fast", action="store_true", help=argparse.SUPPRESS)  # the old flag
+    checked.add_argument("--fast", action="store_true", help=argparse.SUPPRESS)
 
     latest = command("latest", "The most recent memories, newest first.")
     latest.add_argument("--limit", type=_count, metavar="N", help="how many (10 unless set)")
@@ -309,9 +300,6 @@ def register(add: AddParser) -> None:
     _common(whoami)
 
 
-# ------------------------------------------------------------------------ the key, the user --
-
-
 @dataclass(frozen=True)
 class _Found:
     """The key the commands use, and where it came from: `--key`, the environment, the login."""
@@ -364,9 +352,6 @@ def _user(
         or (saved if isinstance(saved, str) else None)
         or ("me" if space == "personal" else None)
     )
-
-
-# -------------------------------------------------------------------------------- running --
 
 
 def run(

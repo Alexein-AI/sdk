@@ -2,9 +2,6 @@ package alexein
 
 import "encoding/json"
 
-// What the routes other than search answer. Each result keeps the JSON the API sent as Raw; a
-// string the API left out or sent as null is "".
-
 // Value is one value a subject was stated to have, and since when. Negated is true when it was
 // stated not to hold.
 type Value struct {
@@ -367,7 +364,6 @@ func parseAddResult(raw json.RawMessage) *AddResult {
 	}
 }
 
-// mergedAdd is the batches' answers as one, in the API's own shape.
 func mergedAdd(results []*AddResult, failed bool) *AddResult {
 	if len(results) == 1 && !failed {
 		return results[0]

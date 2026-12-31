@@ -1,11 +1,3 @@
-# Publishes integrations/n8n to npm as @alexein/n8n-nodes-alexein, with a provenance statement,
-# which n8n requires of every community node it verifies (from 1 May 2026). Runs on a tag
-# n8n-v<version>, such as n8n-v0.3.0, that matches integrations/n8n/package.json.
-#
-# One-time setup, on npmjs.com, for package @alexein/n8n-nodes-alexein: Settings > Trusted
-# Publishers > GitHub Actions, owner Alexein-AI, repository sdk, workflow n8n-publish.yml. A trusted
-# publisher can only be added once the package exists, so the first release uses an npm token
-# instead (the `npm` environment's NPM_TOKEN secret): see integrations/n8n/TESTING-AND-PUBLISHING.md, C2.
 name: n8n publish
 
 on:
@@ -22,8 +14,6 @@ defaults:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    # The `npm` environment, as every npm release here: its NPM_TOKEN for the first publish, and
-    # its required reviewer before anything is published.
     environment: npm
     permissions:
       contents: read
@@ -41,10 +31,6 @@ jobs:
           test "n8n-v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME is not n8n-v$version"; exit 1; }
       - run: npm ci
       - run: npm test
-      # In GitHub Actions, n8n-node release lints, builds and runs npm publish with provenance
-      # (package.json's publishConfig makes the scoped package public). With an NPM_TOKEN secret
-      # it publishes with that token (the first publish, before the package has a trusted
-      # publisher); without one, through the trusted publisher.
       - run: |
           [ -n "$NPM_TOKEN" ] && npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
           npm run release

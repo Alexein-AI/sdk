@@ -40,7 +40,7 @@ async def test_a_page_that_is_not_memorys_answer_never_stops_a_reply_or_the_savi
         result = await session.run(user_input="Where do I live now?")
         result.expect.contains_message(role="assistant")
         assert len(fake.calls) == 1
-        assert await memory.flush(0.5) == 2  # waiting, not lost
+        assert await memory.flush(0.5) == 2
         service.garbage = False
         assert await memory.flush(10) == 0
     assert [role for role, _ in service.texts()] == ["user", "assistant"]
@@ -67,7 +67,7 @@ async def test_a_reply_with_a_tool_call_waits_for_a_hung_memory_once_not_twice()
         started = time.monotonic()
         await session.run(user_input="Where do I live now?")
         took = time.monotonic() - started
-    assert took < 0.7, took  # one 0.4 s budget for the reply, not one per model call
+    assert took < 0.7, took
     service.delay = 0
     await memory.aclose()
 
@@ -78,12 +78,11 @@ async def test_a_full_buffer_never_drops_a_turn_on_its_way() -> None:
     writer.start(service.client().user("dana"))
     for n in range(5):
         writer.put(Item(id=f"t{n}", text=f"t{n}"))
-    await asyncio.sleep(0.1)  # t0..t4 are being sent
+    await asyncio.sleep(0.1)
     for n in range(5, 11):
         writer.put(Item(id=f"t{n}", text=f"t{n}"))
     assert await writer.flush(5) == 0
     saved = [i["id"] for i in service.added]
-    # Every turn on its way landed; of those queued behind them, the newest was kept.
     assert saved == ["t0", "t1", "t2", "t3", "t4", "t10"]
     assert writer.dropped == 5
     await writer.aclose(1)
@@ -101,14 +100,14 @@ async def test_one_refused_turn_does_not_take_the_others_with_it() -> None:
 
 
 async def test_saving_one_by_one_keeps_the_order_when_memory_falters() -> None:
-    service = MemoryService(reject="BAD", flaky="t2")  # t2 meets an outage, once, alone
+    service = MemoryService(reject="BAD", flaky="t2")
     writer = Writer()
     writer.start(service.client().user("dana"))
     for name in ("t1", "t2", "BAD", "t4"):
         writer.put(Item(id=name, text=name))
     assert await writer.flush(10) == 0
     saved = [i["id"] for i in service.added]
-    assert saved.index("t2") < saved.index("t4")  # t4 never lands before t2
+    assert saved.index("t2") < saved.index("t4")
     assert set(saved) == {"t1", "t2", "t4"}
     await writer.aclose(1)
 
@@ -132,13 +131,13 @@ async def test_closing_mid_reply_lets_the_reply_go_on() -> None:
     reply = asyncio.create_task(memory.enrich(ctx))
     await asyncio.sleep(0.1)
     await memory.aclose()
-    await asyncio.wait_for(reply, 1)  # returns: neither raises nor hangs
+    await asyncio.wait_for(reply, 1)
     assert not reply.cancelled() and reply.exception() is None
 
 
 def test_made_outside_an_event_loop_and_unusable_once_closed() -> None:
     service = MemoryService()
-    memory = _memory(service)  # no running loop: nothing is started yet
+    memory = _memory(service)
     assert memory.user_id == "dana"
 
     async def close() -> None:
@@ -156,7 +155,7 @@ async def test_a_phone_caller_leaves_the_call_unbound_instead_of_ending_it() -> 
     )
     assert memory.bind(participant=sip) is None  # pyright: ignore[reportArgumentType]
     assert memory.user_id is None
-    assert memory.bind("customer-7") == "customer-7"  # the caller, looked up in your records
+    assert memory.bind("customer-7") == "customer-7"
     await memory.aclose()
 
 
@@ -171,7 +170,7 @@ async def test_job_metadata_chooses_the_user_only_when_asked_to() -> None:
     ctx = _job(metadata)
     plain = AlexeinMemory.from_job(ctx, client=service.client())
     assert plain.user_id is None and plain.session_id == "AJ_1" and plain.room == "room-1"
-    assert ctx.callbacks == [plain.aclose]  # saved when the job ends
+    assert ctx.callbacks == [plain.aclose]
     named = AlexeinMemory.from_job(
         _job(metadata), metadata_key="alexein_user_id", client=service.client()
     )
@@ -206,9 +205,9 @@ async def test_the_memory_tools_are_free_and_a_note_is_short() -> None:
     memory = _memory(service, mode="tools")
     search, _open, add = memory.tools()
     assert await search("where do I live") and "check" not in service.searches[-1]
-    assert await add("x" * 5000) == "Saved."  # answered at once, saved by the writer
+    assert await add("x" * 5000) == "Saved."
     assert await memory.flush(5) == 0
     saved = service.added[-1]
-    assert saved["text"] == "Noted: " + "x" * 500  # the fact cut at 500, as the agent's line
+    assert saved["text"] == "Noted: " + "x" * 500
     assert (saved["kind"], saved["role"]) == ("message", "assistant")
     await memory.aclose()

@@ -1,9 +1,3 @@
-/**
- * The tools an agent is given: `memory_search`, `memory_open` and `memory_add`. The run context
- * is filled in by the runner and never shown to the model, so a model cannot ask for anybody
- * else's memory.
- */
-
 import { type FunctionTool, type RunContext, tool } from "@openai/agents";
 import { z } from "zod";
 
@@ -26,11 +20,6 @@ import { type MemoryContext, sessionIdOf } from "./run.js";
 
 type Run = RunContext<unknown> | undefined;
 
-/**
- * What the model is told when a tool fails: that memory is down, or what was wrong with what it
- * asked, so it can carry on or try again. A wrong key, a run with no user in its context, or an
- * outage when strict throws: those are the developer's to fix.
- */
 function failed(strict: boolean) {
   return (run: RunContext<unknown>, error: unknown): string => {
     const yours = error instanceof AuthenticationError || error instanceof PermissionDeniedError;

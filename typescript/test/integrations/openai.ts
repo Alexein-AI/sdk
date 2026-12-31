@@ -1,5 +1,3 @@
-/** An `AlexeinMemory` over a recorded client, and agents run with it, for the tests. */
-
 import { Agent, run } from "@openai/agents";
 
 import { AlexeinMemory } from "../../src/openai-agents/index.js";
@@ -13,7 +11,6 @@ export function load(respond: Respond = answer, { failOpen = true, strict = fals
 
 export const CONTEXT = { userId: "dana", sessionId: "conv-7" };
 
-/** One turn of a plain agent: run with `recall`, then `remember`. */
 export async function turn(
   m: AlexeinMemory,
   model: Scripted,
@@ -26,7 +23,6 @@ export async function turn(
   return result;
 }
 
-/** A model that calls every tool once, then stops: what each call returned. */
 export async function toolOutputs(m: AlexeinMemory, context: unknown = CONTEXT) {
   const model = new Scripted([
     [

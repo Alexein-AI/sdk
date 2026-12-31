@@ -1,11 +1,3 @@
-/**
- * The project's `.env`: the key and the address memory is reached at, read and set one line at a
- * time so every other line in the file stays exactly as it was. And the check that a key works.
- *
- * Not a dotenv parser: `KEY=value` lines, optionally quoted, are all it reads, which is all it
- * ever writes.
- */
-
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { AlexeinError, AuthenticationError, type Me, Memory } from "@alexein/sdk";
@@ -21,7 +13,6 @@ function nameOf(line: string): string {
     .trim();
 }
 
-/** The `KEY=value` lines of a `.env`, unquoted; empty when there is none. */
 export function read(env: string): Record<string, string> {
   if (!existsSync(env)) return {};
   const values: Record<string, string> = {};
@@ -38,10 +29,6 @@ export function read(env: string): Record<string, string> {
   return values;
 }
 
-/**
- * Set `name` in `.env`: added when absent, replaced when `replace` or empty, else kept. Returns
- * what happened: "added", "replaced" or "kept".
- */
 export function put(env: string, name: string, value: string, replace: boolean): string {
   const text = existsSync(env) ? readFileSync(env, "utf8") : "";
   const lines = text.split("\n");
@@ -58,7 +45,6 @@ export function put(env: string, name: string, value: string, replace: boolean):
   return "added";
 }
 
-/** Whether `.gitignore` keeps `.env` out of the repository. */
 export function ignored(root: string): boolean {
   const path = join(root, ".gitignore");
   if (!existsSync(path)) return false;
@@ -67,10 +53,6 @@ export function ignored(root: string): boolean {
     .some((line) => [".env", "/.env", ".env*", "*.env", ".env.*"].includes(line.trim()));
 }
 
-/**
- * What trying a key found. `ok` is whether it works; `writes` is whether it writes, undefined when
- * it does not work or the service does not say; `detail` is the line to print.
- */
 export interface Check {
   ok: boolean;
   writes: boolean | undefined;
@@ -79,14 +61,9 @@ export interface Check {
 
 export type Checker = (key: string, baseUrl: string | undefined) => Promise<Check>;
 
-/** What a personal key's app user ids are, said where its check is: they look like a project's. */
 export const PERSONAL =
   "a personal key (one person's memory: each user id names a collection in it, not an app user)";
 
-/**
- * The key as the console names it - its organisation and project by name, else by id - whether
- * it is a personal key, and whether it writes. The Python CLI says the same.
- */
 export function described(me: Me): string {
   const org = me.orgName ?? me.org;
   const access = me.writes ? "reads and writes" : "reads only";
@@ -96,10 +73,6 @@ export function described(me: Me): string {
   return `${where}, ${access}`;
 }
 
-/**
- * Try a key with `memory.me()`: one free request, `GET /v2/me`, which says what the key is and
- * whether it writes. No retries, and ten seconds at most: a check should answer, not wait.
- */
 export const check: Checker = async (key, baseUrl) => {
   try {
     const memory = new Memory({
@@ -120,13 +93,8 @@ export const check: Checker = async (key, baseUrl) => {
   }
 };
 
-/** Where a setting was found: the project's `.env`, the environment, or nowhere. */
 export type Source = ".env" | "the environment" | undefined;
 
-/**
- * The key and address the project will run with: its `.env`, else the environment - with where
- * each came from.
- */
 export function resolveKey(root: string): {
   key: string;
   baseUrl: string | undefined;

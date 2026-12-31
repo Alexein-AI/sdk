@@ -7,8 +7,6 @@ import (
 	"unicode/utf8"
 )
 
-// search: the result's parts, and Context(), the text of it for a prompt.
-
 const (
 	note        = "Values are listed as stated, newest first."
 	knownLine   = "- Alice Chen · home city: Lisbon (said 2026-10-01); Berlin (said 2024-06-01)"

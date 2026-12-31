@@ -1,5 +1,3 @@
-/** `add`: what it makes of strings and items, its batches of 500, and their idempotency keys. */
-
 import { describe, expect, it } from "vitest";
 import { ADDED } from "./fixtures.js";
 import { memory, noWaiting, ok, type Sent } from "./helpers.js";
