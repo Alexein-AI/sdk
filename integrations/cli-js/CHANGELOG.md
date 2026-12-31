@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.1 - 2026-12-31
+
+- The hooks `connect` installs take out passwords given after a short flag, such as `mysql -p`, `docker login -p`,
+  `redis-cli -a` and `curl -u name:password`, before anything is saved.
+
 ## 0.13.0 - 2026-12-26
 
 - `fast` is renamed `check`, and turned the right way round: `init` and `create` write `CHECK = false` and pass
