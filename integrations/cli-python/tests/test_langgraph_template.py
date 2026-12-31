@@ -78,9 +78,6 @@ def results(out: dict[str, Any]) -> dict[str, str]:
     return {m.tool_call_id: m.content for m in out["messages"][-3:]}
 
 
-# --------------------------------------------------------------------------- the file --
-
-
 def test_the_settings_reach_the_client_and_the_memory(generated: tuple[ModuleType, Any]) -> None:
     module, recorded = generated
     memory = module.memory
@@ -88,7 +85,7 @@ def test_the_settings_reach_the_client_and_the_memory(generated: tuple[ModuleTyp
     assert memory.timeout == module.TIMEOUT
     state = {"messages": [HumanMessage("hi")]}
     memory.recall(state, runtime=run({"user_id": "dana"}))
-    assert recorded.timeouts == [module.TIMEOUT]  # the client, made on first use
+    assert recorded.timeouts == [module.TIMEOUT]
     assert recorded.last.headers["user-agent"].endswith(" langgraph")
     assert recorded.last.headers["authorization"] == "Bearer tm_test"
 
@@ -99,7 +96,7 @@ def test_check_and_max_chars_as_written(tmp_path: Path, monkeypatch: pytest.Monk
     )
     state = {"messages": [HumanMessage("hi")]}
     found = module.memory.recall(state, runtime=run({"user_id": "dana"}))
-    assert found == {"memory": "- Dana lives in Lisbon."}  # the first memory alone fits in 30
+    assert found == {"memory": "- Dana lives in Lisbon."}
     assert recorded.body() == {"query": "hi", "check": True}
 
 
@@ -110,14 +107,11 @@ def test_importing_needs_no_key_and_the_first_call_says_how_to_set_it(
     first call, which names the variable when there is none."""
     module, recorded = load(tmp_path, monkeypatch, key=None)
     state = {"messages": [HumanMessage("hi")]}
-    with pytest.raises(ValueError, match="whose memory"):  # first, before the key
+    with pytest.raises(ValueError, match="whose memory"):
         module.memory.recall(state, runtime=run(None))
     with pytest.raises(AlexeinError, match="ALEXEIN_API_KEY"):
         module.memory.recall(state, runtime=run({"user_id": "dana"}))
     assert recorded.requests == []
-
-
-# ----------------------------------------------------------------------- the nodes --
 
 
 def test_a_turn_is_recalled_before_the_model_and_saved_after(
@@ -185,9 +179,6 @@ def test_a_long_message_is_searched_by_its_end(generated: tuple[ModuleType, Any]
     assert len(query) == 2000 and query.endswith("Where do I live?")
 
 
-# ----------------------------------------------------------------------- the tools --
-
-
 def test_tools_read_the_user_from_the_run_never_from_the_model(
     generated: tuple[ModuleType, Any],
 ) -> None:
@@ -225,9 +216,6 @@ def test_the_model_is_offered_only_the_reading_tools_by_default(
 ) -> None:
     module, _ = generated
     assert [t.name for t in module.memory.tools()] == ["memory_search", "memory_open"]
-
-
-# ----------------------------------------------------------------- memory being down --
 
 
 def test_a_turn_goes_ahead_when_memory_is_down(
@@ -273,9 +261,6 @@ def test_a_wrong_key_raises_even_so(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         module.memory.recall({"messages": [HumanMessage("hi")]}, runtime=run({"user_id": "d"}))
     with pytest.raises(AuthenticationError):
         tools_graph(module).invoke({"messages": [HumanMessage("x")]}, context={"user_id": "d"})
-
-
-# -------------------------------------------------------------------------- async --
 
 
 @pytest.mark.anyio

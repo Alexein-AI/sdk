@@ -1,15 +1,3 @@
-// End to end: real n8n (e2e/docker-compose.yml) with this package, against a running memory API.
-//
-//   ALEXEIN_API_KEY=tm_... node e2e/run.mjs
-//
-// Builds the package, starts n8n, creates the owner, the credential (and runs its Test), imports a
-// workflow - Webhook -> Add -> Search -> Respond -> Forget - and calls it. Then asks the Alexein API
-// itself that the item was forgotten. The search is free and the MCP check greps, so the only
-// budget a run spends is on the facts taken from the two items it adds.
-//
-// ALEXEIN_API_URL is the API as this machine reaches it (default http://localhost:8210);
-// n8n, in Docker, reaches the same port on host.docker.internal.
-
 import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
@@ -24,7 +12,6 @@ const FROM_N8N = API.replace(/\/\/(localhost|127\.0\.0\.1)/, '//host.docker.inte
 const KEY = process.env.ALEXEIN_API_KEY;
 if (!KEY) throw new Error('Set ALEXEIN_API_KEY to a key that writes');
 
-// The Alexein API itself, as the app user `user`.
 const api = (path, user, body) =>
 	fetch(`${API}/v2/memory/${path}`, {
 		method: 'POST',
@@ -52,8 +39,6 @@ async function n8n(path, body, method = body === undefined ? 'GET' : 'POST') {
 	return text ? JSON.parse(text) : {};
 }
 
-// A workflow's webhook, called. Activation answers before the webhook is registered, and a call
-// meanwhile is a 404, so it is called until it is not.
 async function hook(path, body) {
 	for (let tries = 0; ; tries++) {
 		const called = await fetch(`${N8N}/webhook/${path}`, {
@@ -304,7 +289,6 @@ step('the Telegram template imports, and every node in it is one n8n knows');
 const template = JSON.parse(
 	readFileSync(join(root, 'templates', 'telegram-assistant-memory.json'), 'utf8'),
 );
-// Installed from npm the node is @alexein/n8n-nodes-alexein.*; mounted here, n8n names it CUSTOM.*.
 const local = JSON.parse(
 	JSON.stringify(template).replaceAll('@alexein/n8n-nodes-alexein.', `${node.name.split('.')[0]}.`),
 );

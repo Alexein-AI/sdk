@@ -1,5 +1,3 @@
-// What saved workflows and credentials know the node by, and where a new credential points. Run
-// against the build: `npm test`.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -60,7 +58,6 @@ test('a new credential points at the Alexein API, is tested with GET /v2/me, and
 	assert.equal(baseUrl.default, 'https://api.alexein.ai');
 	assert.equal(credential.test.request.url, '/v2/me');
 	assert.equal(credential.test.request.method, 'GET');
-	// The test's expression drops a trailing `/` or `/v2`, as the node does.
 	const [, expression] = credential.test.request.baseURL.match(
 		/^=\{\{\$credentials\.baseUrl(.*)\}\}$/,
 	);
@@ -82,7 +79,6 @@ test('a new credential points at the Alexein API, is tested with GET /v2/me, and
 test("what a builder or a model reads speaks Alexein's public words", () => {
 	const { description } = new node.Alexein();
 	const shown = JSON.stringify(description).toLowerCase();
-	// The old product name is spelt in two, so a grep of this package for it finds nothing.
 	for (const word of ['passage', 'record', 'tree', 'lineage', 'end user', 'tw' + 'in']) {
 		assert.ok(!shown.includes(word), word);
 	}

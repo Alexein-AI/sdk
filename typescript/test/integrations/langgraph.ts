@@ -1,5 +1,3 @@
-/** LangGraph.js graphs and an `AlexeinMemory` over a recorded client, for the tests. */
-
 import { AIMessage, type BaseMessage } from "@langchain/core/messages";
 import { END, MessagesValue, START, StateGraph, StateSchema } from "@langchain/langgraph";
 import { ToolNode } from "@langchain/langgraph/prebuilt";
@@ -14,7 +12,6 @@ export const CALLS = [
   { name: "memory_add", args: { text: "Prefers trains." }, id: "c3" },
 ];
 
-/** An `AlexeinMemory` over a recorded client. */
 export function load(respond: Respond = answer, { failOpen = true, strict = false } = {}) {
   const { memory, sent } = recorded(respond, "langgraph", failOpen);
   return { m: new AlexeinMemory(memory, { strict }), sent };

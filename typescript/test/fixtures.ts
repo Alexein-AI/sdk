@@ -1,5 +1,3 @@
-/** What the API answers, route by route, as its reference shows it (docs.alexein.ai/api). */
-
 export const EXCERPT = {
   type: "excerpt",
   ref: "mem_9fK2xQ7aLp3",

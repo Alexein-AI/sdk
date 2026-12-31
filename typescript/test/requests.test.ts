@@ -1,5 +1,3 @@
-/** The request each method sends: method, path, headers and body, with unset fields left out. */
-
 import { describe, expect, it } from "vitest";
 import type { SearchOptions } from "../src/calls.js";
 import { VERSION } from "../src/index.js";

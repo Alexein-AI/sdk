@@ -1,5 +1,3 @@
-/** `install` and its offer: `alexein` put on PATH with npm, and npx's own copy not taken for it. */
-
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,10 +12,6 @@ import { VERSION } from "../src/version.js";
 const homes: string[] = [];
 afterEach(() => homes.splice(0).forEach((home) => rmSync(home, { recursive: true, force: true })));
 
-/**
- * A computer running the CLI through npx: npx's cache, with its own `alexein`, first on PATH, and
- * npm's global bin after it when `onPath`. npm installs by writing `alexein` there.
- */
 class Computer implements Host {
   readonly home = mkdtempSync(join(tmpdir(), "home-"));
   readonly platform = "linux" as const;
@@ -142,7 +136,6 @@ describe("the offer to install", () => {
 });
 
 describe("an installed alexein older than this one", () => {
-  /** npm's global alexein, which answers --version with `said`. */
   class Installed extends Computer {
     constructor(readonly said: string) {
       super();
@@ -161,7 +154,6 @@ describe("an installed alexein older than this one", () => {
     expect(console.said.join("\n")).toContain(
       `The alexein command installed here is 0.7.0, older than this ${VERSION}: npm update -g @alexein/cli`,
     );
-    // alexein-cli's versions are its own: never compared with this package's.
     expect(staleNote(new Installed("alexein-cli 0.6.1"), "/elsewhere/bin.js")).toBeUndefined();
   });
 

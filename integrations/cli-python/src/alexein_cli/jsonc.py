@@ -19,7 +19,6 @@ _MISSING = object()
 @dataclass
 class _Member:
     key: str
-    # Where its key starts, and where its value ends.
     start: int
     end: int
     node: _Node
@@ -30,16 +29,13 @@ class _Node:
     start: int
     end: int
     value: Any
-    # An object's members, in the order written; None for anything else.
     members: list[_Member] | None = field(default=None)
 
 
 class _Parser:
     def __init__(self, text: str) -> None:
         self.text = text
-        # Past a byte order mark, which some editors put first.
         self.i = 1 if text.startswith("\ufeff") else 0
-        # Each comment passed, and where it starts.
         self.comments: list[tuple[int, str]] = []
 
     def fail(self) -> None:
@@ -95,7 +91,7 @@ class _Parser:
         found = _LITERAL.match(t, self.i)
         if not found:
             self.fail()
-            raise AssertionError  # unreachable: for the type checker
+            raise AssertionError
         self.i = found.end()
         return _Node(start, self.i, json.loads(found.group()))
 
@@ -297,7 +293,6 @@ def set_in(text: str, path: list[str], value: Any) -> str:
     """`value` set under `path` (the last key the member's own), every other byte kept."""
     style = _style_of(text)
     if _blank(text):
-        # What is there - a byte order mark, comments - stays, before the new object.
         lead = text.rstrip(" \t\r\n")
         made = json.dumps(_changed({}, path, value), indent=2, ensure_ascii=False) + "\n"
         between = style.eol if lead.lstrip("\ufeff") else ""
@@ -330,7 +325,6 @@ def drop_in(text: str, path: list[str]) -> str | None:
     if _blank(text):
         return None
     before = _parse(text)
-    # Each member down `path`, with the object it is in.
     chain: list[tuple[_Node, _Member]] = []
     node = before.root
     for key in path:
@@ -354,7 +348,6 @@ def drop_in(text: str, path: list[str]) -> str | None:
         k -= 1
     parent, member = chain[k]
     members = parent.members or []
-    # Its comma: the one after it, else, for the last member, the one before it.
     scan = _Parser(text)
     scan.i = member.end
     scan.space()

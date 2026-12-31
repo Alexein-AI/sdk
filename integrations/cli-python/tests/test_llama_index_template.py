@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false
-# These run where LlamaIndex is installed: `uv sync --no-default-groups --group dev --group
-# llama-index`.
 """The `memory.py` that `alexein-cli init llama-index` writes, its block given to LlamaIndex's own
 `Memory` and `FunctionAgent` - with its mock model standing in for a provider - against a recorded
 memory API: its settings reach the client, and each block recalls and saves for the app user it
@@ -40,7 +38,6 @@ async def turn(module: ModuleType, user_id: str = "dana") -> tuple[str, list[lis
         return ChatMessage(role="assistant", content="You live in Lisbon.")
 
     block = module.memory_block(user_id)
-    # A word count stands in for LlamaIndex's tokenizer, which downloads its tables on first use.
     memory = Memory.from_defaults(
         session_id="conv-7", memory_blocks=[block], tokenizer_fn=lambda s: s.split()
     )
@@ -61,7 +58,7 @@ async def test_a_run_is_recalled_before_the_model_and_saved_when_it_ends(
     answered, seen = await turn(module)
 
     assert answered == "You live in Lisbon."
-    assert recorded.routes() == ["search", "add", "add"]  # recall, the question, the answer
+    assert recorded.routes() == ["search", "add", "add"]
     assert recorded.users() == {"dana"}
     assert recorded.timeouts == [module.TIMEOUT]
     assert recorded.last.headers["user-agent"].endswith(" llama-index")

@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false
-# These run where LlamaIndex is installed: `uv sync --no-default-groups --group dev --group
-# llama-index`.
 """`alexein.llama_index`, run inside LlamaIndex's own `Memory`, agents and chat engines - with its
 mock models standing in for a provider - against a recorded memory API."""
 
@@ -43,7 +41,6 @@ def wired(answer_with: Any = answer, **options: Any) -> tuple[li.AlexeinMemoryBl
 
 
 def memory_of(block: li.AlexeinMemoryBlock, session_id: str = "conv-7") -> Memory:
-    # A word count stands in for LlamaIndex's tokenizer, which downloads its tables on first use.
     return Memory.from_defaults(
         session_id=session_id, memory_blocks=[block], tokenizer_fn=lambda s: s.split()
     )
@@ -80,9 +77,6 @@ def saved(recorded: Any) -> list[tuple[str, str]]:
     return [(i["role"], i["text"]) for b in recorded.bodies("add") for i in b["items"]]
 
 
-# ------------------------------------------------------------------- recall and remember --
-
-
 async def test_an_agents_run_is_recalled_before_the_model_and_saved_when_it_ends():
     block, recorded = wired(author="Assistant")
     model = Scripted("You live in Lisbon.")
@@ -91,7 +85,7 @@ async def test_an_agents_run_is_recalled_before_the_model_and_saved_when_it_ends
     response = await agent.run("Where do I live?", memory=memory_of(block))
 
     assert str(response) == "You live in Lisbon."
-    assert recorded.routes() == ["search", "add", "add"]  # recall, the question, the answer
+    assert recorded.routes() == ["search", "add", "add"]
     assert {r.headers["x-alexein-user"] for r in recorded.requests} == {"dana"}
     assert recorded.bodies("search")[0] == {"query": "Where do I live?"}
     (seen,) = model.calls
@@ -159,7 +153,7 @@ async def test_messages_moved_out_of_the_short_term_history_are_saved():
     said = [ChatMessage(role="user", content="I moved to Lisbon.")]
     await block.aput(said, from_short_term_memory=True, session_id="conv-7")
     assert recorded.bodies("add")[0]["items"][0]["text"] == "I moved to Lisbon."
-    await block.aput(said, from_short_term_memory=True, session_id="conv-7")  # already
+    await block.aput(said, from_short_term_memory=True, session_id="conv-7")
     assert recorded.routes() == ["add"]
 
 
@@ -202,9 +196,6 @@ def test_whose_memory_is_fixed_when_the_block_is_made():
         li.AlexeinMemoryBlock(user_id=" dana")
     with pytest.raises(ValueError):
         li.AlexeinMemoryBlock()  # type: ignore[call-arg]
-
-
-# ------------------------------------------------------------------------------- tools --
 
 
 async def tool_outputs(block: li.AlexeinMemoryBlock) -> dict[str, str]:
@@ -258,15 +249,12 @@ async def test_the_models_own_mistakes_go_back_to_it():
     assert str(out.content) == "That did not work: `ref` must not be empty"
 
 
-# ---------------------------------------------------------------------- when memory fails --
-
-
 async def test_a_run_goes_ahead_when_memory_is_down(caplog: pytest.LogCaptureFixture):
     block, recorded = wired(down)
     model = Scripted("Still here.")
     response = await FunctionAgent(llm=model.llm()).run("Hi", memory=memory_of(block))
     assert str(response) == "Still here." and "What you remember" not in system(model.calls[0])
-    assert "add" in recorded.routes()  # tried, failed open
+    assert "add" in recorded.routes()
     assert any("unavailable" in r.message for r in caplog.records)
 
 
@@ -323,11 +311,10 @@ def test_making_one_needs_no_key_and_its_client_is_made_on_first_use(
 
     anyio.run(users)
     assert made == [("llama-index", True, 2.5)]
-    anyio.run(users)  # another event loop, another client
+    anyio.run(users)
     assert len(made) == 2
 
 
-# `fast`, the old name for `check` the other way round, is still taken: `fast=False` asks for it.
 @pytest.mark.parametrize(
     ("given", "check"),
     [

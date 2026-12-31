@@ -47,11 +47,11 @@ import httpx
 import numpy as np
 from alexein import AsyncMemory, NotFoundError
 from livekit import api, rtc
-from room import Events, read_env  # e2e/room.py, beside this file
+from room import Events, read_env
 
 from alexein_livekit import participant_id
 
-warnings.filterwarnings("ignore", message="The HMAC key")  # the 6-byte dev secret
+warnings.filterwarnings("ignore", message="The HMAC key")
 HERE = Path(__file__).resolve().parent
 LK_URL = os.environ.get("LIVEKIT_URL", "ws://localhost:7880")
 LK_KEY = os.environ.get("LIVEKIT_API_KEY", "devkey")
@@ -59,9 +59,6 @@ LK_SECRET = os.environ.get("LIVEKIT_API_SECRET", "secret")
 AGENT_NAME = "alexein-voice-e2e"
 ENV_FILE = os.environ.get("E2E_ENV", "")
 VOICE_ENV = os.environ.get("VOICE_ENV", str(HERE.parents[3] / ".livekit-test.env"))
-# Each model through LiveKit's OpenAI plugin; OpenRouter is OpenAI-compatible at its base URL.
-# OpenAI is used when both keys are there. VOICE_LLM, VOICE_STT, VOICE_TTS (or "say") and
-# VOICE_JUDGE_STT override a model; VOICE_PROVIDER picks the provider.
 PROVIDERS: dict[str, dict[str, str]] = {
     "openai": {
         "key": "OPENAI_API_KEY", "base_url": "https://api.openai.com/v1",
@@ -70,16 +67,14 @@ PROVIDERS: dict[str, dict[str, str]] = {
     },
     "openrouter": {
         "key": "OPENROUTER_API_KEY", "base_url": "https://openrouter.ai/api/v1",
-        # OpenRouter serves no OpenAI TTS model (openai/gpt-4o-mini-tts "does not exist", and
-        # its Voxtral TTS answered 404 on 2026-10-23), so the agent speaks with macOS `say`
         "llm": "openai/gpt-4.1-mini", "stt": "openai/gpt-4o-mini-transcribe", "tts": "say",
         "judge": "openai/gpt-4o-transcribe",
     },
 }  # fmt: skip
 RATE = 24000
-FRAME = RATE // 100  # 10 ms
-AUDIBLE = 300  # peak, of 32767: about -40 dBFS, above the codec's comfort noise
-QUIET_S = 1.5  # an answer is over once the agent has been listening this long
+FRAME = RATE // 100
+AUDIBLE = 300
+QUIET_S = 1.5
 
 FACT = "Hi, my locker code at the Alfama gym is four four one seven."
 FACT2 = "I usually train there on Tuesday evenings."
@@ -158,9 +153,6 @@ def holds_code(text: str, code: str = "4417") -> bool:
     return code in digits(text)
 
 
-# ------------------------------------------------------------------------- the caller's voice --
-
-
 def speech(text: str, cache: Path) -> np.ndarray:
     """`text` in macOS's Samantha voice, as 24 kHz mono int16."""
     name = hashlib.sha1(text.encode()).hexdigest()[:12]
@@ -204,9 +196,6 @@ async def transcribe(http: httpx.AsyncClient, env: dict[str, str], path: Path) -
     return str(r.json().get("text", "")).strip()
 
 
-# ------------------------------------------------------------------------------ one call --
-
-
 class VoiceCall:
     """One caller in one room: dispatches the agent, publishes a microphone, records the agent."""
 
@@ -220,8 +209,8 @@ class VoiceCall:
         self.ready = asyncio.Event()
         self.mic_heard = asyncio.Event()
         self.agent_audio = asyncio.Event()
-        self.frames: list[tuple[float, np.ndarray]] = []  # (arrival, 10 ms of the agent's audio)
-        self.texts: list[tuple[float, str, str]] = []  # (arrival, sender, text) on lk.transcription
+        self.frames: list[tuple[float, np.ndarray]] = []
+        self.texts: list[tuple[float, str, str]] = []
         self.turns: list[dict[str, Any]] = []
         self._pending: np.ndarray | None = None
         self._spoken = asyncio.Event()
@@ -277,7 +266,7 @@ class VoiceCall:
                     pcm = np.concatenate([pcm, silence[: FRAME - len(pcm)]])
             frame = rtc.AudioFrame(pcm.tobytes(), RATE, 1, FRAME)
             await source.capture_frame(frame)
-            if last:  # the moment the utterance's last sample is due out of the source
+            if last:
                 self._speech_end = time.perf_counter() + source.queued_duration
                 self._spoken.set()
             n += 1
@@ -336,8 +325,8 @@ class VoiceCall:
         )
         self._spawn(self._mic(source))
         await asyncio.wait_for(self.ready.wait(), 30)
-        await asyncio.wait_for(self.mic_heard.wait(), 10)  # the agent is subscribed to the mic
-        await asyncio.wait_for(self.agent_audio.wait(), 10)  # and we to the agent's voice
+        await asyncio.wait_for(self.mic_heard.wait(), 10)
+        await asyncio.wait_for(self.agent_audio.wait(), 10)
         self.ready_ms = (time.perf_counter() - t0) * 1000
         return self
 
@@ -359,8 +348,6 @@ class VoiceCall:
         got = [(t, f) for t, f in self.frames if end <= t <= done]
         loud = [i for i, (_, f) in enumerate(got) if int(np.abs(f).max(initial=0)) >= AUDIBLE]
         audible = got[loud[0]][0] if loud else None
-        # the answer, from 0.3 s before its first audible frame to 0.3 s after its last: the
-        # track carries silent frames all the time, and the judge need not hear them
         got = got[max(0, loud[0] - 30) : loud[-1] + 30] if loud else []
         n = len(self.turns) + 1
         wav = self.out / f"{self.room_name}-turn{n}.wav"
@@ -388,15 +375,11 @@ class VoiceCall:
         for t in list(self._tasks):
             t.cancel()
         await self.room.disconnect()
-        # the whole call as the caller heard it, for a human to listen to
         if self.frames:
             write_wav(
                 self.out / f"{self.room_name}-agent.wav",
                 np.concatenate([f for _, f in self.frames]),
             )
-
-
-# ------------------------------------------------------------------------------ the checks --
 
 
 class Run:
@@ -446,7 +429,7 @@ class Run:
                 if t["first_audible_ms"] is not None:
                     self.latency.setdefault(mode, []).append(t["first_audible_ms"])
         if mode != "off":
-            await self.shutdown(room)  # the job's last write is done once it has shut down
+            await self.shutdown(room)
             errors = self.package_errors(room)
             check(not errors, f"{label}: alexein.livekit logged no error ({errors[:2]})")
         return c, c.turns
@@ -474,7 +457,6 @@ class Run:
         while time.monotonic() - t0 < timeout:
             for query in queries:
                 try:
-                    # Bound by participant: the identity's own namespace (participant_id).
                     r = await self.memory.user(participant_id(user)).search(query)
                     if any(ok(m.text) for m in r.memories):
                         return round(time.monotonic() - t0, 1), query
@@ -564,8 +546,6 @@ class Run:
             "tools mode put no <memory> block in the context",
         )
         await self.shutdown(r1)
-        # both spellings: the caller says "favourite colour", the STT writes "favorite color", and
-        # a free search for the one has not found a note in the other
         t = await self.searchable(
             user, ["favourite colour", "favorite color"], lambda s: "teal" in s.lower()
         )
@@ -629,7 +609,7 @@ async def cleanup(memory: AsyncMemory, users: list[str]) -> None:
         try:
             erased = (await memory.user(u).delete()).deleted
         except NotFoundError:
-            erased = False  # nothing was ever added for it
+            erased = False
         say(f"cleanup: app user {u} erased: {erased}")
 
 
@@ -643,7 +623,7 @@ def start_worker(env: dict[str, str], out: Path) -> subprocess.Popen[bytes]:
 
 
 async def registered(worker: subprocess.Popen[bytes], out: Path, timeout: float = 120) -> None:
-    deadline = time.monotonic() + timeout  # a first run after install can take a minute to import
+    deadline = time.monotonic() + timeout
     while "registered worker" not in (out / "worker.log").read_text(errors="replace"):
         if worker.poll() is not None or time.monotonic() > deadline:
             raise AssertionError(
@@ -737,7 +717,7 @@ def main() -> int:
 
     try:
         asyncio.run(go())
-    except Exception as e:  # any failure is a FAIL with a reason, never a bare traceback
+    except Exception as e:
         FAILURES.append(f"{type(e).__name__}: {e}")
         say(f"FAIL: {type(e).__name__}: {e}")
     finally:
@@ -778,4 +758,4 @@ if __name__ == "__main__":
     rc = main()
     sys.stdout.flush()
     sys.stderr.flush()
-    os._exit(rc)  # skip teardown: livekit.rtc's FfiHandle.__del__ asserts after the FFI is gone
+    os._exit(rc)

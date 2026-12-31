@@ -1,9 +1,3 @@
-/**
- * Every method against the API's own contract, `contract/openapi.json` at the repository's root -
- * the document the Python client is held to as well. Refresh it with `scripts/refresh-openapi.sh`;
- * a route or field the API renames or drops then fails here, before a release.
- */
-
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { memory, ok, type Sent } from "./helpers.js";
@@ -30,7 +24,6 @@ const PATHS: Record<string, Record<string, Operation>> = CONTRACT.paths;
 const resolve = (schema: Schema): Schema =>
   schema.$ref ? resolve(SCHEMAS[schema.$ref.split("/").pop()!]!) : schema;
 
-/** Whether `schema` takes `value`, as far as JSON types go. */
 function takes(schema: Schema, value: unknown): boolean {
   const s = resolve(schema);
   if (s.anyOf) return s.anyOf.some((each) => takes(each, value));
@@ -46,7 +39,6 @@ function takes(schema: Schema, value: unknown): boolean {
   return types.some((t) => t === type || (t === "number" && type === "integer"));
 }
 
-/** Every method, with every option it has, against a service that answers `{}`. */
 async function everyRequest(): Promise<Sent[]> {
   const { client, sent } = memory(() => ok());
   const dana = client.user("dana");
@@ -123,12 +115,6 @@ function operation(request: Sent): Operation {
   return found!;
 }
 
-// Documented, and left out of the client on purpose. `events/lookup` (2026-11-04) is the console's:
-// it takes the ingestion service's own event ids, which a customer never holds, and answers in a
-// shape no other route has (`phase`, `queueComplete`, `occurredAt`). The Python client leaves out
-// the same routes (`tests/test_contract.py`).
-// `search` and `profile` as a GET (2026-12-01) put their arguments in the address, for a quick look
-// with curl; the client sends the POST, which takes every field and keeps a question out of the URL.
 const NOT_OFFERED = new Set([
   "post /memory/events/lookup",
   "get /memory/search",
@@ -137,7 +123,6 @@ const NOT_OFFERED = new Set([
 
 describe("the API's contract", () => {
   it("is the API version the client speaks: the same major and minor", async () => {
-    // A patch release (0.3.1) is the client's own; any 0.3.x speaks the API's 0.3.
     const { VERSION } = await import("../src/index.js");
     const minor = (v: string) => v.split(".").slice(0, 2).join(".");
     expect(minor(CONTRACT.info.version)).toBe(minor(VERSION));

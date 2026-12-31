@@ -1,9 +1,6 @@
-/** The `iter*` methods: every entry of every page, following `next` until it is null. */
-
 import { describe, expect, it } from "vitest";
 import { type Sent, memory, ok } from "./helpers.js";
 
-/** Three pages: `a`, `b` then `c`, the key holding each page's entries. */
 function threePages(key: string, entry: (name: string) => unknown) {
   return (sent: Sent) => {
     const at: string | undefined = sent.body.cursor;

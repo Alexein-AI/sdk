@@ -90,7 +90,6 @@ def entity(id: str, name: str, kind: str) -> dict[str, Any]:
 ENTITIES = [
     {
         "count": 3,
-        # As DRF writes it behind a proxy: http, and the whole URL. Only its query is followed.
         "next": "http://api.mem0.ai/v1/entities/?page=2",
         "previous": None,
         "results": [entity("1", "alice@example.com", "user"), entity("2", "support-bot", "agent")],
@@ -154,27 +153,23 @@ HELD: dict[str, dict[str, list[dict[str, Any]]]] = {
         "documents": [
             sm_document("doc_abc123", "user: Sarah presented the Q3 roadmap.", system={
                 "status": "done", "memoryCount": 1, "createdAt": "2026-01-15T10:30:00Z"}),
-            # Failed before its text was published: its memories are imported, it is not.
             sm_document("conv_1", None, system={"status": "failed", "memoryCount": 1}),
         ],
         "memories": [
-            sm_memory("mem_1", "The user works in design", isStatic=True),  # from doc_abc123
+            sm_memory("mem_1", "The user works in design", isStatic=True),
             sm_memory("mem_2", "The user is preparing a launch", isInference=True),
-            sm_memory("mem_3", "The user prefers email to calls"),  # from no document
-            sm_memory("mem_4", "The user's review moved to Friday"),  # from conv_1
+            sm_memory("mem_3", "The user prefers email to calls"),
+            sm_memory("mem_4", "The user's review moved to Friday"),
         ],
     },
     "team/alpha": {"memories": [sm_memory("mem_9", "The team ships on Fridays")]},
 }  # fmt: skip
-# Which memories each document's `include=memories` answers with.
 LEARNED = {"doc_abc123": ["mem_1"], "conv_1": ["mem_4"]}
-# What the support bot said, kept under its agent_id with no user_id.
 AGENT_ONLY = [
     mem0_memory("5b1d0c2e-1111", "", "Offers a refund first", user_id=None, agent_id="support-bot"),
     mem0_memory("5b1d0c2e-2222", "", "Answers in the customer's language", user_id=None,
                 agent_id="support-bot"),
 ]  # fmt: skip
-# A memory the web app holds for itself, with no user and no agent.
 APP_ONLY = [
     mem0_memory("6c2e1d3f-3333", "", "Support hours are 9 to 5", user_id=None, app_id="web")
 ]
@@ -398,21 +393,16 @@ def line(request: httpx.Request) -> str:
     return f"{request.method} {request.url.raw_path.decode()}"
 
 
-# ---------------------------------------------------------------------------------- Mem0 --
-
-
 def test_mem0_adds_every_users_memories_as_notes(monkeypatch: pytest.MonkeyPatch) -> None:
     code, said, recorded, _ = run(monkeypatch, ["mem0"], World([alexein(), mem0()]))
     assert code == 0
     read = at(recorded, "api.mem0.ai")
-    # Every user Mem0 lists, page by page, and each one's memories.
     assert [line(r) for r in read][:4] == [
         "GET /v1/entities/",
         "GET /v1/entities/?page=2",
         "POST /v3/memories/?page=1&page_size=200",
         "POST /v3/memories/?page=1&page_size=200",
     ]
-    # Then each agent's, app's and run's memories, only to count those with no user.
     assert [json.loads(r.content)["filters"] for r in read if r.method == "POST"] == [
         {"user_id": "alice@example.com"},
         {"user_id": "zoë.müller"},
@@ -574,9 +564,6 @@ def test_mem0_user_ids_are_read_as_written(monkeypatch: pytest.MonkeyPatch) -> N
     assert users == [importing.app_user_for(" bob ")]
 
 
-# --------------------------------------------------------------------------- Supermemory --
-
-
 def test_supermemory_adds_documents_and_memories(monkeypatch: pytest.MonkeyPatch) -> None:
     soon = format_datetime(datetime.now(UTC) + timedelta(seconds=5), usegmt=True)
     world = World(
@@ -610,7 +597,6 @@ def test_supermemory_adds_documents_and_memories(monkeypatch: pytest.MonkeyPatch
             "text": "user: Sarah presented the Q3 roadmap.",
             "title": "Meeting notes",
             "at": "2026-01-15T10:30:00Z",
-            # Its own `source` is kept; where it came from is `imported_from`.
             "metadata": {
                 "source": "slack",
                 "imported_from": "supermemory",
@@ -618,7 +604,6 @@ def test_supermemory_adds_documents_and_memories(monkeypatch: pytest.MonkeyPatch
                 "supermemory_type": "text",
             },
         },
-        # mem_1 was learned from doc_abc123, mem_2 inferred and never confirmed: both left out.
         {
             "id": "supermemory-mem-mem_3",
             "kind": "note",
@@ -706,9 +691,6 @@ def test_supermemory_cursor_and_batches(monkeypatch: pytest.MonkeyPatch) -> None
 
     code, said, _, _ = run(monkeypatch, ["supermemory", "--only", "chunks"], World([alexein()]))
     assert code == 2 and "--only takes documents or memories" in said
-
-
-# ------------------------------------------------------------------------------- the command --
 
 
 def test_the_command() -> None:

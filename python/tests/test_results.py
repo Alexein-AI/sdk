@@ -89,7 +89,7 @@ def test_context_keeps_each_memory_on_one_line():
         "- 2026-10-01: Context: chat (app), 1 Oct 2026. Dana. Turn 1. Dana: Vegetarian. No nuts.\n"
         "- Dana moved to Lisbon for a job at Acme."
     )
-    assert found.excerpts[0].text == excerpt["text"]  # the memory itself is kept as sent
+    assert found.excerpts[0].text == excerpt["text"]
 
 
 def test_context_is_cut_at_a_whole_memory():

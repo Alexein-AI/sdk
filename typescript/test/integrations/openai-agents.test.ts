@@ -1,8 +1,3 @@
-/**
- * `@alexein/sdk/openai-agents` inside the OpenAI Agents SDK's own runner - a scripted model
- * standing in for OpenAI - against a recorded memory API: `recall` and `remember`.
- */
-
 import { Agent, MemorySession, run, setTracingDisabled } from "@openai/agents";
 import { beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -116,8 +111,8 @@ describe("in a run", () => {
     await m.remember(await run(agent, "Thanks", options));
     await m.remember(first);
     const ids = bodies(sent, "add").map((b) => b.items.map((i: any) => i.id));
-    expect(ids[0]).not.toEqual(ids[1]); // two turns, said the same way
-    expect(ids[0]).toEqual(ids[2]); // one turn, saved twice
+    expect(ids[0]).not.toEqual(ids[1]);
+    expect(ids[0]).toEqual(ids[2]);
   });
 
   it("saves structured output as JSON", async () => {
@@ -145,7 +140,6 @@ describe("in a run", () => {
   });
 });
 
-/** What the runner hands the filter before a model call. */
 const call = (context: unknown, ...input: unknown[]) =>
   ({
     modelData: { input, instructions: "Be brief." },

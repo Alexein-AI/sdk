@@ -1,11 +1,3 @@
-/**
- * `@alexein/cli doctor`: whether a project is set up for memory, one line per check, each with how
- * to fix it when it is not - the memory file, `@alexein/sdk` and the framework's packages declared
- * and installed, and `ALEXEIN_API_KEY` / `ALEXEIN_API_URL` (from `.env`, else the environment),
- * the key checked with `memory.me()`. Reads everything and changes nothing; the one request it
- * makes is the key's check, which is free.
- */
-
 import { readFileSync } from "node:fs";
 import { relative } from "node:path";
 
@@ -17,14 +9,12 @@ import { MINIMUMS } from "./scaffold.js";
 import { Console } from "./ui.js";
 import { VERSION } from "./version.js";
 
-/** One check as `--json` gives it: passed, failed or not made (null), and the fix for a failure. */
 export interface Mark {
   ok: boolean | null;
   what: string;
   fix?: string;
 }
 
-/** Where the checks' lines go, and each one kept as it is printed, for `--json`. */
 interface Report {
   console: Console;
   marks: Mark[];
@@ -37,10 +27,6 @@ function mark(report: Report, ok: boolean | undefined, what: string, fix = ""): 
   return ok !== false;
 }
 
-/**
- * 0 when every check passes, 1 when any fails. With `json`, one JSON object instead of the lines:
- * `{ ok, root, checks: [{ ok, what, fix? }] }`, or `{ ok: false, error }` outside a project.
- */
 export async function doctor(
   cwd: string,
   console: Console,
@@ -77,7 +63,6 @@ export async function doctor(
   return good ? 0 : 1;
 }
 
-/** The memory files `init` wrote here, each with its framework, and marked. */
 function memoryFiles(root: string, report: Report): [string, string][] {
   const found: [string, string][] = [];
   for (const path of project.sources(root)) {
@@ -97,15 +82,9 @@ function memoryFiles(root: string, report: Report): [string, string][] {
   return found;
 }
 
-/** Comments, which show wiring without doing it. */
 const COMMENTS = /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm;
-/**
- * Code that saves: `memory.remember`, tools given `write: true` (which adds `memory_add`), a
- * middleware (LangChain's and the AI SDK's save every turn), or Mastra's output processors.
- */
 const SAVING = /\.remember\b|\bremember\(|write:\s*true|\balexeinMiddleware\(|\boutputProcessors\b/;
 
-/** Whether the project's own code - not its comments - saves to memory. */
 function saves(root: string): boolean {
   for (const path of project.sources(root)) {
     try {
@@ -117,10 +96,6 @@ function saves(root: string): boolean {
   return false;
 }
 
-/**
- * What the project needs: for the frameworks its memory files are for, else for those it uses,
- * else for LangGraph's.
- */
 function minimumsFor(root: string, frameworks: string[]): Record<string, string> {
   const used = Object.keys(MINIMUMS).filter((f) => project.uses(root, f));
   const chosen = frameworks.length ? frameworks : used.length ? used : ["langgraph"];

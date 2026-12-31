@@ -1,9 +1,3 @@
-/**
- * `@alexein/sdk/mastra` inside Mastra's own agent loop - the AI SDK's mock model standing in for a
- * real one - against a recorded memory API: the processor, the tools, memory being down, and the
- * module-level defaults.
- */
-
 import { Agent } from "@mastra/core/agent";
 import { MockMemory } from "@mastra/core/memory";
 import {
@@ -52,7 +46,7 @@ describe("in a run", () => {
       ["user", "Where do I live?", undefined, "conv-7"],
       ["assistant", "You live in Lisbon.", "Assistant", "conv-7"],
     ]);
-    expect(items[0].id).toMatch(/^[0-9a-f-]{36}$/); // Mastra's message ids
+    expect(items[0].id).toMatch(/^[0-9a-f-]{36}$/);
     expect(items[1].id).toMatch(/^[0-9a-f-]{36}$/);
     expect(items[1].id).not.toBe(items[0].id);
   });
@@ -76,7 +70,7 @@ describe("in a run", () => {
     expect(bodies(sent, "search").map((b) => b.query)).toEqual(["Hi", "Where do I live?"]);
     expect(bodies(sent, "add")[1]!.items[0].text).toBe("Where do I live?");
     const second = model.doGenerateCalls[1]!.prompt.filter((message) => message.role === "system");
-    expect(second).toHaveLength(2); // the instructions and this turn's memory, once
+    expect(second).toHaveLength(2);
   });
 
   it("searches once in a tool loop, and every call has the memory", async () => {
@@ -95,7 +89,7 @@ describe("in a run", () => {
     const stream = await agent(m, model).stream("Where do I live?", { memory: MEMORY });
 
     expect(await stream.text).toBe("You live in Lisbon.");
-    expect(routes(sent)).toEqual(["search", "add"]); // saved before the text resolves
+    expect(routes(sent)).toEqual(["search", "add"]);
     expect(String(model.doStreamCalls[0]!.prompt[1]!.content)).toContain("Dana lives in Lisbon.");
     expect(bodies(sent, "add")[0]!.items[1].text).toBe("You live in Lisbon.");
   });
@@ -175,7 +169,6 @@ describe("in a run", () => {
   });
 });
 
-/** An agent with only the tools, run once with a model that calls each of them. */
 async function withTools(m: AlexeinMemory, options: object = { memory: MEMORY }) {
   const model = everyTool();
   const tools = new Agent({
@@ -222,7 +215,7 @@ describe("memory being down", () => {
     const result = await agent(m, model).generate("Where do I live?", { memory: MEMORY });
     expect(result.text).toBe("Still here.");
     expect(systemOf(model)).toEqual(["Be brief."]);
-    expect(routes(sent).at(-1)).toBe("add"); // tried, failed open
+    expect(routes(sent).at(-1)).toBe("add");
   });
 
   it("tells the model through the tools", async () => {

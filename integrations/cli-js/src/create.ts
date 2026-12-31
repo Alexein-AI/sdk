@@ -1,12 +1,3 @@
-/**
- * `@alexein/cli create <framework> <name>`: a new project with memory already wired in - for
- * LangGraph.js a graph, a terminal chat, `langgraph.json` for `langgraph dev`; for the OpenAI
- * Agents SDK an agent and a terminal chat; and `memory.ts` as `init` writes it, on
- * `@alexein/sdk` - so there is something to run before there is anything to wire.
- *
- * The project is an npm one, in TypeScript, run with tsx.
- */
-
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
@@ -15,16 +6,8 @@ import { render } from "./render.js";
 import * as scaffold from "./scaffold.js";
 import type { Console } from "./ui.js";
 
-/**
- * LangGraph's, as `initChatModel` names it. The OpenAI Agents SDK has a default of its own, which
- * an agent gets when it names none.
- */
 export const DEFAULT_MODEL = "anthropic:claude-sonnet-5-5";
 
-/**
- * The LangChain package each `initChatModel` provider needs, and the key it reads. A provider not
- * named here still works; its package and key are the developer's to add.
- */
 export const PROVIDERS: Record<string, [string, string]> = {
   anthropic: ["@langchain/anthropic", "ANTHROPIC_API_KEY"],
   openai: ["@langchain/openai", "OPENAI_API_KEY"],
@@ -39,17 +22,12 @@ export const PROVIDERS: Record<string, [string, string]> = {
 
 const NAME = /^[a-z][a-z0-9-]{0,63}$/;
 const DEV = ["typescript", "tsx", "@types/node"];
-/**
- * The file each framework's project is built around, beside `memory.ts` and `chat.ts`, and what
- * the project is, for its package.json.
- */
 const MAIN: Record<string, string> = { langgraph: "graph.ts", "openai-agents": "agent.ts" };
 const DESCRIBED: Record<string, string> = {
   langgraph: "A LangGraph.js agent",
   "openai-agents": "An OpenAI Agents SDK agent",
 };
 
-/** Make the project; 0 when it is ready, 1 when something stopped it, 2 a bad command. */
 export async function create(
   name: string,
   cwd: string,

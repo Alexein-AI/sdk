@@ -85,8 +85,6 @@ def no_waiting(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     return slept
 
 
-# ---------------------------------------------------------------- what the API answers --
-
 EXCERPT = {
     "type": "excerpt",
     "ref": "mem_e1",

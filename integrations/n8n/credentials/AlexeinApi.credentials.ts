@@ -6,8 +6,6 @@ import type {
 	INodeProperties,
 } from 'n8n-workflow';
 
-// An API key from the Alexein console. The app user is not part of the credential: it changes per
-// item, so it is a field on the node.
 export class AlexeinApi implements ICredentialType {
 	name = 'alexeinApi';
 
@@ -47,8 +45,6 @@ export class AlexeinApi implements ICredentialType {
 		},
 	};
 
-	// GET /v2/me names no app user, so it checks the key before the node has one. The Base URL is
-	// the host: a trailing `/` or `/v2` is dropped, as the node drops it.
 	test: ICredentialTestRequest = {
 		request: {
 			baseURL: '={{$credentials.baseUrl.replace(/(?:\\/v2)?\\/*$/, "")}}',

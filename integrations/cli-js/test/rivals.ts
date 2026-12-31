@@ -1,18 +1,3 @@
-/**
- * Mem0's and Supermemory's APIs as their own references document them, answered through a
- * stubbed global `fetch` beside the memory API, with every request recorded. Nothing here reaches
- * either service.
- *
- * Mem0: `GET /v1/entities/` and `POST /v3/memories/?page=&page_size=` (docs.mem0.ai, API
- * reference: Get Users, Get Memories; the Platform OpenAPI's `entities_list` and
- * `memories_list_v3`): paginated envelopes `{count, next, previous, results}`, `Authorization:
- * Token <key>`, and a 429 with `Retry-After` in seconds. Supermemory v5: `GET /namespaces` and
- * `POST /ns/{namespace}/list/{type}` (supermemory.ai/docs, Content management and Namespaces; the
- * `supermemory` 5.1.2 SDK's `ListResponse` and `ListNamespacesResponse`): `{documents, chunks,
- * memories, pagination}` and `{namespaces, pagination}`, `Authorization: Bearer <key>`, and a 429
- * with `Retry-After`.
- */
-
 import { readFileSync } from "node:fs";
 
 import { vi } from "vitest";
@@ -73,7 +58,6 @@ export const MEM0_ALICE = [
   ),
   memory("0f2c1b6e-9a3d-4b18-8f77-1c2d3e4f5a6b", "alice@example.com", "   "),
 ];
-/** What the support bot said, kept under its agent_id with no user_id. */
 export const MEM0_AGENT_ONLY = [
   memory("5b1d0c2e-1111-4a2b-8c3d-4e5f6a7b8c9d", "", "Offers a refund before escalating", {
     user_id: null,
@@ -84,7 +68,6 @@ export const MEM0_AGENT_ONLY = [
     agent_id: "support-bot",
   }),
 ];
-/** A memory the web app holds for itself, with no user and no agent. */
 export const MEM0_APP_ONLY = [
   memory("6c2e1d3f-3333-4a2b-8c3d-4e5f6a7b8c9d", "", "The app's support hours are 9 to 5", {
     user_id: null,
@@ -98,7 +81,6 @@ export const MEM0_ZOE = [
 export const MEM0_ENTITIES = [
   {
     count: 3,
-    // As DRF writes it behind a proxy: http, and the whole URL. Only its query is followed.
     next: "http://api.mem0.ai/v1/entities/?page=2",
     previous: null,
     results: [
@@ -228,8 +210,6 @@ export const SM_DOCUMENTS = [
       },
     },
   ),
-  // Failed before its text was published, though its memories were formed: none of it is imported
-  // as a document, so its memories are.
   document("conv_1", null, {
     system: {
       status: "failed",
@@ -247,19 +227,14 @@ export const SM_DOCUMENTS = [
   }),
 ];
 export const SM_MEMORIES = [
-  // Learned from doc_abc123.
   smMemory("mem_1", "The user works in design", { isStatic: true }),
-  // Inferred from other memories, and never confirmed.
   smMemory("mem_2", "[2026-10-01] The user is preparing a launch", {
     isInference: true,
     metadata: { region: "eu" },
   }),
-  // Added as a memory, from no document.
   smMemory("mem_3", "The user prefers email to calls"),
-  // Learned from conv_1, which has no text to import.
   smMemory("mem_4", "The user's review moved to Friday"),
 ];
-/** Which memories each document's `include=memories` answers with. */
 export const SM_LEARNED: Record<string, string[]> = { doc_abc123: ["mem_1"], conv_1: ["mem_4"] };
 export const SM_TEAM = [smMemory("mem_9", "The team ships on Fridays")];
 
@@ -268,7 +243,6 @@ export interface Request {
   url: URL;
   headers: Record<string, string>;
   body: any;
-  /** Whether the request could not hang: a timeout signal, and no redirect followed. */
   bounded: boolean;
 }
 
@@ -291,7 +265,6 @@ const page = <T>(
       pagination: {
         currentPage: Math.floor(start / size) + 1,
         limit: size,
-        // Cursor pages skip the count, as Supermemory documents.
         totalItems: cursor ? 0 : records.length,
         totalPages: cursor ? 0 : Math.ceil(records.length / size),
         hasMore: next !== null,
@@ -301,7 +274,6 @@ const page = <T>(
   };
 };
 
-/** Mem0, as documented, holding `byUser`; 200 a page unless the request asks for fewer. */
 export function mem0(
   byUser: Record<string, object[]> = { "alice@example.com": MEM0_ALICE, "zoë.müller": MEM0_ZOE },
   entities: object[] = MEM0_ENTITIES,
@@ -334,7 +306,6 @@ export function mem0(
   };
 }
 
-/** Supermemory v5, as documented, holding `byNamespace`. */
 export function supermemory(
   byNamespace: Record<string, { documents?: object[]; memories?: object[] }> = {
     user_4f8a: { documents: SM_DOCUMENTS, memories: SM_MEMORIES },
@@ -369,7 +340,6 @@ export function supermemory(
   };
 }
 
-/** The memory API: `me` answers `who`, and `add` takes everything it is sent. */
 export function alexein(who: object = PROJECT): Answer {
   return ({ url, body }) => {
     if (url.origin !== ALEXEIN) return undefined;
@@ -387,10 +357,6 @@ export function alexein(who: object = PROJECT): Answer {
   };
 }
 
-/**
- * Stub `fetch`: each request goes to the first of `answers` that answers it, after any `before`
- * answer queued for it (a 429, say) is used up. Every request is recorded.
- */
 export function serve(answers: Answer[], before: Answer[] = []): Request[] {
   const sent: Request[] = [];
   const queued = [...before];
@@ -428,7 +394,6 @@ const CONTRACT = JSON.parse(
 const resolve = (s: Schema): Schema =>
   s.$ref ? resolve(CONTRACT.components.schemas[s.$ref.split("/").pop()]) : s;
 
-/** Why `value` does not fit `schema` from the API's contract, or "" when it does. */
 export function misfit(schema: Schema, value: unknown, where = "item"): string {
   const s = resolve(schema);
   if (s.anyOf)

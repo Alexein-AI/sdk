@@ -25,9 +25,6 @@ import {
 	type Get,
 } from './requests';
 
-// Programmatic rather than declarative: Add sends every input item for one app user as one request
-// of up to 500 items, Search builds a context string from the whole answer, and Return All follows
-// `next` from page to page. None maps onto one declarative request per item.
 export class Alexein implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Alexein',
@@ -63,9 +60,7 @@ const getter =
 interface Sent {
 	path: string;
 	body: IDataObject;
-	// The app user; none for the routes that name none.
 	user?: string;
-	// An add's Idempotency-Key.
 	key?: string;
 }
 
@@ -90,7 +85,6 @@ async function send(context: IExecuteFunctions, sent: Sent, index: number): Prom
 	)) as { statusCode: number; body: unknown };
 	const { statusCode: status, body: answer } = response;
 	if (status < 400) return answer as IDataObject;
-	// The API's own words: `detail` is a sentence; on a 422, `errors` names each field.
 	const refused = (answer ?? {}) as IDataObject;
 	const errors = Array.isArray(refused.errors) ? (refused.errors as IDataObject[]) : [];
 	const said = typeof refused.detail === 'string' ? refused.detail : String(answer ?? '');
@@ -114,7 +108,6 @@ function failed(
 	return new NodeOperationError(context.getNode(), error as Error, { itemIndex: index });
 }
 
-// One input item's answer. With Return All, every page, followed by `next`, as one answer.
 async function answer(
 	context: IExecuteFunctions,
 	operation: string,
@@ -154,16 +147,12 @@ async function answered(
 	return out;
 }
 
-// An add's Idempotency-Key: the same for the same items sent again in the same execution, as Retry
-// On Fail sends them, so a retry never saves an item twice; a new one in the next execution.
 function idempotencyKey(context: IExecuteFunctions, sent: unknown, batch: number): string {
 	const node = context.getNode();
 	const named = JSON.stringify([context.getExecutionId(), node.id, node.name, sent]);
 	return `${createHash('sha256').update(named).digest('hex')}-${batch}`;
 }
 
-// Input items for one app user, in order, go as one request of up to BATCH items; each comes back
-// as the API's answer for its own item.
 async function added(context: IExecuteFunctions): Promise<INodeExecutionData[]> {
 	const items = context.getInputData();
 	const out: Array<INodeExecutionData | undefined> = new Array(items.length);

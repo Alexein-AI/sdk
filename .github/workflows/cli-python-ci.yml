@@ -1,7 +1,3 @@
-# alexein-cli for Python (integrations/cli-python). It is tested against the alexein client in
-# python/ (a path source in its pyproject.toml), and that client against the API contract in
-# contract/, so a change to any of the three runs it. A release is tagged cli-python-v<version>
-# (a release workflow is cli-python-release.yml's to add), after the alexein it needs is on PyPI.
 name: cli-python
 
 on:
@@ -38,8 +34,6 @@ jobs:
       fail-fast: false
       matrix:
         python: ["3.11", "3.13"]
-        # CrewAI and the OpenAI Agents SDK need different majors of openai, and Pydantic AI a newer
-        # pydantic than CrewAI: each framework's templates run in an environment of their own.
         group: ["crewai", "openai-agents", "langchain", "google-adk", "pydantic-ai", "llama-index",
                 "agno", "strands", "agent-framework"]
     steps:

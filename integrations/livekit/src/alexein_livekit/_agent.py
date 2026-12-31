@@ -42,7 +42,6 @@ class AlexeinMemoryAgent(Agent):
         self.memory = memory
 
     async def on_enter(self) -> None:
-        # In case the entrypoint did not: saving the turns must not hang on one line of setup.
         self.memory.attach(self.session)
 
     async def llm_node(

@@ -19,13 +19,7 @@ import re
 
 from livekit import rtc
 
-# Which identities are used as they are: 1 to 35 letters, digits, `.`, `_` and `-`, starting with a
-# letter or digit - the rule app user ids had until 2026-11-23. The API now takes any id up to 128
-# characters, but this stays as it was, so every identity keeps the memory it has always had. One
-# that passes is used as it is, the same memory your backend writes to; any other is hashed.
 _USABLE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,34}")
-# What this module makes: an identity that already looks like one is hashed again, so nobody can
-# pick an identity that lands in somebody else's memory.
 _MADE = re.compile(r"lk-[0-9a-f]{24}")
 _PHONE = (rtc.ParticipantKind.PARTICIPANT_KIND_SIP, rtc.ParticipantKind.PARTICIPANT_KIND_CONNECTOR)
 
@@ -74,5 +68,4 @@ def from_metadata(metadata: str, key: str) -> str | None:
     found = data.get(key) if isinstance(data, dict) else None
     if not isinstance(found, str) or not found:
         return None
-    # Your backend wrote it, so an id it already holds - one this module made included - is kept.
     return found if _USABLE.fullmatch(found) else app_user_id(found)

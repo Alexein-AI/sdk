@@ -1,7 +1,3 @@
-# alexein-livekit (integrations/livekit). It depends on the alexein client from this repository,
-# ../../python, editable (pyproject's [tool.uv.sources]), so a change to the client or to the API's
-# contract runs these tests too. A release workflow, when there is one, publishes on a tag
-# livekit-v<version>, after alexein is on PyPI.
 name: livekit-ci
 
 on:
@@ -48,5 +44,4 @@ jobs:
       - run: uv run ruff check .
       - run: uv run pyright
       - run: uv run pytest -q
-      # The oldest LiveKit Agents it supports, as pyproject's floor says.
       - run: uv run --with "livekit-agents==1.5.1" pytest -q

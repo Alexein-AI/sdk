@@ -1,5 +1,4 @@
 # pyright: reportMissingImports=false
-# CrewAI and the OpenAI Agents SDK are never installed together (see pyproject.toml).
 """`alexein.crewai`, run inside real CrewAI crews - CrewAI's own classes, with a stand-in model -
 against a recorded memory API."""
 
@@ -101,9 +100,6 @@ def crew_of(mem: cw.AlexeinMemory, llm: Stand, *, hook: bool = True) -> Crew:
     )
 
 
-# ---------------------------------------------------------------------------------- recall --
-
-
 def test_a_task_recalls_the_users_memory_into_its_prompt():
     mem, recorder = wired()
     llm = stand()
@@ -145,9 +141,6 @@ def test_recall_takes_arguments_a_newer_crewai_may_pass():
     mem, _ = wired()
     mem.whose({"user_id": "dana"})
     assert mem.recall("where", None, None, limit=1, some_new_option=True) != []
-
-
-# ------------------------------------------------------------------------------------ save --
 
 
 def test_a_tasks_result_is_saved_under_the_user_with_the_agents_role():
@@ -194,9 +187,6 @@ def test_forget_and_reset_point_to_the_client():
         mem.forget()
     with pytest.raises(NotImplementedError):
         mem.reset()
-
-
-# ------------------------------------------------------------------------- whose memory --
 
 
 @pytest.mark.parametrize("inputs", [{}, {"user_id": ""}, {"user_id": None}])
@@ -313,17 +303,11 @@ def test_native_async_runs_never_mix_users():
         assert pairs[user] in text and all(c not in text for u, c in pairs.items() if u != user)
 
 
-# ------------------------------------------------------------------------- memory down --
-
-
 def test_memory_down_lets_the_crew_finish(caplog: pytest.LogCaptureFixture):
     mem, _ = wired(lambda r: ok({"detail": "rebuilding"}, status=503))
     out = crew_of(mem, stand()).kickoff(inputs={"user_id": "dana", "city": "Porto"})
     assert getattr(out, "raw", None) == "Lisbon it is."
     assert any("unavailable" in r.message for r in caplog.records)
-
-
-# ------------------------------------------------------------------------------- tools --
 
 
 def test_tools_bind_the_user_in_code():
@@ -369,7 +353,6 @@ def test_the_module_level_defaults():
         cw.whose({})
 
 
-# `fast`, the old name for `check` the other way round, is still taken: `fast=False` asks for it.
 @pytest.mark.parametrize(
     ("given", "check"),
     [

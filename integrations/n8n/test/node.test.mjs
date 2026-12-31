@@ -1,5 +1,3 @@
-// The node's execute against a fake n8n: what it sends, how it batches adds, how it pages, and what
-// a failure becomes. Run against the build: `npm test`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -76,7 +74,6 @@ test('a workflow saved with the old Fast off still asks for the check, and never
 		sent.map((s) => s.body),
 		[{ query: 'Where?', check: true }, { query: 'Where?' }, { query: 'Where?', check: true }],
 	);
-	// n8n keeps only the parameters a node describes: `fast` stays, hidden, so a saved value is read.
 	const properties = new node.Alexein().description.properties;
 	const named = (name) => properties.find((p) => p.name === name);
 	assert.equal(named('fast').type, 'hidden');

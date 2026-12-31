@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false, reportUntypedBaseClass=false, reportIncompatibleMethodOverride=false, reportIncompatibleVariableOverride=false
-# LlamaIndex is not installed in every test environment (pyproject.toml): where it is not, its
-# types are unknown, and these checks would fail on that alone.
 """Long-term memory for LlamaIndex: `pip install "alexein[llama-index]"`. Needs
 `llama-index-core` 0.14.12 or newer.
 
@@ -64,13 +62,9 @@ class _Note(BaseModel):
     text: str = Field(description="One plain sentence.")
 
 
-# How long one recall serves the same message: the reads of one tool loop share it.
 _FRESH = 120.0
-# How many saved messages a block keeps track of, so it does not send them again.
 _KEPT = 5000
 
-# The clients made on first use, one per event loop: an async client belongs to the loop it first
-# ran on, and LlamaIndex's sync methods may run each call on a loop of its own.
 _made: weakref.WeakKeyDictionary[
     asyncio.AbstractEventLoop, dict[tuple[bool, float], AsyncMemory]
 ] = weakref.WeakKeyDictionary()
@@ -118,14 +112,13 @@ class AlexeinMemoryBlock(BaseMemoryBlock[str]):
     _saved: OrderedDict[str, None] = PrivateAttr(default_factory=OrderedDict)
 
     def __init__(self, **fields: Any) -> None:
-        # `fast`, the old name for `check` the other way round, is still taken.
         if "fast" in fields:
             fields["check"] = shared.checking(fields.get("check", False), fields.pop("fast"))
         super().__init__(**fields)
 
     def model_post_init(self, context: Any, /) -> None:
         super().model_post_init(context)
-        checked_user(self.user_id)  # raises now for an id memory cannot hold
+        checked_user(self.user_id)
 
     def _client(self) -> AsyncMemory:
         if self.client is not None:
@@ -139,17 +132,15 @@ class AlexeinMemoryBlock(BaseMemoryBlock[str]):
     def _user(self) -> AsyncUser:
         return self._client().user(self.user_id)
 
-    # ----------------------------------------------------------------- recall and remember --
-
     async def _aget(self, messages: list[ChatMessage] | None = None, **block_kwargs: Any) -> str:
         """What memory holds for the latest user message, for the system message; and the
         conversation's messages not yet saved, saved."""
         messages = messages or []
         given = block_kwargs.get("session_id")
-        session = self._session = str(given) if given else None  # the tools' session too
+        session = self._session = str(given) if given else None
         asked = next((_text(m) for m in reversed(messages) if m.role == MessageRole.USER), "")
         found = await self._recall(session, asked) if self.recall and asked else ""
-        if self.save:  # after the search, so it never finds the message it was asked
+        if self.save:
             await self._remember(session, messages)
         return shared.prompt(found)
 
@@ -169,7 +160,7 @@ class AlexeinMemoryBlock(BaseMemoryBlock[str]):
         try:
             found = await self._user().search(asked[-shared.MAX_QUERY :], check=self.check or None)
             text = "" if found.failed else found.context(self.max_chars)
-        except NotFoundError:  # nothing saved for this user yet
+        except NotFoundError:
             pass
         except AlexeinError as error:
             shared.ride_out(error, self.strict)
@@ -203,13 +194,11 @@ class AlexeinMemoryBlock(BaseMemoryBlock[str]):
             shared.ride_out(error, self.strict)
             return
         if saved.failed:
-            return  # tried again on the next read
+            return
         for id in items:
             self._saved[id] = None
         while len(self._saved) > _KEPT:
             self._saved.popitem(last=False)
-
-    # ------------------------------------------------------------------------------- tools --
 
     def tools(self, write: bool = False) -> list[FunctionTool]:
         """`memory_search` and `memory_open` for an agent, and `memory_add` with `write`, for

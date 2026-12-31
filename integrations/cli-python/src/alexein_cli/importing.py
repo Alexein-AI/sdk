@@ -39,13 +39,10 @@ from alexein_cli.ui import Console
 
 Json = dict[str, Any]
 
-# The most one add takes: 500 items in a body of at most 1,000,000 bytes, with room to spare.
 BATCH = 500
 BATCH_BYTES = 950_000
-# Waits a source asks for, and how many times a request is tried again.
 RETRIES = 6
 LONGEST_WAIT = 120
-# An app user id as the API takes it: printable ASCII, 1 to 128, no space at either end.
 FITS = re.compile(r"[!-~](?:[ -~]{0,126}[!-~])?")
 ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -195,19 +192,12 @@ class Source:
     kinds: tuple[str, ...]
     users: Callable[[Reader], Iterator[str]]
     pages: Callable[[Reader, str, str], Iterator[Page]]
-    # The item a record becomes, or why it is left out. Its third argument holds the ids of what
-    # the source learned from the documents imported before it; None when every memory is wanted.
     item: Callable[[Json, str, set[str] | None], Json | str]
-    # The ids of the memories the source learned from a document that was just imported.
     learned_from: Callable[[Reader, str, Json], list[str]] | None = None
-    # What the account holds that no user's import reads, counted by why it is left out.
     left_out: Callable[[Reader], list[tuple[str, int]]] | None = None
 
     def auth(self, key: str) -> str:
         return f"{self.scheme} {key}"
-
-
-# ---------------------------------------------------------------------------------- Mem0 --
 
 
 def _mem0_entities(read: Reader, kind: str) -> Iterator[str]:
@@ -220,7 +210,6 @@ def _mem0_entities(read: Reader, kind: str) -> Iterator[str]:
             user = _given(e.get("name")) or _given(e.get("id"))
             if user and str(e.get("type") or "user").lower() == kind:
                 yield user
-        # `next` is a whole URL; only its query is taken, so the key goes nowhere but Mem0's.
         following = _non_empty(_record(body).get("next"))
         query = dict(parse_qsl(urlsplit(urljoin(str(url), following)).query)) if following else {}
         url = read.url("/v1/entities/", query) if following else None
@@ -240,7 +229,6 @@ def _mem0_memories(read: Reader, filters: Json) -> Iterator[Page]:
         page += 1
 
 
-# The entities whose memories can have no user, and how each is named when left out.
 MEM0_UNOWNED = (
     ("agent", "agent_id", "with an agent and no user"),
     ("app", "app_id", "with an app or a run and no user"),
@@ -307,9 +295,6 @@ MEM0 = Source(
 )
 
 
-# --------------------------------------------------------------------------- Supermemory --
-
-
 def _supermemory_users(read: Reader) -> Iterator[str]:
     page = 1
     while True:
@@ -354,7 +339,6 @@ def _supermemory_learned_from(read: Reader, namespace: str, document: Json) -> l
     if _record(document.get("system")).get("memoryCount") == 0:
         return []
     path = f"/ns/{quote(namespace, safe='')}/document/{quote(str(document.get('id')), safe='')}"
-    # A 404 is a document gone since it was listed: it taught nothing still held.
     answer = _record(read.json(read.url(path, {"include": "memories"}), missing=True))
     found = (_non_empty(_record(m).get("id")) for m in _list(answer.get("memories")))
     return [memory_id for memory_id in found if memory_id]
@@ -422,9 +406,6 @@ SUPERMEMORY = Source(
 )
 
 SOURCES = {"mem0": MEM0, "supermemory": SUPERMEMORY}
-
-
-# ------------------------------------------------------------------------------- the command --
 
 
 def register(add: AddParser) -> None:
@@ -598,7 +579,6 @@ def _import(
     theirs = (shell.env.get(source.key_var) or "").strip()
     if not theirs:
         raise Usage(f"set {source.key_var} to your {source.name} API key")
-    # Checked before it is sent: a header refuses any other character, and its error shows the key.
     if not re.fullmatch(r"[!-~]+", theirs):
         raise Usage(f"{source.key_var} holds a character no key has: set it again")
 
@@ -624,8 +604,6 @@ def _import(
         console.line(f"{doing} {source.name} into {described(me)}.")
         importing = _Importing(console, args.dry_run)
         added = 0
-        # With documents and memories both, a memory learned from a document imported here is
-        # left out: memory learns its own from the same document.
         linking = len(kinds) > 1
         for at, user in enumerate(users):
             them = memory.user(into or app_user_for(user))

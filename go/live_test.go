@@ -7,9 +7,6 @@ import (
 	"time"
 )
 
-// The quickstart, end to end, against a running service. Skipped unless ALEXEIN_API_KEY is set;
-// ALEXEIN_API_URL defaults to a local stack (http://localhost:8210). Needs a key that writes.
-// Free: the search is not checked, and the app user made here is deleted at the end.
 func TestLiveQuickstart(t *testing.T) {
 	if os.Getenv("ALEXEIN_API_KEY") == "" {
 		t.Skip("set ALEXEIN_API_KEY to run")

@@ -38,11 +38,7 @@ from alexein._writes import (
 
 T = TypeVar("T")
 
-# The API takes at most this many items in one add; a longer list is sent in batches.
 BATCH = 500
-# What the API accepts as an app user id (2026-11-23: any id an app already has, up to 128
-# characters with no control character and no space at either end), checked here so a mistake
-# fails where it was made. ASCII only: the X-Alexein-User header carries no other text faithfully.
 _USER_ID = re.compile(r"[!-~](?:[ -~]{0,126}[!-~])?")
 
 

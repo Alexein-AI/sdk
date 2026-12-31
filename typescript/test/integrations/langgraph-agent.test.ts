@@ -1,8 +1,3 @@
-/**
- * `@alexein/sdk/langgraph` under `createAgent` with a scripted model, over a stand-in client, and
- * through its module-level defaults.
- */
-
 import { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import { AIMessage, HumanMessage } from "@langchain/core/messages";
 import type { ChatResult } from "@langchain/core/outputs";
@@ -14,7 +9,6 @@ import { AlexeinMemory, MemoryContext } from "../../src/langgraph/index.js";
 import { CALLS, RUN, load } from "./langgraph.js";
 import { SEARCHED, routes, users } from "./recorded.js";
 
-/** A chat model that answers each call with the next message of a script, tools bound or not. */
 class Scripted extends BaseChatModel {
   constructor(private readonly script: AIMessage[]) {
     super({});

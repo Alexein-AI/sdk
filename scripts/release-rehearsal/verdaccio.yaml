@@ -1,6 +1,3 @@
-# The rehearsal's npm registry. Our packages (the @alexein scope) live here and nowhere else - never fetched from
-# npmjs.org, so a package of the same name published there by anyone cannot be picked up by mistake.
-# Every other package is fetched from npmjs.org and cached.
 storage: /verdaccio/storage
 auth:
   htpasswd:

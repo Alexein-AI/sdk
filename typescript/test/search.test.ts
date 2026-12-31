@@ -1,5 +1,3 @@
-/** `search`: the result's parts, and `context()`, the text of it for a prompt. */
-
 import { describe, expect, it } from "vitest";
 import { SearchResult } from "../src/index.js";
 import { EXCERPT, FACT, SEARCH } from "./fixtures.js";

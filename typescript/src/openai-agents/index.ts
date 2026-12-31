@@ -44,10 +44,6 @@ export type { IntegrationOptions as AlexeinMemoryOptions } from "../integrations
 export type { MemoryContext, SavedResult } from "./run.js";
 export { sessionIdOf, userIdOf } from "./run.js";
 
-/**
- * The user's message when this model call is the first of a turn - the input ends with it, or
- * with developer or system messages after it - else undefined.
- */
 function asked(items: AgentInputItem[]): string | undefined {
   for (let i = items.length - 1; i >= 0; i--) {
     const item = items[i]!;
@@ -64,11 +60,6 @@ export class AlexeinMemory {
   readonly maxChars: number;
   readonly strict: boolean;
   readonly #client: LazyClient;
-  /**
-   * What `recall` found for each run - its context object - for the model calls after the first
-   * in a turn (a tool loop, a handoff), whose input no longer ends with the user's message. Per
-   * run, so two turns in flight for one user keep their own.
-   */
   readonly #recalled = new WeakMap<object, string>();
 
   /** `client` defaults to one made on first use: fail-open unless strict, a 10 s timeout. */
@@ -103,7 +94,6 @@ export class AlexeinMemory {
     const run = context as object;
     let question = asked(modelData.input);
     if (question === undefined && !this.#recalled.has(run)) {
-      // A run resumed after an approval, or in another process: nothing kept for it.
       const said = modelData.input.findLast(saidByUser);
       question = said && textOf(said).trim();
     }
@@ -140,8 +130,6 @@ export class AlexeinMemory {
     return buildTools(this, write);
   }
 }
-
-// ------------------------------------------------------------ module-level defaults --
 
 let fallback: AlexeinMemory | undefined;
 

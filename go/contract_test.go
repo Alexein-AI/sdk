@@ -9,11 +9,6 @@ import (
 	"testing"
 )
 
-// Every method against the API's own contract, contract/openapi.json at the repository's root -
-// the document the Python and TypeScript clients are held to as well. Refresh it with
-// scripts/refresh-openapi.sh; a route or field the API renames or drops then fails here, before a
-// release.
-
 type schema struct {
 	Ref        string             `json:"$ref"`
 	Type       any                `json:"type"`
@@ -50,11 +45,6 @@ type document struct {
 	} `json:"components"`
 }
 
-// notOffered is documented, and left out of the client on purpose, as the Python and TypeScript
-// clients leave it out. events/lookup is the console's: it takes the ingestion service's own
-// event ids, which a customer never holds. search and profile as a GET put their arguments in the
-// address, for a quick look with curl; the client sends the POST, which takes every field and
-// keeps a question out of the URL.
 var notOffered = map[string]bool{
 	"post /memory/events/lookup": true,
 	"get /memory/search":         true,
@@ -81,7 +71,6 @@ func (d *document) resolve(s *schema) *schema {
 	return s
 }
 
-// takes says whether s takes value, as far as JSON types go.
 func (d *document) takes(s *schema, value any) bool {
 	s = d.resolve(s)
 	if len(s.AnyOf) > 0 {
@@ -125,7 +114,6 @@ func (d *document) takes(s *schema, value any) bool {
 	return false
 }
 
-// everyRequest sends every method, with every option it has, to a service that answers {}.
 func everyRequest(t *testing.T) []sent {
 	client, rec := newMemory(t, nil)
 	user, _ := client.User("dana")

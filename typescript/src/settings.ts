@@ -1,5 +1,3 @@
-/** The client's settings: from its options, else the environment, else the defaults. */
-
 import { AlexeinError } from "./errors.js";
 import { VERSION } from "./version.js";
 
@@ -9,13 +7,7 @@ export const DEFAULT_TIMEOUT_MS = 60_000;
 export const DEFAULT_RETRIES = 2;
 const KEYS_PAGE = "https://app.alexein.ai/console/keys";
 
-/** One short lowercase word, added to the User-Agent: `langgraph`. */
 const INTEGRATION = /^[a-z0-9][a-z0-9._-]{0,31}$/;
-/**
- * An app user id: as the API takes it (any id an app already has, up to 128 characters with no
- * control character and no space at either end), checked before a round trip. ASCII only: the
- * `X-Alexein-User` header carries no other text faithfully.
- */
 const USER_ID = /^[!-~](?:[ -~]{0,126}[!-~])?$/;
 
 export interface MemoryOptions {
@@ -53,19 +45,16 @@ export interface Settings {
   fetch: typeof fetch;
 }
 
-/** A variable from `process.env`, where there is one: edge runtimes and browsers have none. */
 export function environment(name: string): string | undefined {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
     ?.env;
   return env?.[name] || undefined;
 }
 
-/** The host a base URL names: `http://localhost:8210/v2/` is `http://localhost:8210`. */
 export function normalizeBaseUrl(url: string): string {
   return url.trim().replace(/\/+$/, "").replace(/\/v2$/, "").replace(/\/+$/, "");
 }
 
-/** `id` if it is a usable app user id; a RangeError saying what one is otherwise. */
 export function checkedUserId(id: string): string {
   if (typeof id !== "string" || !USER_ID.test(id)) {
     throw new RangeError(

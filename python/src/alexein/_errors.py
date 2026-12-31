@@ -124,7 +124,6 @@ def for_status(status: int, body: object, request_id: str | None) -> AlexeinErro
     said = detail if isinstance(detail, str) else None
     errors = _errors(fields.get("errors"))
     if said is None and isinstance(detail, list):
-        # A validation error in FastAPI's own shape, from a proxy or an older service.
         errors = errors or _errors(cast(object, detail))
         said = "; ".join(f"{e.field}: {e.message}" for e in errors) or None
     kind = _BY_STATUS.get(status)

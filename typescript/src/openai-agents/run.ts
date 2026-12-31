@@ -1,8 +1,3 @@
-/**
- * What a run says: whose memory it reads (its context), what the user asked, and the turn
- * `remember` saves - the user's latest message and the final output.
- */
-
 import type { AgentInputItem } from "@openai/agents";
 
 import { stableId } from "../integrations/shared.js";
@@ -34,7 +29,6 @@ export function sessionIdOf(context: unknown): string | undefined {
   return found ? String(found) : undefined;
 }
 
-/** What a message says, whether its content is a string or a list of parts. */
 export function textOf(item: AgentInputItem): string {
   const content = "content" in item ? item.content : undefined;
   if (typeof content === "string") return content;
@@ -56,14 +50,8 @@ export interface SavedResult {
   readonly lastResponseId?: string | undefined;
 }
 
-/** Ids made for results whose model gave no response id. */
 const turns = new WeakMap<object, string>();
 
-/**
- * What sets this run's saves apart from another's with the same words: the model's response id,
- * or - from a model that gives none, as Chat Completions does - one made for this result, so that
- * saving it again still edits rather than adds.
- */
 function turnOf(result: SavedResult): string {
   if (result.lastResponseId) return result.lastResponseId;
   const made = turns.get(result) ?? crypto.randomUUID();
@@ -71,7 +59,6 @@ function turnOf(result: SavedResult): string {
   return made;
 }
 
-/** The final output as text: a string as it is, structured output as JSON. */
 function answer(output: unknown): string {
   if (output === undefined || output === null) return "";
   return typeof output === "string" ? output : JSON.stringify(output);
@@ -88,7 +75,6 @@ async function item(
   return { id, role, text: said, ...(author ? { author } : {}) };
 }
 
-/** The turn's items, each with an id made from the run's turn and its words. */
 export async function turnItems(result: SavedResult, session: string | undefined): Promise<Item[]> {
   const input = result.input ?? [];
   const said: AgentInputItem[] =

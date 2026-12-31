@@ -1,10 +1,3 @@
-/**
- * Memory as tools for the Vercel AI SDK: `memory_search`, `memory_open` and `memory_add`, for
- * `generateText`, `streamText` or a `ToolLoopAgent` - the model calls them when it decides to.
- * Whose memory they read is the `userId` your code passes; no tool takes a user, so a model
- * cannot ask for anybody else's.
- */
-
 import { type Tool, tool } from "ai";
 import { z } from "zod";
 
@@ -47,7 +40,6 @@ export type AlexeinTools<Write extends boolean = boolean> = Write extends true
   ? AlexeinReadTools & { memory_add: Tool<{ text: string }, string> }
   : AlexeinReadTools;
 
-/** The clients made for the process when none is given, one per strictness and timeout. */
 const made = new Map<string, LazyClient>();
 
 function clientFor(given: Memory | undefined, strict: boolean, timeout?: number): LazyClient {
@@ -93,7 +85,6 @@ export function alexeinTools(
   const lazy = clientFor(isClient(memory) ? memory : undefined, strict, settings.timeout);
   const user = (): User => lazy.client.user(userId);
 
-  /** What a tool answers: its work's answer, or for an outage, that memory is down. */
   const answer = async (work: () => Promise<string>): Promise<string> => {
     try {
       return await work();

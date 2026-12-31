@@ -1,6 +1,4 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false, reportUntypedBaseClass=false
-# Google ADK is tested in an environment of its own (pyproject.toml): where it is not installed,
-# its types are unknown, and these checks would fail on that alone.
 """Long-term memory for Google's Agent Development Kit: `pip install "alexein[google-adk]"`.
 
 `AlexeinMemoryService` is ADK's own memory service, kept in Alexein: give it to your `Runner`,
@@ -61,9 +59,7 @@ from alexein._types import Item
 
 __all__ = ["AlexeinMemoryService", "memory_tools", "recall", "remember"]
 
-# How many turns' recalls, and sessions' saved events, are kept.
 _KEPT = 1000
-# What the API takes as an item's `at`.
 _DATED = re.compile(r"^\d{4}-\d{2}-\d{2}")
 
 
@@ -129,7 +125,7 @@ class AlexeinMemoryService(BaseMemoryService):
         client: AsyncMemory | None = None,
         *,
         check: bool = False,
-        fast: bool | None = None,  # the old name for `check`, the other way round: still taken
+        fast: bool | None = None,
         max_chars: int = 4000,
         strict: bool = False,
         timeout: float = shared.TIMEOUT,
@@ -139,11 +135,7 @@ class AlexeinMemoryService(BaseMemoryService):
         self.strict = strict
         self.timeout = timeout
         self._client = client
-        # What `recall` found for each turn, for the model calls after its first (a tool loop,
-        # another agent). Per turn, so two turns in flight for one user keep their own.
         self._recalled: dict[tuple[str, str], str] = {}
-        # The events of each session already saved, so a session added again sends only what
-        # is new. Sent again from another process, an event edits what was saved, never copies.
         self._saved: dict[tuple[str, str], set[str]] = {}
         self._tools: dict[bool, list[FunctionTool]] = {}
 
@@ -158,7 +150,7 @@ class AlexeinMemoryService(BaseMemoryService):
     async def _search(self, user: AsyncUser, query: str) -> SearchResult | None:
         try:
             found = await user.search(query[-shared.MAX_QUERY :], check=self.check or None)
-        except NotFoundError:  # nothing saved for this user yet
+        except NotFoundError:
             return None
         except AlexeinError as error:
             shared.ride_out(error, self.strict)
@@ -173,8 +165,6 @@ class AlexeinMemoryService(BaseMemoryService):
             shared.ride_out(error, self.strict)
             return False
         return not saved.failed
-
-    # ------------------------------------------------------------------- the memory service --
 
     async def search_memory(
         self, *, app_name: str, user_id: str, query: str
@@ -225,8 +215,8 @@ class AlexeinMemoryService(BaseMemoryService):
                 item["author"] = author
             items.append(item)
         if not await self._add(user, items, session_id):
-            return  # sent again on the next save
-        self._saved.pop(key, None)  # to the end, so the oldest are dropped first
+            return
+        self._saved.pop(key, None)
         self._saved[key] = saved | {e.id for e, _ in new}
         while len(self._saved) > _KEPT:
             self._saved.pop(next(iter(self._saved)))
@@ -266,8 +256,6 @@ class AlexeinMemoryService(BaseMemoryService):
         if memory_id:
             await self.user(user_id).forget(refs=[memory_id])
 
-    # -------------------------------------------------------------------------- callbacks --
-
     async def recall(self, callback_context: CallbackContext, llm_request: LlmRequest) -> None:
         """`before_model_callback=memory.recall`: before the model, what memory holds for the
         user's message, added to the instructions. Searches once a turn; every model call in
@@ -277,7 +265,7 @@ class AlexeinMemoryService(BaseMemoryService):
         turn = (callback_context.invocation_id, user.id)
         if turn not in self._recalled:
             asked = _text(callback_context.user_content).strip()
-            if not asked:  # a turn resumed without a new message: the user's last one
+            if not asked:
                 said = [e for e in callback_context.session.events if e.author == "user"]
                 asked = _text(said[-1].content).strip() if said else ""
             found = await self._search(user, asked) if asked else None
@@ -294,8 +282,6 @@ class AlexeinMemoryService(BaseMemoryService):
         and what was saved is never saved twice. Needs a key that writes."""
         await self.add_session_to_memory(callback_context.session)
 
-    # ------------------------------------------------------------------------------ tools --
-
     def tools(self, write: bool = False) -> list[FunctionTool]:
         """`memory_search` and `memory_open` for a model to call, and `memory_add` with `write`.
         The user is the session's, never the model's to choose."""
@@ -304,7 +290,6 @@ class AlexeinMemoryService(BaseMemoryService):
         return self._tools[write]
 
     def _made_tools(self, write: bool) -> list[FunctionTool]:
-        # ADK fills in `tool_context` and never shows it to the model.
         async def memory_search(query: str, tool_context: ToolContext) -> str:
             user = self.user(tool_context.user_id)
             try:

@@ -179,7 +179,6 @@ def test_takes_claude_codes_server_out_first_when_force_gives_it_a_new_key(tmp_p
 
 
 def test_puts_copilots_headers_after_its_name_and_address(tmp_path: Path) -> None:
-    # Copilot's --header, like Claude Code's, takes every value after it.
     computer = Computer(tmp_path, ["copilot"])
     run(computer, key="tm_secret")
     assert computer.ran == [
@@ -464,9 +463,6 @@ def test_finds_nothing_on_a_bare_computer_and_points_at_the_chat_apps(tmp_path: 
     assert "No AI tools found" in said
 
 
-# --------------------------------------------------------------------------- the command line --
-
-
 def quiet() -> Console:
     return Console(out=lambda _: None)
 
@@ -554,8 +550,6 @@ def test_keeps_the_first_copy_of_a_settings_file(tmp_path: Path) -> None:
     assert computer.text(".cursor/mcp.json.bak") == first
 
 
-# ----------------------------------------------------------------- the agents added in 0.8 --
-
 KEY = "ax_" + "a" * 42 + "Z"
 KEYED = f"--header Authorization: Bearer {KEY} --header X-Alexein-User: me"
 HEADERS = {"Authorization": f"Bearer {KEY}", "X-Alexein-User": "me"}
@@ -606,7 +600,6 @@ def test_installs_alexeins_plugin_in_grok_or_its_server_where_it_does_not_instal
         said,
     )
 
-    # The server an earlier connect added goes first: the plugin's has its name.
     before = Computer(_sub(tmp_path, "b"), ["grok"], {"grok mcp": "alexein  http"})
     run(before, force=True)
     assert before.ran == [f"grok mcp remove {NAME}", GROK_INSTALL]
@@ -616,8 +609,6 @@ def test_installs_alexeins_plugin_in_grok_or_its_server_where_it_does_not_instal
     run(failing)
     assert failing.ran == [GROK_INSTALL, f"grok mcp add --transport http {NAME} {URL}"]
 
-    # An installed plugin is updated, since Grok refuses to install it twice, and taken out again.
-    # An update that fails leaves it as it was, with no server beside it.
     listed = {"grok plugin": "alexein-68617f37: alexein [git]"}
     installed = Computer(_sub(tmp_path, "d"), ["grok"], listed)
     run(installed, force=True)
@@ -947,9 +938,6 @@ def test_runs_an_exe_as_it_is_and_an_npm_shim_through_cmd_with_each_argument_who
         connecting.windows_command("x.cmd", ["a\nb"])
 
 
-# --------------------------------------------------- OpenCode's and OpenClaw's plugins (0.8) --
-
-
 def test_installs_the_opencode_and_openclaw_plugins_which_sign_themselves_in(
     tmp_path: Path,
 ) -> None:
@@ -968,7 +956,6 @@ def test_installs_the_opencode_and_openclaw_plugins_which_sign_themselves_in(
     )
     assert re.search(r"OpenClaw\s+send /alexein sign-in to your agent", said)
 
-    # At a terminal, OpenClaw's install runs there, for the person to review what it asks for.
     asked = Computer(_sub(tmp_path, "b"), ["openclaw"])
     run(asked, ["y"])
     assert asked.attached == ["openclaw plugins install npm:@alexein/openclaw"]
@@ -999,8 +986,6 @@ def test_takes_out_the_server_an_earlier_connect_added_before_the_plugin(tmp_pat
         ["openclaw"],
         {"openclaw plugins": "alexein  loaded", "openclaw mcp": "alexein (plugin)"},
     )
-    # Where the plugin is in already, it is updated, even with --force, and the server listed is
-    # its own: there is none of connect's to take out.
     run(again, force=True)
     assert again.ran == [f"openclaw plugins update {NAME}"]
 
@@ -1083,9 +1068,6 @@ def test_says_what_opencode_and_openclaw_would_get_with_dry_run(tmp_path: Path) 
     )
 
 
-# ------------------------------------------------------------------------ the memory skill --
-
-
 def test_ships_the_same_memory_skill_as_the_node_cli() -> None:
     node = Path(__file__).parents[2] / "cli-js" / "hooks" / "memory-skill.md"
     if not node.exists():
@@ -1103,7 +1085,6 @@ def test_gives_codex_the_memory_skill_named_as_codex_needs(tmp_path: Path) -> No
     assert skill.read_text() == connecting.skill_text()
     assert computer.ran == [f"codex mcp add {NAME} --url {URL}"]
 
-    # An older copy is replaced; a skill of the person's own under that name is left as it is.
     skill.write_text(connecting.skill_text().replace("Save as you go", "Save"))
     run(computer, force=True)
     assert skill.read_text() == connecting.skill_text()
@@ -1147,8 +1128,6 @@ def test_gives_muse_code_the_memory_skill_and_takes_it_out_with_it(tmp_path: Pat
         "removed  Muse Code (~/.config/muse/settings.json, ~/.agents/skills/alexein-memory)" in said
     )
 
-
-# ------------------------------------------------------ beside the plugins and other runs --
 
 PLUGIN = "alexein-ai  node  ~/.codex/plugins/cache/alexein/alexein/0.3.6/scripts/x.mjs"
 
@@ -1443,7 +1422,6 @@ def test_keeps_the_persons_other_servers_when_several_runs_edit_one_file(tmp_pat
         runs = [subprocess.Popen([sys.executable, "-c", RACER, str(home), "20"]) for _ in range(3)]
         assert [r.wait(timeout=120) for r in runs] == [0, 0, 0]
         assert json.loads(path.read_text())["mcpServers"]["other"] == {"url": "https://x.test/mcp"}
-    # Nothing left behind: no lock, no half-written copy.
     assert sorted(p.name for p in (home / ".cursor").iterdir()) == ["mcp.json", "mcp.json.bak"]
 
 
@@ -1482,7 +1460,6 @@ def test_updates_alexeins_plugin_where_it_is_there_with_each_tools_own_commands(
         "opencode plugin update @alexein/opencode",
         f"grok plugin update {NAME}",
     ]
-    # OpenClaw's update runs in the terminal, as its install does: it may ask to confirm.
     assert computer.attached == [f"openclaw plugins update {NAME}"]
     assert "updated  Claude Code (the Alexein AI plugin)" in said
     assert "updated  Grok Build terminal (the Alexein AI plugin)" in said
@@ -1491,7 +1468,6 @@ def test_updates_alexeins_plugin_where_it_is_there_with_each_tools_own_commands(
         "run agy plugin uninstall alexein-ai, then connect again"
     ) in said
     assert "Start a new session in each tool updated" in said
-    # Signed in already: no sign-in lines.
     assert "Sign in to Alexein" not in said
 
 
@@ -1552,7 +1528,6 @@ def test_turns_on_auto_update_for_claude_codes_marketplace_unless_set(tmp_path: 
         "extraKnownMarketplaces": {"alexein": entry},
     }
 
-    # On an update too, and in CLAUDE_CONFIG_DIR where it is set.
     moved = _plugged(_sub(tmp_path, "b"))
     moved.commands[1:] = []
     moved.env["CLAUDE_CONFIG_DIR"] = str(moved.home / "claude-config")
@@ -1562,7 +1537,6 @@ def test_turns_on_auto_update_for_claude_codes_marketplace_unless_set(tmp_path: 
     marketplaces = moved.json("claude-config/settings.json")["extraKnownMarketplaces"]
     assert marketplaces["alexein"]["autoUpdate"] is True
 
-    # Turned off by the person: left off. Not declared there: nothing is written.
     off = {"extraKnownMarketplaces": {"alexein": {**entry, "autoUpdate": False}}}
     theirs = Computer(_sub(tmp_path, "c"), ["claude"]).file(
         ".claude/settings.json", json.dumps(off)

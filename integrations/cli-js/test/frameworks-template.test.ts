@@ -1,14 +1,3 @@
-/**
- * The `memory.ts` that `npx @alexein/cli init langchain | mastra | ai-sdk` writes, imported as
- * written - its client made from its own settings - and run inside the framework: LangChain's
- * `createAgent` with its fake chat model, a Mastra `Agent` and the AI SDK's `generateText` with the
- * AI SDK's mock model, through the real `@alexein/sdk`, against a recorded memory API. And checked
- * as a developer's project would check it: strict TypeScript, and prettier at its defaults.
- *
- * Mastra and the AI SDK 7 need Node 22: on Node 20 their runs are skipped, and their files are
- * still type-checked.
- */
-
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -35,7 +24,6 @@ import {
   writeMemoryFile,
 } from "./recorded.js";
 
-/** This file's own corner, so files running in parallel never remove each other's. */
 const GENERATED = ALL_GENERATED + "frameworks-template/";
 const NODE_22 = Number(process.versions.node.split(".")[0]) >= 22;
 
@@ -55,7 +43,6 @@ type Module = Record<string, any>;
 
 const STRICT: Written = { edits: [["STRICT = false", "STRICT = true"]] };
 
-/** The file as written, imported fresh with no key set. */
 async function withoutKey(framework: Framework, written: Written = {}): Promise<Module> {
   vi.stubEnv("ALEXEIN_API_KEY", "");
   const path = writeMemoryFile(GENERATED, TEMPLATES[framework], written);
@@ -77,8 +64,6 @@ describe.each(Object.keys(TEMPLATES) as Framework[])("the file for %s", (framewo
       expect(text).toContain(setting);
   });
 });
-
-// ------------------------------------------------------------------------------- LangChain --
 
 const RUN = { context: { user_id: "dana" }, configurable: { thread_id: "t-1" } };
 
@@ -140,14 +125,11 @@ describe("langchain: the middleware in createAgent", () => {
   });
 });
 
-// ------------------------------------------------------------------- Mastra and the AI SDK --
-
 const USAGE = {
   inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
   outputTokens: { total: 5, text: 5, reasoning: undefined },
 };
 
-/** The AI SDK's mock model, answering every call with "You live in Lisbon.". */
 async function mockModel() {
   const { MockLanguageModelV4 } = await import("ai/test");
   return new MockLanguageModelV4({
@@ -184,7 +166,6 @@ async function mastraTurn(m: Module) {
   return { result, model };
 }
 
-/** What a Mastra run threw from memory, at the end of the `cause` chain Mastra wraps it in. */
 async function rejection(run: Promise<unknown>): Promise<any> {
   const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
@@ -277,7 +258,7 @@ describe.skipIf(!NODE_22)("ai-sdk: the middleware and tools in generateText", ()
     expect(Object.keys(tools)).toEqual(["memory_search", "memory_open"]);
     const found = await tools.memory_search.execute({ query: "home" }, { toolCallId: "c1" });
     expect(found).toMatch(/^- Dana lives in Lisbon\./);
-    expect(found).not.toContain("I moved"); // 30 characters hold the first memory alone
+    expect(found).not.toContain("I moved");
     expect(bodies(sent, "search")[0]).toEqual({ query: "home", check: true });
     const { module: only } = await load("ai-sdk", answer, { parts: ["tools"] });
     expect(only.memoryMiddleware).toBeUndefined();
@@ -295,7 +276,7 @@ describe.skipIf(!NODE_22)("ai-sdk: the middleware and tools in generateText", ()
     const { module: m } = await load("ai-sdk", down);
     expect((await aiSdkTurn(m)).text).toBe("You live in Lisbon.");
     const { module: strict } = await load("ai-sdk", down, STRICT);
-    expect((await aiSdkTurn(strict)).text).toBe("You live in Lisbon."); // the middleware never throws
+    expect((await aiSdkTurn(strict)).text).toBe("You live in Lisbon.");
     const search = strict.memoryTools("dana").memory_search;
     await expect(search.execute({ query: "home" }, { toolCallId: "c1" })).rejects.toBeInstanceOf(
       ServiceUnavailableError,
@@ -303,9 +284,6 @@ describe.skipIf(!NODE_22)("ai-sdk: the middleware and tools in generateText", ()
   });
 });
 
-// ----------------------------------------------------------------------- clean as written --
-
-/** Every framework's presets, in a project of their own, through `tsc --strict` and prettier. */
 describe("clean as written", () => {
   const PRESETS: [Framework, string[]][] = [
     ["langchain", ["nodes", "tools"]],

@@ -41,7 +41,7 @@ async def test_recall_check_and_tool_check_are_apart() -> None:
     memory = _memory(service, recall_check=True)
     await _turn(memory, "What is my locker code at the gym?", memory_tools=False)
     recall = next(s for s in service.searches if s["query"].startswith("What is my locker"))
-    assert recall["check"] is True  # each memory checked against the question
+    assert recall["check"] is True
     search, _open = memory.tools()
     await search("locker code")
     assert "check" not in service.searches[-1] and "fast" not in service.searches[-1]
@@ -96,7 +96,7 @@ async def test_the_size_of_what_is_shown_and_saved() -> None:
     memory = _memory(service, recall_max_chars=100, capture_max_chars=10)
     fake = await _turn(memory, "What is my locker code at the gym?", memory_tools=False)
     inside = _shown(fake).split("<memory>\n", 1)[1].split("\n</memory>", 1)[0]
-    assert "they said: My locker code" in inside and "you said" not in inside  # one line fits
+    assert "they said: My locker code" in inside and "you said" not in inside
     assert len(inside) <= 100
     assert all(len(i["text"]) <= 10 for i in service.added)
     await memory.aclose()
@@ -132,7 +132,7 @@ async def test_a_note_is_cut_where_you_say() -> None:
     memory = _memory(service, mode="tools", note_max_chars=12)
     _search, _open, add = memory.tools()
     assert await add("Prefers a window seat on long flights.") == "Saved."
-    assert service.added[-1]["text"] == "Noted: Prefers a wi"  # the fact cut at 12 characters
+    assert service.added[-1]["text"] == "Noted: Prefers a wi"
     await memory.aclose()
 
 

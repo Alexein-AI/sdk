@@ -36,7 +36,6 @@ export type { AutoMemoryOptions, RecallInfo } from "./memory.js";
 
 type Params = Record<string, unknown>;
 
-/** How one API's calls are read and changed. */
 interface Provider {
   asked(params: Params): Asked | null;
   inject(params: Params, text: string): Params;
@@ -44,12 +43,10 @@ interface Provider {
   feed(reply: Reply, event: unknown): void;
 }
 
-/** What the libraries send and answer, read field by field: their types are theirs to change. */
 type Loose = any;
 
 const PAUSED = ["tool_use", "pause_turn"];
 
-/** `messages`: the system prompt is `system`, a string or a list of blocks. */
 const anthropicMessages: Provider = {
   asked: (params) => latestAsked(params.messages),
   inject(params, text) {
@@ -85,7 +82,6 @@ const anthropicMessages: Provider = {
 const INSTRUCTIONS = ["system", "developer"];
 const TOOL_FINISH = ["tool_calls", "function_call"];
 
-/** `chat.completions`: the system prompt is a `system` (or `developer`) message. */
 const chatCompletions: Provider = {
   asked: (params) => latestAsked(params.messages),
   inject(params, text) {
@@ -121,7 +117,6 @@ const chatCompletions: Provider = {
   },
 };
 
-/** What the model asks your code to run: the turn is not over until it answers. */
 const CALLS = new Set([
   "function_call",
   "custom_tool_call",
@@ -132,7 +127,6 @@ const CALLS = new Set([
   "mcp_approval_request",
 ]);
 
-/** `responses`: the system prompt is `instructions`; `input` is a string or a list. */
 const responsesApi: Provider = {
   asked(params) {
     const input = params.input;
@@ -165,7 +159,6 @@ const responsesApi: Provider = {
   },
 };
 
-/** Calls `done` once, with what was seen, when the stream's iteration ends. */
 function observed<S extends object>(
   stream: S,
   provider: Provider,
@@ -191,9 +184,7 @@ function observed<S extends object>(
               else {
                 try {
                   provider.feed(reply, step.value);
-                } catch {
-                  // an event this version cannot read: it is handed on all the same
-                }
+                } catch {}
               }
               return step;
             },
@@ -213,10 +204,6 @@ function observed<S extends object>(
   });
 }
 
-/**
- * A call that looks memory up first and then makes the real one: awaited, it answers what the
- * library's call answers; `withResponse()` and `asResponse()` reach the same request.
- */
 class Deferred implements PromiseLike<unknown> {
   #request: Promise<{ call: Loose }> | undefined;
   #result: Promise<unknown> | undefined;
@@ -225,7 +212,6 @@ class Deferred implements PromiseLike<unknown> {
     private readonly start: () => Promise<{ call: Loose }>,
     private readonly seen: (data: unknown) => unknown,
   ) {
-    // Sent at once, as the library's own call is, awaited or not; a failure is the awaiter's.
     this.#answer().catch(() => {});
   }
 
@@ -274,7 +260,6 @@ class Deferred implements PromiseLike<unknown> {
   }
 }
 
-/** `messages`, `chat.completions` or `responses`, with memory on `create` and `parse`. */
 function resource(
   target: Loose,
   provider: Provider,
@@ -297,9 +282,7 @@ function resource(
         }
         try {
           remember(provider.reply(data));
-        } catch {
-          // a reply this version cannot read is not saved
-        }
+        } catch {}
         return data;
       };
       return new Deferred(async () => {
@@ -315,8 +298,6 @@ function resource(
   const proxy: unknown = new Proxy(target, {
     get(t, prop) {
       if (prop in wrapped) return wrapped[prop];
-      // The libraries' stream helpers call `create` on this resource, or on its `_client`: both
-      // answer the wrapped ones, so a helper's stream has memory too.
       if (prop === "_client") return client();
       const value = Reflect.get(t, prop, t);
       return typeof value === "function" ? (...args: unknown[]) => value.apply(proxy, args) : value;
@@ -325,7 +306,6 @@ function resource(
   return proxy;
 }
 
-/** A client with some of its resources wrapped, and `alexein`, its memory. */
 function wrapped<C extends object>(
   target: C,
   resources: Record<string, (value: Loose, self: () => unknown) => unknown>,

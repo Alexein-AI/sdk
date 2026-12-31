@@ -1,5 +1,3 @@
-/** What the reads other than search answer: grep, latest, around, open, history, summary and more. */
-
 import {
   type Json,
   bool,

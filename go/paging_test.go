@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// The Iter methods: every entry, page after page, following Next until it is "".
-
 func pages(key string, n int) func(sent) reply {
 	return func(s sent) reply {
 		cursor, _ := s.Body["cursor"].(string)
