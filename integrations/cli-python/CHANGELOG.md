@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.1 - 2027-01-01
+
+- The memory skill `connect` installs is the current one: search before answering, save in the same turn, related
+  details saved together, and a shared draft saved whole.
+
 ## 0.13.0 - 2026-12-26
 
 - `init` and `create` write `CHECK = False` where they wrote `FAST = True`, and the file passes `check=CHECK`:
