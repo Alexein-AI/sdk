@@ -15,7 +15,7 @@ from typing import Any
 import httpx
 import pytest
 from alexein import Memory
-from conftest import answer, wire
+from conftest import Served, answer, wire
 from test_cli import lint_clean
 
 from alexein_cli import create as creating
@@ -199,6 +199,55 @@ def test_a_key_the_service_does_not_know(monkeypatch: pytest.MonkeyPatch) -> Non
 
     monkeypatch.setattr(env, "Memory", client)
     assert real_check("tm_x", None) == env.Check(False, None, "the service does not know this key")
+
+
+def doctor_at(
+    address: str, key: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[int, str]:
+    monkeypatch.setattr(env, "check", real_check)
+    root = healthy(tmp_path)
+    (root / ".env").write_text(f"{env.KEY}={key}\n{env.BASE_URL}={address}\n")
+    console = quiet()
+    return doctor(root, console), said(console)
+
+
+def test_doctor_fails_an_address_that_answers_404_to_everything(
+    served: Served, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    code, text = doctor_at(served.address, "tm_made_up", tmp_path, monkeypatch)
+    assert code == 1
+    assert f"✗ key at {served.address}: could not check it: {served.address} answered 404" in text
+    assert f"check {env.KEY} and {env.BASE_URL}" in text
+
+
+def test_doctor_passes_a_good_key_at_the_right_address(
+    served: Served, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    served.good_key = "tm_good"
+    code, text = doctor_at(served.address, "tm_good", tmp_path, monkeypatch)
+    assert code == 0
+    assert f"✓ key at {served.address}: o/p, reads and writes" in text
+
+
+def test_doctor_fails_a_bad_key_at_the_right_address(
+    served: Served, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    served.good_key = "tm_good"
+    code, text = doctor_at(served.address, "tm_made_up", tmp_path, monkeypatch)
+    assert code == 1
+    assert f"✗ key at {served.address}: the service does not know this key" in text
+
+
+def test_doctor_fails_an_address_with_no_server(
+    served: Served, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    served.shutdown()
+    served.server_close()
+    code, text = doctor_at(served.address, "tm_made_up", tmp_path, monkeypatch)
+    assert code == 1
+    assert (
+        f"✗ key at {served.address}: could not check it: the service could not be reached" in text
+    )
 
 
 def test_doctor_says_what_is_missing_and_how_to_fix_it(tmp_path: Path) -> None:

@@ -7,10 +7,12 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Thread
 from types import ModuleType, SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import alexein._client
 import httpx
@@ -65,6 +67,43 @@ def down(request: httpx.Request) -> httpx.Response:
 
 def wrong_key(request: httpx.Request) -> httpx.Response:
     return ok({"detail": "bad key"}, status=401)
+
+
+class Served(ThreadingHTTPServer):
+    good_key: str | None = None
+
+    @property
+    def address(self) -> str:
+        return f"http://127.0.0.1:{self.server_port}"
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        status, body = 404, {}
+        good_key = cast(Served, self.server).good_key
+        if good_key and self.path == "/v2/me":
+            good = self.headers["Authorization"] == f"Bearer {good_key}"
+            status, body = (200, ME) if good else (401, {"detail": "unknown key"})
+        said = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(said)))
+        self.end_headers()
+        self.wfile.write(said)
+
+    do_POST = do_GET
+
+    def log_message(self, format: str, *args: Any) -> None:
+        pass
+
+
+@pytest.fixture
+def served() -> Iterator[Served]:
+    with Served(("127.0.0.1", 0), Handler) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        yield server
+        server.shutdown()
 
 
 @pytest.fixture

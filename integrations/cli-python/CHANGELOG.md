@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `doctor` and `init` no longer say a key works when `ALEXEIN_API_URL` is wrong: a 404 from the key's check is a
+  failure that names the address, as in `@alexein/cli`.
+
 ## 0.13.1 - 2027-01-01
 
 - The memory skill `connect` installs is the current one: search before answering, save in the same turn, related

@@ -12,12 +12,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from conftest import Served
 
 from alexein_cli import __version__, env, main
 from alexein_cli.scaffold import MINIMUMS, Options, init, write
 from alexein_cli.ui import Console
 
 ADDED = "alexein[langgraph]>=0.3.13"
+
+real_check = env.check
 
 
 class Project:
@@ -358,6 +361,51 @@ def test_a_key_that_does_not_work_warns_and_goes_on(project: Project) -> None:
     code, console = project.init(key="tm_bad")
     assert code == 0
     assert "the key did not check out: the service does not know this key" in said(console)
+
+
+def init_at(
+    address: str, key: str, project: Project, monkeypatch: pytest.MonkeyPatch
+) -> tuple[int, str]:
+    monkeypatch.setattr(env, "check", real_check)
+    code, console = project.uv().init(key=key, base_url=address)
+    return code, said(console)
+
+
+def test_init_warns_of_an_address_that_answers_404_to_everything(
+    served: Served, project: Project, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    code, text = init_at(served.address, "tm_made_up", project, monkeypatch)
+    assert code == 0
+    assert f"the key did not check out: could not check it: {served.address} answered 404" in text
+    assert "works" not in text
+
+
+def test_init_checks_a_good_key_at_the_right_address(
+    served: Served, project: Project, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    served.good_key = "tm_good"
+    code, text = init_at(served.address, "tm_good", project, monkeypatch)
+    assert code == 0
+    assert "key: o/p, reads and writes" in text and "did not check out" not in text
+
+
+def test_init_warns_of_a_bad_key_at_the_right_address(
+    served: Served, project: Project, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    served.good_key = "tm_good"
+    code, text = init_at(served.address, "tm_made_up", project, monkeypatch)
+    assert code == 0
+    assert "the key did not check out: the service does not know this key" in text
+
+
+def test_init_warns_of_an_address_with_no_server(
+    served: Served, project: Project, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    served.shutdown()
+    served.server_close()
+    code, text = init_at(served.address, "tm_made_up", project, monkeypatch)
+    assert code == 0
+    assert "the key did not check out: could not check it: the service could not be reached" in text
 
 
 def test_a_key_that_only_reads_is_warned_about(project: Project) -> None:
