@@ -7,7 +7,6 @@ ever writes.
 
 from __future__ import annotations
 
-import contextlib
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -78,17 +77,15 @@ def address(base_url: str | None) -> str:
 
 
 def check(key: str, base_url: str | None, timeout: float = 10.0) -> Check:
-    """Try a key with `memory.me()`: its organisation and project, and whether it writes. Should
-    that answer 404, a free search for an app user nobody has written for stands in: a 404
-    there means the key works, and `writes` is then None."""
+    """Try a key with `memory.me()`: its organisation and project, and whether it writes. A 404
+    is a wrong address, which `detail` names."""
     try:
         with Memory(key, base_url=base_url, timeout=timeout, max_retries=0) as memory:
-            try:
-                me = memory.me()
-            except NotFoundError:
-                return _probe(memory)
+            me = memory.me()
     except AuthenticationError:
         return Check(False, None, "the service does not know this key")
+    except NotFoundError as error:
+        return Check(False, None, f"could not check it: {address(base_url)} answered {error}")
     except AlexeinError as error:
         return Check(False, None, f"could not check it: {error}")
     return Check(True, me.writes, described(me))
@@ -109,12 +106,6 @@ def described(me: Me) -> str:
     project = me.project_name or me.project
     where = f"{org}/{project}" if org and project else (org or "this key")
     return f"{where}, {access}"
-
-
-def _probe(memory: Memory) -> Check:
-    with contextlib.suppress(NotFoundError):
-        memory.user("alexein-key-check").search("key check")
-    return Check(True, None, "works; whether it writes was not checked")
 
 
 def origin(root: Path, name: str) -> str | None:
