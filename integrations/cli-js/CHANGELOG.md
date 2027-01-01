@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.2 - 2027-01-01
+
+- The memory skill `connect` installs is the current one: search before answering, save in the same turn, related
+  details saved together, and a shared draft saved whole.
+- The hooks `connect` installs are the current ones too. With saving turned off, every tool that writes is now left
+  out, and offering to a team, which these agents do not have yet, is no longer listed.
+
 ## 0.13.1 - 2026-12-31
 
 - The hooks `connect` installs take out passwords given after a short flag, such as `mysql -p`, `docker login -p`,
